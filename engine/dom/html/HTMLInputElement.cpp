@@ -2829,7 +2829,11 @@ void HTMLInputElement::GetDisplayFileName(nsAString& aValue) const {
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_16_htmlinpu_1(static_cast<int64_t>(mFileData->mFilesOrDirectories.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (mFileData->mFilesOrDirectories.Length() == 1) {
+#endif
     GetDOMFileOrDirectoryName(mFileData->mFilesOrDirectories[0], aValue);
     return;
   }

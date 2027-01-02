@@ -12,6 +12,9 @@
 #include "mozilla/webgpu/CanvasContext.h"
 #include "mozilla/webgpu/WebGPUTypes.h"
 #include "mozilla/webgpu/ffi/wgpu.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::webgpu {
 
@@ -84,7 +87,11 @@ already_AddRefed<TextureView> Texture::CreateView(
       aDesc.mArrayLayerCount.WasPassed() ? &layerCount : nullptr;
   desc.usage = aDesc.mUsage;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_31_texture_1(static_cast<int64_t>(aDesc.mSwizzle.Length()), static_cast<int64_t>(4)) != 0u) {
+#else
   if (aDesc.mSwizzle.Length() != 4) {
+#endif
     aRv.ThrowTypeError("swizzle must be exactly four characters");
     return nullptr;
   }

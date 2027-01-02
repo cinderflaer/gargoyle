@@ -23,6 +23,8 @@ UNIFIED_SOURCES += [
     "FileSystemRootDirectoryReader.cpp",
 ]
 
+LOCAL_INCLUDES += ["/third_party/fireblood_gecko/include"]
+
 FINAL_LIBRARY = "xul"
 
 include("/ipc/chromium/chromium-config.mozbuild")

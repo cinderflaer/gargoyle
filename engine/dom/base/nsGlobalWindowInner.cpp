@@ -6065,7 +6065,11 @@ void nsGlobalWindowInner::ThawInternal(bool aIncludeSubWindows) {
 
 bool nsGlobalWindowInner::IsFrozen() const {
   MOZ_ASSERT(NS_IsMainThread());
+#ifdef MOZ_FIREBLOOD_GECKO
+  bool frozen = fb_dom_w95_02_nsglobal_1(static_cast<int64_t>(mFreezeDepth), static_cast<int64_t>(0)) != 0u;
+#else
   bool frozen = mFreezeDepth != 0;
+#endif
   MOZ_ASSERT_IF(frozen, IsSuspended());
   return frozen;
 }

@@ -13,6 +13,9 @@
 #include "nsPIWindowRoot.h"
 #include "nsServiceManagerUtils.h"
 #include "nsString.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 nsCommandManager::nsCommandManager(mozIDOMWindowProxy* aWindow)
     : mWindow(aWindow) {
@@ -79,7 +82,11 @@ nsCommandManager::AddCommandObserver(nsIObserver* aCommandObserver,
 
   // need to check that this command observer hasn't already been registered
   int32_t existingIndex = commandObservers->IndexOf(aCommandObserver);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_33_nscomman_1(static_cast<int64_t>(existingIndex), static_cast<int64_t>(-1)) != 0u) {
+#else
   if (existingIndex == -1) {
+#endif
     commandObservers->AppendElement(aCommandObserver);
   } else {
     NS_WARNING("Registering command observer twice on the same command");

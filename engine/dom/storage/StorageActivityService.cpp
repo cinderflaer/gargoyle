@@ -156,7 +156,11 @@ void StorageActivityService::SendActivityInternal(nsIPrincipal* aPrincipal) {
 void StorageActivityService::SendActivityInternal(const nsACString& aOrigin) {
   MOZ_ASSERT(XRE_IsParentProcess());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  bool shouldAddObserver = fb_dom_w95_07_storagea_1(static_cast<int64_t>(mActivities.Count()), static_cast<int64_t>(0)) != 0u;
+#else
   bool shouldAddObserver = mActivities.Count() == 0;
+#endif
   mActivities.InsertOrUpdate(aOrigin, PR_Now());
 
   if (shouldAddObserver) {
@@ -282,7 +286,11 @@ StorageActivityService::MoveOriginInTime(nsIPrincipal* aPrincipal,
 
 NS_IMETHODIMP
 StorageActivityService::TestOnlyReset() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool shouldRemoveObserver = fb_dom_w95_07_storagea_2(static_cast<int64_t>(mActivities.Count()), static_cast<int64_t>(0)) != 0u;
+#else
   const bool shouldRemoveObserver = mActivities.Count() > 0;
+#endif
   mActivities.Clear();
   if (shouldRemoveObserver) {
     nsCOMPtr<nsIObserverService> obs = mozilla::services::GetObserverService();

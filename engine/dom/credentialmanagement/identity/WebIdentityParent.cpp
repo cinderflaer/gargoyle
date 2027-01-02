@@ -16,6 +16,9 @@
 #include "nsIXPConnect.h"
 #include "nsScriptSecurityManager.h"
 #include "nsURLHelper.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -267,7 +270,11 @@ RefPtr<GetIPCIdentityCredentialPromise> DiscoverFromExternalSourceInMainProcess(
   MOZ_ASSERT(aRelyingParty);
 
   // Make sure we have providers.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_35_webident_1(static_cast<int64_t>(aOptions.mProviders.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (aOptions.mProviders.Length() < 1) {
+#endif
     return GetIPCIdentityCredentialPromise::CreateAndReject(
         NS_ERROR_DOM_NOT_ALLOWED_ERR, __func__);
   }
@@ -388,7 +395,11 @@ RefPtr<GetIPCIdentityCredentialPromise> DiscoverFromExternalSourceInMainProcess(
 Maybe<IdentityProviderRequestOptionsWithManifest> SkipAccountChooser(
     const Sequence<IdentityProviderRequestOptions>& aProviders,
     const Sequence<GetManifestPromise::ResolveOrRejectValue>& aManifests) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_35_webident_2(static_cast<int64_t>(aProviders.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (aProviders.Length() != 1) {
+#endif
     return Nothing();
   }
   if (aManifests.Length() != 1) {

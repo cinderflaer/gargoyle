@@ -23,6 +23,8 @@ LOCAL_INCLUDES += [
 
 include("/ipc/chromium/chromium-config.mozbuild")
 
+LOCAL_INCLUDES += ["/third_party/fireblood_gecko/include"]
+
 FINAL_LIBRARY = "xul"
 
 SOURCE_HEADERS += [

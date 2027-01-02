@@ -1089,7 +1089,11 @@ void DOMIntersectionObserver::Update(Document& aDocument,
     }
 
     // Steps 2.2.14 - 2.2.21.
+#ifdef MOZ_FIREBLOOD_GECKO
+    const bool updated = fb_dom_w95_01_dominter_1(static_cast<int64_t>(registration.mPreviousThresholdIndex), static_cast<int64_t>(thresholdIndex)) != 0u;
+#else
     const bool updated = registration.mPreviousThresholdIndex != thresholdIndex;
+#endif
     registration.mPreviousThresholdIndex = thresholdIndex;
 
     if (updated) {

@@ -171,7 +171,11 @@ nsIContent* nsParentNodeChildContentList::Item(uint32_t aIndex) {
 #endif
       return nullptr;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_10_fragment_1(static_cast<int64_t>(aIndex + 1), static_cast<int64_t>(childCount)) != 0u) {
+#else
     if (aIndex + 1 == childCount) {
+#endif
       return mNode->GetLastChild();
     }
     ValidateCache();

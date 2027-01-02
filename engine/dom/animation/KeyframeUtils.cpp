@@ -985,7 +985,11 @@ static void BuildSegmentsFromValueEntries(
   while (i < n) {
     // If we've reached the end of the array of entries, synthesize a final (and
     // initial) segment if necessary.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_09_keyframe_1(static_cast<int64_t>(i + 1), static_cast<int64_t>(n)) != 0u) {
+#else
     if (i + 1 == n) {
+#endif
       if (aEntries[i].mOffset < 1.0f) {
         HandleMissingFinalKeyframe(aResult, aEntries[i], animationProperty);
       } else if (aEntries[i].mOffset >= 1.0f && !animationProperty) {

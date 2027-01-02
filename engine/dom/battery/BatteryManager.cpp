@@ -15,6 +15,9 @@
 #include "mozilla/dom/Document.h"
 #include "nsContentUtils.h"
 #include "nsGlobalWindowInner.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 /**
  * We have to use macros here because our leak analysis tool things we are
@@ -153,7 +156,11 @@ void BatteryManager::Notify(const hal::BatteryInformation& aBatteryInfo) {
     DispatchTrustedEvent(CHARGINGCHANGE_EVENT_NAME);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_32_batterym_1(static_cast<int64_t>(previousLevel), static_cast<int64_t>(mLevel)) != 0u) {
+#else
   if (previousLevel != mLevel) {
+#endif
     DispatchTrustedEvent(LEVELCHANGE_EVENT_NAME);
   }
 

@@ -953,7 +953,11 @@ void nsDOMMutationObserver::LeaveMutationHandling() {
         sCurrentlyHandlingObservers->PopLastElement();
     for (uint32_t i = 0; i < obs.Length(); ++i) {
       nsDOMMutationObserver* o = static_cast<nsDOMMutationObserver*>(obs[i]);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w95_12_nsdommut_1(static_cast<int64_t>(o->mCurrentMutations.Length()), static_cast<int64_t>(sMutationLevel)) != 0u) {
+#else
       if (o->mCurrentMutations.Length() == sMutationLevel) {
+#endif
         // It is already in pending mutations.
         o->mCurrentMutations.RemoveLastElement();
       }

@@ -106,7 +106,11 @@ static void SetSortHints(Element* aElement, nsSortState* aSortState) {
 
   // for trees, also set the sort info on the currently sorted column
   if (aElement->IsXULElement(nsGkAtoms::tree)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_25_nsxulsor_1(static_cast<int64_t>(aSortState->sortKeys.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
     if (aSortState->sortKeys.Length() >= 1) {
+#endif
       nsAutoString sortkey;
       aSortState->sortKeys[0]->ToString(sortkey);
       SetSortColumnHints(aElement, sortkey, direction);

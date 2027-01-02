@@ -495,7 +495,11 @@ class Manager::Factory {
       }
 
       data.Append(kStringifyEndSet);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w95_15_manager_1(static_cast<int64_t>(sFactory->mPotentiallyUnreleasedCSCP.Length()), static_cast<int64_t>(0)) != 0u) {
+#else
       if (sFactory->mPotentiallyUnreleasedCSCP.Length() > 0) {
+#endif
         data.Append(
             "There have been CSCP instances whose"
             "Send__delete__ might not have freed them.");

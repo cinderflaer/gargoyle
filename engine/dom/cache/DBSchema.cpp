@@ -538,7 +538,11 @@ nsresult CreateOrMigrateSchema(nsIFile& aDBDir, mozIStorageConnection& aConn) {
 
   QM_TRY(MOZ_TO_RESULT(trans.Start()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool migrating = fb_dom_w95_03_dbschema_1(static_cast<int64_t>(schemaVersion), static_cast<int64_t>(0)) != 0u;
+#else
   const bool migrating = schemaVersion != 0;
+#endif
 
   if (migrating) {
     // A schema exists, but its not the current version.  Attempt to

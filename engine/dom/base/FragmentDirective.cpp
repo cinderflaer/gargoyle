@@ -31,6 +31,9 @@
 #include "nsINode.h"
 #include "nsIURIMutator.h"
 #include "nsString.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -338,7 +341,11 @@ bool FragmentDirective::IsTextDirectiveAllowedToBeScrolledTo() {
           mDocument->GetBrowsingContext()
               ? mDocument->GetBrowsingContext()->Group()
               : nullptr) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    const bool isNoOpenerContext = fb_dom_w95_26_fragment_1(static_cast<int64_t>(group->Toplevels().Length()), static_cast<int64_t>(1)) != 0u;
+#else
     const bool isNoOpenerContext = group->Toplevels().Length() == 1;
+#endif
     if (!isNoOpenerContext) {
       TEXT_FRAGMENT_LOG(
           "Cross-origin + noopener=false. Scrolling not allowed.");

@@ -303,7 +303,11 @@ static nsresult getCharAttr(txStylesheetAttr* aAttributes, int32_t aAttrCount,
     return rv;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_23_txstyles_1(static_cast<int64_t>(attr->mValue.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (attr->mValue.Length() == 1) {
+#endif
     aChar = attr->mValue.CharAt(0);
   } else if (aRequired || !aState.fcp()) {
     // XXX ErrorReport: not a character

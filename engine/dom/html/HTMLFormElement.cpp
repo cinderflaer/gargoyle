@@ -1185,7 +1185,11 @@ nsresult HTMLFormElement::AddElement(nsGenericHTMLFormElement* aChild,
           childInElements ? mControls->mElements : mControls->mNotInElements;
 
   const size_t insertedIndex = controlList.Insert(*aChild, this);
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool lastElement = fb_dom_w95_04_htmlform_1(static_cast<int64_t>(controlList.Length()), static_cast<int64_t>(insertedIndex + 1)) != 0u;
+#else
   const bool lastElement = controlList.Length() == insertedIndex + 1;
+#endif
 
   auto type = fc->ControlType();
 

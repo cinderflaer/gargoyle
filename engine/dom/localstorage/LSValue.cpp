@@ -11,6 +11,9 @@
 #include "mozilla/fallible.h"
 #include "nsDebug.h"
 #include "nsError.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -22,7 +25,11 @@ bool PutStringBytesToCString(const nsAString& aSrc, nsCString& aDest) {
 
   char* destDataPtr;
   const auto newLength = aDest.GetMutableData(&destDataPtr, byteLength);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_43_lsvalue_1(static_cast<int64_t>(newLength), static_cast<int64_t>(byteLength)) != 0u) {
+#else
   if (newLength != byteLength) {
+#endif
     return false;
   }
   std::memcpy(static_cast<void*>(destDataPtr),

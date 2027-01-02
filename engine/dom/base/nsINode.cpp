@@ -565,7 +565,11 @@ class ChildIndexCache {
                                 : mChildren.LastElement()->GetNextSibling();
       while (current) {
         mChildren.AppendElement(current);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w95_13_nsinode_1(static_cast<int64_t>(mChildren.Length() - 1), static_cast<int64_t>(aIndex)) != 0u) {
+#else
         if (mChildren.Length() - 1 == aIndex) {
+#endif
           break;
         }
         current = current->GetNextSibling();

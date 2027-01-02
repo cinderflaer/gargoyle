@@ -9,6 +9,9 @@
 #include "mozilla/dom/DOMMatrix.h"
 #include "mozilla/dom/SVGPointBinding.h"
 #include "nsError.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 // See the architecture comment in DOMSVGPointList.h.
 
@@ -244,7 +247,11 @@ void DOMSVGPoint::CleanupWeakRefs() {
 #ifdef DEBUG
 bool DOMSVGPoint::IndexIsValid() {
   nsCOMPtr<DOMSVGPointList> pointList = do_QueryInterface(mOwner);
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_dom_w95_28_domsvgpo_1(static_cast<int64_t>(mListIndex), static_cast<int64_t>(pointList->InternalList().Length())) != 0u;
+#else
   return mListIndex < pointList->InternalList().Length();
+#endif
 }
 #endif
 

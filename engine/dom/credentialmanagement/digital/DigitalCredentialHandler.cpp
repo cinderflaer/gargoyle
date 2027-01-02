@@ -8,6 +8,9 @@
 #include "mozilla/dom/PermissionsPolicyUtils.h"
 #include "mozilla/dom/WindowGlobalChild.h"
 #include "nsCycleCollectionParticipant.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -134,7 +137,11 @@ void DigitalCredentialHandler::GetDigitalCredential(
   const Sequence<DigitalCredentialGetRequest>& requests = aOptions.mRequests;
 
   // Step 7: If requests is empty, throw a TypeError.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_34_digitalc_1(static_cast<int64_t>(requests.Length()), static_cast<int64_t>(0)) != 0u) {
+#else
   if (requests.Length() == 0) {
+#endif
     aPromise->MaybeRejectWithTypeError(
         "Digital credentials API requires at least one well-formed request.");
     return;
@@ -258,7 +265,11 @@ void DigitalCredentialHandler::CreateDigitalCredential(
       aOptions.mRequests.Value();
 
   // Step 7: If requests is empty, throw a TypeError.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_34_digitalc_2(static_cast<int64_t>(requests.Length()), static_cast<int64_t>(0)) != 0u) {
+#else
   if (requests.Length() == 0) {
+#endif
     aPromise->MaybeRejectWithTypeError(
         "Digital credentials API requires at least one well-formed request.");
     return;

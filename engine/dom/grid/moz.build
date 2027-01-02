@@ -31,4 +31,6 @@ LOCAL_INCLUDES += [
     "/layout/generic",
 ]
 
+LOCAL_INCLUDES += ["/third_party/fireblood_gecko/include"]
+
 FINAL_LIBRARY = "xul"

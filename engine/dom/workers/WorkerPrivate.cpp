@@ -5209,7 +5209,11 @@ bool WorkerPrivate::AddChildWorker(WorkerPrivate& aChildWorker) {
                "Already know about this one!");
   data->mChildWorkers.AppendElement(&aChildWorker);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_22_workerpr_1(static_cast<int64_t>(data->mChildWorkers.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (data->mChildWorkers.Length() == 1) {
+#endif
     UpdateCCFlag(CCFlag::IneligibleForChildWorker);
   }
 

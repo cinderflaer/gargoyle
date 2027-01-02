@@ -8,6 +8,9 @@
 #include "FileSystemRootDirectoryReader.h"
 #include "mozilla/dom/FileSystemUtils.h"
 #include "nsReadableUtils.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -98,7 +101,11 @@ void FileSystemRootDirectoryEntry::GetInternal(
   }
 
   // No subdirectory in the path.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_36_filesyst_1(static_cast<int64_t>(parts.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (parts.Length() == 1) {
+#endif
     if ((entry->IsFile() && aType == eGetDirectory) ||
         (entry->IsDirectory() && aType == eGetFile)) {
       ErrorCallbackHelper::Call(GetParentObject(), aErrorCallback,

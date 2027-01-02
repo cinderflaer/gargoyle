@@ -1533,7 +1533,11 @@ nsresult Selection::StyledRanges::MaybeAddRangeAndTruncateOverlaps(
   // removed.
   AutoTArray<StyledRange, 2> overlaps;
   overlaps.AppendElement(GetStyledRangeAt(startIndex));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_11_selectio_1(static_cast<int64_t>(endIndex - 1), static_cast<int64_t>(startIndex)) != 0u) {
+#else
   if (endIndex - 1 != startIndex) {
+#endif
     overlaps.AppendElement(GetStyledRangeAt(endIndex - 1));
   }
 

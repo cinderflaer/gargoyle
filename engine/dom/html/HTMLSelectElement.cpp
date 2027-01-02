@@ -710,7 +710,11 @@ void HTMLSelectElement::SetLength(uint32_t aLength, ErrorResult& aRv) {
         return;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w95_17_htmlsele_1(static_cast<int64_t>(i + 1), static_cast<int64_t>(aLength)) != 0u) {
+#else
       if (i + 1 < aLength) {
+#endif
         node = node->CloneNode(true, aRv);
         if (aRv.Failed()) {
           return;

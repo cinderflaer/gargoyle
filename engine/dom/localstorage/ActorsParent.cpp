@@ -148,6 +148,9 @@
 #include "nsXPCOM.h"
 #include "nsXULAppAPI.h"
 #include "nscore.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 #include "prenv.h"
 #include "prtime.h"
 
@@ -574,7 +577,11 @@ Result<nsCOMPtr<mozIStorageConnection>, nsresult> CreateStorageConnection(
 
   QM_TRY(OkIf(schemaVersion <= kSQLiteSchemaVersion), Err(NS_ERROR_FAILURE));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_41_actorspa_1(static_cast<int64_t>(schemaVersion), static_cast<int64_t>(kSQLiteSchemaVersion)) != 0u) {
+#else
   if (schemaVersion != kSQLiteSchemaVersion) {
+#endif
     const bool newDatabase = !schemaVersion;
 
     if (newDatabase) {
@@ -6224,7 +6231,11 @@ mozilla::ipc::IPCResult Snapshot::RecvLoadValueAndMoreItems(
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_41_actorspa_2(static_cast<int64_t>(mLoadedItems.Count()), static_cast<int64_t>(mTotalLength)) != 0u) {
+#else
   if (mLoadedItems.Count() == mTotalLength) {
+#endif
     mLoadedItems.Clear();
     mUnknownItems.Clear();
 #ifdef DEBUG

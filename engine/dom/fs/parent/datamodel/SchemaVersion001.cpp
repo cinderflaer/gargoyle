@@ -11,6 +11,9 @@
 #include "mozStorageHelper.h"
 #include "mozilla/dom/quota/QuotaCommon.h"
 #include "mozilla/dom/quota/ResultExtensions.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom::fs {
 
@@ -172,7 +175,11 @@ Result<DatabaseVersion, QMResult> SchemaVersion001::InitializeConnection(
     QM_TRY(QM_TO_RESULT(aConn->GetSchemaVersion(&currentVersion)));
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_38_schemave_1(static_cast<int64_t>(currentVersion), static_cast<int64_t>(sVersion)) != 0u) {
+#else
   if (currentVersion < sVersion) {
+#endif
     QM_TRY_UNWRAP(auto transaction, StartedTransaction::Create(aConn));
 
     QM_TRY(QM_TO_RESULT(SchemaVersion001::CreateTables(aConn, aOrigin)));

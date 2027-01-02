@@ -14,6 +14,9 @@
 #include "mozilla/dom/quota/QuotaCommon.h"
 #include "mozilla/dom/quota/ResultExtensions.h"
 #include "nsID.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom::fs {
 
@@ -105,7 +108,11 @@ Result<Ok, QMResult> ClearInvalidFileIds(
                            const int64_t& fileSize,
                            QM_TO_RESULT_INVOKE_MEMBER(file, GetFileSize));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+                       if (fb_dom_w95_39_schemave_1(static_cast<int64_t>(fileSize), static_cast<int64_t>(0)) != 0u) {
+#else
                        if (fileSize != 0) {
+#endif
                          continue;
                        }
 
@@ -191,7 +198,11 @@ Result<Ok, QMResult> ClearInvalidMainFiles(
             QM_TRY_INSPECT(const int64_t& fileSize,
                            QM_TO_RESULT_INVOKE_MEMBER(file, GetFileSize));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_dom_w95_39_schemave_2(static_cast<int64_t>(fileSize), static_cast<int64_t>(0)) != 0u) {
+#else
             if (fileSize != 0) {
+#endif
               continue;
             }
 

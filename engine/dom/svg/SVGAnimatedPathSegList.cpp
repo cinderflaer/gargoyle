@@ -16,6 +16,9 @@
 #include "mozilla/dom/SVGElement.h"
 #include "mozilla/dom/SVGPathElementBinding.h"
 #include "mozilla/dom/SVGPathSegment.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 using namespace mozilla::dom;
 
@@ -92,7 +95,11 @@ class MOZ_STACK_CLASS SVGPathSegmentInitWrapper final {
   }
 
   bool IsValid() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_30_svganima_1(static_cast<int64_t>(mInit.mType.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
     if (mInit.mType.Length() != 1) {
+#endif
       return false;
     }
     auto expectedArgCount = ArgCountForType(mInit.mType.First());

@@ -2149,7 +2149,11 @@ nsresult nsWebBrowserPersist::CalculateUniqueFilename(
         // filename already includes the 5-char seed, so the threshold
         // kDefaultMaxFilenameLength - 4 correctly leaves room for the
         // 4-char counter suffix (_001) without exceeding the limit.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w95_21_nswebbro_1(static_cast<int64_t>(filename.Length()), static_cast<int64_t>(kDefaultMaxFilenameLength - 4)) != 0u) {
+#else
         if (filename.Length() < kDefaultMaxFilenameLength - 4) {
+#endif
           tmpBase = base;
         } else {
           base.Mid(tmpBase, 0,

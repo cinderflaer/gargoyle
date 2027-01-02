@@ -57,7 +57,11 @@ static bool IsReservedStatus(uint8_t aByte) {
 // Checks validity of MIDIMessage passed to it. Throws debug warnings and
 // returns false if message is not valid.
 bool IsValidMessage(const MIDIMessage* aMsg) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_08_midiutil_2(static_cast<int64_t>(aMsg->data().Length()), static_cast<int64_t>(0)) != 0u) {
+#else
   if (aMsg->data().Length() == 0) {
+#endif
     return false;
   }
 
@@ -95,7 +99,11 @@ bool IsValidMessage(const MIDIMessage* aMsg) {
   }
   // For system realtime messages, the length should always be 1.
   if (IsSystemRealtimeMessage(cmd)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_dom_w95_08_midiutil_1(static_cast<int64_t>(aMsg->data().Length()), static_cast<int64_t>(1)) != 0u;
+#else
     return aMsg->data().Length() == 1;
+#endif
   }
   // Otherwise, just use the correct array for testing lengths. We can't tell
   // much about message validity other than that.

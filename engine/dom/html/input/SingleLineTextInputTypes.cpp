@@ -299,7 +299,11 @@ bool EmailInputType::PunycodeEncodeEmailAddress(const nsAString& aEmail,
   while (tokenizer.hasMoreTokens()) {
     // XXX should check each token for not starting or ending with hyphen;
     // https://bugzilla.mozilla.org/show_bug.cgi?id=1890466
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_18_singleli_1(static_cast<int64_t>(tokenizer.nextToken().Length()), static_cast<int64_t>(63)) != 0u) {
+#else
     if (tokenizer.nextToken().Length() > 63) {
+#endif
       return false;
     }
   }

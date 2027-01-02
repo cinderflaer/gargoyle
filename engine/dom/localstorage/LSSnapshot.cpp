@@ -45,6 +45,9 @@
 #include "nsTArray.h"
 #include "nsTStringRepr.h"
 #include "nscore.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -273,7 +276,11 @@ nsresult LSSnapshot::GetKey(uint32_t aIndex, nsAString& aResult) {
     return rv;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_42_lssnapsh_1(static_cast<int64_t>(aIndex), static_cast<int64_t>(mValues.Count())) != 0u) {
+#else
   if (aIndex >= mValues.Count()) {
+#endif
     aResult.SetIsVoid(true);
     return NS_OK;
   }
@@ -713,7 +720,11 @@ nsresult LSSnapshot::GetItemInternal(const nsAString& aKey,
           mValues.InsertOrUpdate(itemInfo.key(), itemInfo.value().AsString());
         }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w95_42_lssnapsh_2(static_cast<int64_t>(mLoadedItems.Count()), static_cast<int64_t>(mInitLength)) != 0u) {
+#else
         if (mLoadedItems.Count() == mInitLength) {
+#endif
           mLoadedItems.Clear();
           mUnknownItems.Clear();
           mLength = 0;

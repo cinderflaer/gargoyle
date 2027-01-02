@@ -17,6 +17,9 @@
 #include "mozilla/dom/Promise-inl.h"
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/PromiseNativeHandler.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom::fs {
 
@@ -196,7 +199,11 @@ class DoubleBufferQueueImpl
 
     ++mWithinPageIndex;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_37_filesyst_1(static_cast<int64_t>(mWithinPageIndex), static_cast<int64_t>(PageSize)) != 0u) {
+#else
     if (mWithinPageIndex == PageSize) {
+#endif
       // Page end reached
       mWithinPageIndex = 0u;
       mCurrentPageIsLastPage = !mCurrentPageIsLastPage;

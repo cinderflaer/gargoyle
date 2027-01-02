@@ -1191,7 +1191,11 @@ static bool UTF16StringStartsWith(const char16_t* aStr, uint32_t aLength,
   MOZ_ASSERT(aNeedle[Len - 1] == '\0',
              "needle should be a UTF-16 encoded string literal");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_14_nstreesa_1(static_cast<int64_t>(aLength), static_cast<int64_t>(Len - 1)) != 0u) {
+#else
   if (aLength < Len - 1) {
+#endif
     return false;
   }
   for (size_t i = 0; i < Len - 1; i++) {

@@ -40,7 +40,11 @@ static bool GetEventPoint(const WidgetGUIEvent* aEvent,
   if (touchEvent) {
     // return false if there is more than one touch on the page, or if
     // we can't find a touch point
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w95_24_xulresiz_1(static_cast<int64_t>(touchEvent->mTouches.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
     if (touchEvent->mTouches.Length() != 1) {
+#endif
       return false;
     }
 

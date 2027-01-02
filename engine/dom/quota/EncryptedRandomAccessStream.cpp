@@ -600,7 +600,11 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::SetEOF() {
                                       ? sMaxTextLength
                                       : mLogicalPosition % sMaxTextLength);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool grow = fb_dom_w95_06_encrypte_1(static_cast<int64_t>(mLogicalPosition), static_cast<int64_t>(mLogicalSize)) != 0u;
+#else
   const bool grow = mLogicalPosition > mLogicalSize;
+#endif
   if (grow) {
     auto rv = ZeroExtendTo(mLogicalPosition);
     if (NS_FAILED(rv)) {
@@ -649,7 +653,11 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::SetEOF() {
   //    is not a multiple of the block size first, so that a crash before the
   //    target block is rewritten leaves a file that Create() rejects, instead
   //    of one with stale blocks past the shortened block. See bug 2072949.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_06_encrypte_2(static_cast<int64_t>(mTotalBlockCount), static_cast<int64_t>(targetBlockIndex + 1)) != 0u) {
+#else
   if (mTotalBlockCount > targetBlockIndex + 1) {
+#endif
     const auto newPhysicalSize =
         CheckedInt64(targetBlockIndex + 1) * sBlockSize - 1;
     if (!newPhysicalSize.isValid()) {

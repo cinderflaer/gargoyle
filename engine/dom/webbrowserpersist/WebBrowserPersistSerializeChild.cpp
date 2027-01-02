@@ -44,7 +44,11 @@ NS_IMETHODIMP
 WebBrowserPersistSerializeChild::GetURIMapping(uint32_t aIndex,
                                                nsACString& aMapFrom,
                                                nsACString& aMapTo) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_20_webbrows_1(static_cast<int64_t>(aIndex), static_cast<int64_t>(mMap.mapURIs().Length())) != 0u) {
+#else
   if (aIndex >= mMap.mapURIs().Length()) {
+#endif
     return NS_ERROR_INVALID_ARG;
   }
   aMapFrom = mMap.mapURIs()[aIndex].mapFrom();

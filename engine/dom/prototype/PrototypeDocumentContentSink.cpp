@@ -566,7 +566,11 @@ nsresult PrototypeDocumentContentSink::ResumeWalkInternal() {
 
           // If it has children, push the element onto the context
           // stack and begin to process them.
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_dom_w95_19_prototyp_1(static_cast<int64_t>(protoele->mChildren.Length()), static_cast<int64_t>(0)) != 0u) {
+#else
           if (protoele->mChildren.Length() > 0) {
+#endif
             rv = mContextStack.Push(protoele, child);
             if (NS_FAILED(rv)) return rv;
           } else {

@@ -54,6 +54,9 @@
 #include "nsPIDOMWindow.h"
 #include "nsThreadUtils.h"
 #include "nsTraceRefcnt.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 #ifdef DEBUG
 #  include "IndexedDatabaseManager.h"
@@ -2637,7 +2640,11 @@ void BackgroundCursorChild<CursorType>::SendContinueInternal(
       DiscardCachedResponses([&advanceCount, &currentKey,
                               &currentObjectStoreKey](
                                  const auto& currentCachedResponse) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        const bool res = fb_dom_w95_27_actorsch_1(static_cast<int64_t>(advanceCount), static_cast<int64_t>(1)) != 0u;
+#else
         const bool res = advanceCount > 1;
+#endif
         if (res) {
           --advanceCount;
 

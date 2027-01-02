@@ -6,6 +6,9 @@
 
 #include "BrowserChild.h"
 #include "mozilla/dom/PointerEventHandler.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 using namespace mozilla;
 using namespace mozilla::dom;
@@ -99,7 +102,11 @@ bool CoalescedTouchData::CanCoalesce(const WidgetTouchEvent& aEvent,
   }
 
   // Ensures both touchmove events have the same touches
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_29_coalesce_1(static_cast<int64_t>(aEvent.mTouches.Length()), static_cast<int64_t>(mCoalescedInputEvent->mTouches.Length())) != 0u) {
+#else
   if (aEvent.mTouches.Length() != mCoalescedInputEvent->mTouches.Length()) {
+#endif
     return false;
   }
   for (const RefPtr<Touch>& touch : aEvent.mTouches) {

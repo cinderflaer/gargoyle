@@ -9,6 +9,9 @@
 #include "mozilla/dom/GridArea.h"
 #include "mozilla/dom/GridBinding.h"
 #include "nsGridContainerFrame.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -75,7 +78,11 @@ void GridLines::SetLineInfo(const ComputedGridTrackInfo* aTrackInfo,
 
   // If there is at least one track, line count is one more
   // than the number of tracks.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w95_40_gridline_1(static_cast<int64_t>(lineCount), static_cast<int64_t>(0)) != 0u) {
+#else
   if (lineCount > 0) {
+#endif
     nscoord lastTrackEdge = 0;
     nscoord startOfNextTrack;
     uint32_t repeatIndex = 0;
@@ -217,7 +224,11 @@ void GridLines::SetLineInfo(const ComputedGridTrackInfo* aTrackInfo,
     const uint32_t lastLineNumber = mLines[lineCount - 1]->Number();
     auto IndexForLineNumber =
         [lineCount, lastLineNumber](uint32_t aLineNumber) -> int32_t {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w95_40_gridline_2(static_cast<int64_t>(lastLineNumber), static_cast<int64_t>(0)) != 0u) {
+#else
       if (lastLineNumber == 0) {
+#endif
         // None of the lines have addressable numbers, so none of them can have
         // aLineNumber
         return -1;

@@ -7453,7 +7453,11 @@ Result<bool, nsresult> DatabaseConnection::ReclaimFreePagesWhileIdle(
                // a DB that has no auto-vacuum support at all or some other
                // (hopefully temporary) condition that prevents vacuum from
                // working. Just carry on in non-DEBUG.
+#ifdef MOZ_FIREBLOOD_GECKO
+               bool madeProgress = fb_dom_w95_05_actorspa_1(static_cast<int64_t>(previousFreelistCount), static_cast<int64_t>(aFreelistCount)) != 0u;
+#else
                bool madeProgress = previousFreelistCount != aFreelistCount;
+#endif
                previousFreelistCount = aFreelistCount;
                MOZ_ASSERT(madeProgress);
                QM_WARNONLY_TRY(MOZ_TO_RESULT(madeProgress));
