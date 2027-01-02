@@ -1335,7 +1335,11 @@ NS_LogRelease(void* aPtr, nsrefcnt aRefcnt, const char* aClass) {
 EXPORT_XPCOM_API(MOZ_NEVER_INLINE void)
 NS_LogCtor(void* aPtr, const char* aType, uint32_t aInstanceSize) {
   ASSERT_ACTIVITY_IS_LEGAL(aType, "constructed");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc2_uninit_1(gInitialized ? 1 : 0)) {
+#else
   if (!gInitialized) {
+#endif
     InitTraceLog();
   }
 
@@ -1371,7 +1375,11 @@ NS_LogCtor(void* aPtr, const char* aType, uint32_t aInstanceSize) {
 EXPORT_XPCOM_API(MOZ_NEVER_INLINE void)
 NS_LogDtor(void* aPtr, const char* aType, uint32_t aInstanceSize) {
   ASSERT_ACTIVITY_IS_LEGAL(aType, "destroyed");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc2_uninit_2(gInitialized ? 1 : 0)) {
+#else
   if (!gInitialized) {
+#endif
     InitTraceLog();
   }
 
@@ -1421,7 +1429,11 @@ NS_LogCOMPtrAddRef(void* aCOMPtr, nsISupports* aObject) {
   if (!gTypesToLog || !gSerialNumbers) {
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc2_uninit_3(gInitialized ? 1 : 0)) {
+#else
   if (!gInitialized) {
+#endif
     InitTraceLog();
   }
   if (gLogging == FullLogging) {
@@ -1457,7 +1469,11 @@ NS_LogCOMPtrRelease(void* aCOMPtr, nsISupports* aObject) {
   if (!gTypesToLog || !gSerialNumbers) {
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc2_uninit_4(gInitialized ? 1 : 0)) {
+#else
   if (!gInitialized) {
+#endif
     InitTraceLog();
   }
   if (gLogging == FullLogging) {
@@ -1485,7 +1501,11 @@ static void ClearLogs(bool aKeepCounters) {
   gCodeAddressService = nullptr;
   // These counters from the fork server process will be preserved
   // for the content processes to keep them consistent.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc2_no_keep(aKeepCounters ? 1 : 0)) {
+#else
   if (!aKeepCounters) {
+#endif
     gBloatView = nullptr;
     gTypesToLog = nullptr;
     gSerialNumbers = nullptr;

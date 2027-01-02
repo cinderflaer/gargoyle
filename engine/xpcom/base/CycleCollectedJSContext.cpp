@@ -1671,8 +1671,16 @@ bool CycleCollectedJSContext::PerformMicroTaskCheckPoint(bool aForce) {
       JS::JobQueueMayNotBeEmpty(Context());
 
       // To avoid re-enqueing a suppressed SuppressionMicroTaskList in itself.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_ccjc2_not_supp_job(isSuppressionJob ? 1 : 0)) {
+#else
       if (!isSuppressionJob) {
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_ccjc2_no_supp_list(mSuppressedMicroTaskList ? 1 : 0)) {
+#else
         if (!mSuppressedMicroTaskList) {
+#endif
           mSuppressedMicroTaskList = new SuppressedMicroTaskList(this);
         }
 
@@ -1861,7 +1869,11 @@ nsresult CycleCollectedJSContext::NotifyUnhandledRejections::Cancel() {
   // already skipped them.
   for (size_t i = 0; i < mUnhandledRejections.Length(); ++i) {
     RefPtr<Promise>& promise = mUnhandledRejections[i];
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjc2_no_promise(promise ? 1 : 0)) {
+#else
     if (!promise) {
+#endif
       continue;
     }
 
@@ -1878,7 +1890,11 @@ nsresult CycleCollectedJSContext::NotifyUnhandledRejections::Cancel() {
         }
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_ccjc2_no_supp_rep(suppressReporting ? 1 : 0)) {
+#else
       if (!suppressReporting) {
+#endif
         AutoJSAPI jsapi;
         jsapi.Init();
         JSAutoRealm ar(jsapi.cx(), promiseObj);
@@ -1938,7 +1954,11 @@ class FinalizationRegistryCleanup::CleanupRunnable
   // bug 1535398.
   MOZ_CAN_RUN_SCRIPT_BOUNDARY
   NS_IMETHOD Run() override {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjc2_no_cleanup(mCleanupWork ? 1 : 0)) {
+#else
     if (!mCleanupWork) {
+#endif
       // The FinalizationRegistryCleanup has been destroyed.
       return NS_OK;
     }
@@ -1995,7 +2015,11 @@ void FinalizationRegistryCleanup::QueueCallback(JSFunction* aDoCleanup,
 
   MOZ_ALWAYS_TRUE(mCallbacks.append(Callback{aDoCleanup, aIncumbentGlobal}));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc2_no_pending(mPendingRunnable ? 1 : 0)) {
+#else
   if (!mPendingRunnable) {
+#endif
     mPendingRunnable = new CleanupRunnable(this);
     NS_DispatchToCurrentThread(mPendingRunnable);
   }
@@ -2021,7 +2045,11 @@ void FinalizationRegistryCleanup::DoCleanup() {
 
     nsIGlobalObject* incumbentGlobal =
         xpc::NativeGlobal(callback.mIncumbentGlobal);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjc2_no_incumbent(incumbentGlobal ? 1 : 0)) {
+#else
     if (!incumbentGlobal) {
+#endif
       continue;
     }
 

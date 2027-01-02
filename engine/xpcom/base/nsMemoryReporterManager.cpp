@@ -2113,7 +2113,11 @@ nsresult nsMemoryReporterManager::StartGettingReports() {
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm4_reg_unblocked(IsRegistrationBlocked() ? 1 : 0)) {
+#else
   if (!IsRegistrationBlocked()) {
+#endif
     if (RefPtr<UtilityProcessManager> utility =
             UtilityProcessManager::GetIfExists()) {
       for (RefPtr<UtilityProcessParent>& parent :
@@ -2362,7 +2366,11 @@ nsMemoryReporterManager::GetStateForGeneration(uint32_t aGeneration) {
 void nsMemoryReporterManager::HandleChildReport(
     uint32_t aGeneration, const dom::MemoryReport& aChildReport) {
   PendingProcessesState* s = GetStateForGeneration(aGeneration);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm4_no_s_1(s ? 1 : 0)) {
+#else
   if (!s) {
+#endif
     return;
   }
 
@@ -2399,7 +2407,11 @@ bool nsMemoryReporterManager::StartChildReport(
 
   Maybe<mozilla::ipc::FileDescriptor> dmdFileDesc;
 #ifdef MOZ_DMD
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm4_dmd_nonempty(aState->mDMDDumpIdent.IsEmpty() ? 1 : 0)) {
+#else
   if (!aState->mDMDDumpIdent.IsEmpty()) {
+#endif
     FILE* dmdFile = nullptr;
     nsresult rv = nsMemoryInfoDumper::OpenDMDFile(aState->mDMDDumpIdent,
                                                   aChild->Pid(), &dmdFile);
@@ -2429,7 +2441,11 @@ bool nsMemoryReporterManager::StartChildReport(
 void nsMemoryReporterManager::EndProcessReport(uint32_t aGeneration,
                                                bool aSuccess) {
   PendingProcessesState* s = GetStateForGeneration(aGeneration);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm4_no_s_2(s ? 1 : 0)) {
+#else
   if (!s) {
+#endif
     return;
   }
 
@@ -2508,7 +2524,11 @@ void nsMemoryReporterManager::TimeoutCallback(nsITimer* aTimer, void* aData) {
 
 nsresult nsMemoryReporterManager::FinishReporting() {
   // Memory reporting only happens on the main thread.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm4_not_main_thr(NS_IsMainThread() ? 1 : 0)) {
+#else
   if (!NS_IsMainThread()) {
+#endif
     MOZ_CRASH();
   }
 

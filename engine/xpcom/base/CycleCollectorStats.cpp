@@ -23,7 +23,11 @@ using namespace mozilla;
 
 mozilla::CycleCollectorStats::CycleCollectorStats() {
   char* env = getenv("MOZ_CCTIMER");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccs_no_env(env ? 1 : 0)) {
+#else
   if (!env) {
+#endif
     return;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -124,7 +128,11 @@ void mozilla::CycleCollectorStats::AfterCycleCollectionSlice() {
 
   if (duration.ToSeconds()) {
     TimeDuration idleDuration;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccs_has_idle_dl(mIdleDeadline.IsNull() ? 1 : 0)) {
+#else
     if (!mIdleDeadline.IsNull()) {
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
       if (fb_xpcom_cc_idle_overflowed(
               static_cast<uint64_t>(mIdleDeadline.ToNanoseconds()),
@@ -168,7 +176,11 @@ void mozilla::CycleCollectorStats::AfterPrepareForCycleCollectionSlice(
   mBeginSliceTime = aBeginTime;
   mIdleDeadline = aDeadline;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccs_has_gc_time(aMaybeAfterGCTime.IsNull() ? 1 : 0)) {
+#else
   if (!aMaybeAfterGCTime.IsNull()) {
+#endif
     mAnyLockedOut = true;
     mMaxGCDuration = std::max(mMaxGCDuration, aMaybeAfterGCTime - aBeginTime);
   }
@@ -236,7 +248,11 @@ void mozilla::CycleCollectorStats::SendTelemetry(TimeDuration aCCNowDuration,
   glean::cycle_collector::max_pause.ProcessGet().AccumulateRawDuration(
       mMaxSliceTime);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccs_has_prev_cc(aPrevCCEnd.IsNull() ? 1 : 0)) {
+#else
   if (!aPrevCCEnd.IsNull()) {
+#endif
     TimeDuration timeBetween = TimeBetween(aPrevCCEnd, mBeginTime);
     glean::cycle_collector::time_between.ProcessGet().AccumulateRawDuration(
         timeBetween);

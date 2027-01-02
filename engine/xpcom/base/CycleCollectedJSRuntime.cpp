@@ -2383,11 +2383,19 @@ void CycleCollectedJSRuntime::AnnotateAndSetOutOfMemory(OOMState* aStatePtr,
   //
   // We may not always collect telemetry, and that's got to be OK :)
   CycleCollectedJSContext* ccjsContext = GetContext();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr2_no_ccjsctx(ccjsContext ? 1 : 0)) {
+#else
   if (!ccjsContext) {
+#endif
     return;
   }
   JSContext* jsContext = ccjsContext->Context();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr2_no_jsctx(jsContext ? 1 : 0)) {
+#else
   if (!jsContext) {
+#endif
     return;
   }
   JS::Realm* realm = JS::GetCurrentRealmOrNull(jsContext);
@@ -2397,7 +2405,11 @@ void CycleCollectedJSRuntime::AnnotateAndSetOutOfMemory(OOMState* aStatePtr,
     return;
   }
   JSObject* global = JS::GetRealmGlobalOrNull(realm);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr2_no_global(global ? 1 : 0)) {
+#else
   if (!global) {
+#endif
     return;
   }
 
@@ -2576,7 +2588,11 @@ void CycleCollectedJSRuntime::ErrorInterceptor::interceptError(
   }
 
   const auto type = JS_GetErrorType(exn);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr2_no_type(type ? 1 : 0)) {
+#else
   if (!type) {
+#endif
     // This is not one of the primitive error types.
     return;
   }
@@ -2626,13 +2642,21 @@ void CycleCollectedJSRuntime::ClearRecentDevError() {
 
 bool CycleCollectedJSRuntime::GetRecentDevError(
     JSContext* cx, JS::MutableHandle<JS::Value> error) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr2_no_thrown(mErrorInterceptor.mThrownError ? 1 : 0)) {
+#else
   if (!mErrorInterceptor.mThrownError) {
+#endif
     return true;
   }
 
   // Create a copy of the exception.
   JS::RootedObject obj(cx, JS_NewPlainObject(cx));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr2_no_obj(obj ? 1 : 0)) {
+#else
   if (!obj) {
+#endif
     return false;
   }
 

@@ -262,7 +262,11 @@ nsresult GetLastPSISnapshot(PSIInfo& aResult) {
 void StartNonOOMPSISampling() {
   RefPtr<nsIAvailableMemoryWatcherBase> watcher =
       nsAvailableMemoryWatcherBase::GetSingleton();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_amwl2_no_watcher(watcher ? 1 : 0)) {
+#else
   if (!watcher) {
+#endif
     return;
   }
 
@@ -459,7 +463,11 @@ void nsAvailableMemoryWatcher::HandleLowMemory() {
     // We have been shut down from outside while in flight.
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_amwl2_no_pressure(mUnderMemoryPressure ? 1 : 0)) {
+#else
   if (!mUnderMemoryPressure) {
+#endif
     mUnderMemoryPressure = true;
     // Poll more frequently under memory pressure.
     StartPolling(lock);
@@ -556,7 +564,11 @@ void nsAvailableMemoryWatcher::UpdatePSIInfo(const MutexAutoLock&)
 // We can also adjust our polling interval.
 void nsAvailableMemoryWatcher::MaybeHandleHighMemory() {
   MutexAutoLock lock(mMutex);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_amwl2_no_timer(mTimer ? 1 : 0)) {
+#else
   if (!mTimer) {
+#endif
     // We have been shut down from outside while in flight.
     return;
   }
@@ -594,7 +606,11 @@ void nsAvailableMemoryWatcher::StartPolling(const MutexAutoLock& aLock)
   }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_amwl2_not_polling(mPolling ? 1 : 0)) {
+#else
   if (!mPolling) {
+#endif
     // Restart the timer with the new interval if it has stopped.
     if (NS_SUCCEEDED(mTimer->InitWithCallback(
             this, pollingInterval, nsITimer::TYPE_REPEATING_SLACK))) {

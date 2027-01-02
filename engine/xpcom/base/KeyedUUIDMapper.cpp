@@ -72,12 +72,20 @@ NS_IMETHODIMP KeyedUUIDMapper::Init(const nsTArray<uint8_t>& aKey) {
     return NS_ERROR_INVALID_ARG;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_kum_no_nss(EnsureNSSInitializedChromeOrContent() ? 1 : 0)) {
+#else
   if (!EnsureNSSInitializedChromeOrContent()) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 
   UniquePK11SlotInfo slot(PK11_GetInternalSlot());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_kum_no_slot(slot ? 1 : 0)) {
+#else
   if (!slot) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -90,7 +98,11 @@ NS_IMETHODIMP KeyedUUIDMapper::Init(const nsTArray<uint8_t>& aKey) {
 
 NS_IMETHODIMP KeyedUUIDMapper::ToUUID(uint64_t aValue, nsACString& aResult) {
   NS_ASSERT_OWNINGTHREAD(KeyedUUIDMapper);  // Avoid concurrent mSymKey changes.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_kum_no_key_1(mSymKey ? 1 : 0)) {
+#else
   if (!mSymKey) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
 
@@ -123,7 +135,11 @@ NS_IMETHODIMP KeyedUUIDMapper::ToUUID(uint64_t aValue, nsACString& aResult) {
 NS_IMETHODIMP KeyedUUIDMapper::FromUUID(const nsACString& aUUID,
                                         uint64_t* aResult) {
   NS_ASSERT_OWNINGTHREAD(KeyedUUIDMapper);  // Avoid concurrent mSymKey changes.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_kum_no_key_2(mSymKey ? 1 : 0)) {
+#else
   if (!mSymKey) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
 

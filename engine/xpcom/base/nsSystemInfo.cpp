@@ -220,7 +220,11 @@ static nsresult GetFolderDiskInfo(nsIFile* file, FolderDiskInfo& info) {
   ScopedHandle handle(::CreateFileW(volumeMountPoint, 0,
                                     FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                                     OPEN_EXISTING, 0, nullptr));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_invalid_hdl(handle.IsValid() ? 1 : 0)) {
+#else
   if (!handle.IsValid()) {
+#endif
     return NS_ERROR_UNEXPECTED;
   }
   STORAGE_PROPERTY_QUERY queryParameters = {StorageDeviceProperty,
@@ -296,11 +300,19 @@ static nsresult GetFolderDiskInfo(nsIFile* file, FolderDiskInfo& info) {
 static nsresult CollectDiskInfo(nsIFile* greDir, nsIFile* winDir,
                                 nsIFile* profDir, DiskInfo& info) {
   nsresult rv = GetFolderDiskInfo(greDir, info.binary);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_rv_fail_1(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   rv = GetFolderDiskInfo(winDir, info.system);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_rv_fail_2(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   return GetFolderDiskInfo(profDir, info.profile);
@@ -343,7 +355,11 @@ static nsresult CollectOSInfo(OSInfo& info) {
   nsAutoServiceHandle scm(
       OpenSCManager(nullptr, SERVICES_ACTIVE_DATABASE, SC_MANAGER_CONNECT));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_no_scm(scm ? 1 : 0)) {
+#else
   if (!scm) {
+#endif
     return NS_ERROR_UNEXPECTED;
   }
 
@@ -427,7 +443,11 @@ nsresult CollectCountryCode(nsAString& aCountryCode) {
   }
   // Get required length
   int numChars = GetGeoInfoW(geoid, GEO_ISO2, nullptr, 0, 0);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_zero_chars_1(numChars ? 1 : 0)) {
+#else
   if (!numChars) {
+#endif
     return NS_ERROR_FAILURE;
   }
   // Now get the string for real
@@ -435,7 +455,11 @@ nsresult CollectCountryCode(nsAString& aCountryCode) {
   numChars =
       GetGeoInfoW(geoid, GEO_ISO2, char16ptr_t(aCountryCode.BeginWriting()),
                   aCountryCode.Length(), 0);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_zero_chars_2(numChars ? 1 : 0)) {
+#else
   if (!numChars) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -481,7 +505,11 @@ static HRESULT EnumWSCProductList(
       return hr;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_sys5_out_nonempty(aOutput.IsEmpty() ? 1 : 0)) {
+#else
     if (!aOutput.IsEmpty()) {
+#endif
       aOutput.AppendLiteral(u";");
     }
 
@@ -498,7 +526,11 @@ static nsresult GetWindowsSecurityCenterInfo(nsAString& aAVInfo,
   aAntiSpyInfo.Truncate();
   aFirewallInfo.Truncate();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_not_parent(XRE_IsParentProcess() ? 1 : 0)) {
+#else
   if (!XRE_IsParentProcess()) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -600,7 +632,11 @@ static nsresult GetWinModelId(nsAutoString& aModelId) {
 #if defined(XP_LINUX)
 static nsresult GetLinuxProductName(nsAutoCString& aProductName) {
   std::ifstream input("/sys/devices/virtual/dmi/id/product_name");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_in_closed_1(input.is_open() ? 1 : 0)) {
+#else
   if (!input.is_open()) {
+#endif
     return NS_ERROR_FAILURE;
   }
   std::string line;
@@ -613,7 +649,11 @@ static nsresult GetLinuxProductName(nsAutoCString& aProductName) {
 
 static nsresult GetLinuxProductSku(nsAutoCString& aProductSku) {
   std::ifstream input("/sys/devices/virtual/dmi/id/product_sku");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_in_closed_2(input.is_open() ? 1 : 0)) {
+#else
   if (!input.is_open()) {
+#endif
     return NS_ERROR_FAILURE;
   }
   std::string line;
@@ -1385,7 +1425,11 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
     info.cpuSpeed = 0;
   }
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sys5_vendor_nonempty(cpuVendor.IsEmpty() ? 1 : 0)) {
+#else
   if (!cpuVendor.IsEmpty()) {
+#endif
     info.cpuVendor = cpuVendor;
     if (XRE_IsParentProcess()) {
       glean::system_cpu::vendor.Set(cpuVendor);

@@ -214,7 +214,11 @@ void MemoryTelemetry::Poke() {
 
   // Even idle processes have some events, so we only want to create the timer
   // if there's been several events in the last small window.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mtel_no_poke(mPokeWindow ? 1 : 0)) {
+#else
   if (!mPokeWindow) {
+#endif
     mPokeWindow = std::make_unique<TimeStampWindow>();
   }
   mPokeWindow->push(now);
@@ -232,7 +236,11 @@ void MemoryTelemetry::Poke() {
   mPokeWindow = nullptr;
 
   mLastPoke = now;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mtel_no_timer(mTimer ? 1 : 0)) {
+#else
   if (!mTimer) {
+#endif
     TimeDuration delay = TimeDuration::FromSeconds(kTelemetryIntervalS);
     if (mLastRun) {
       delay = std::min(delay,
@@ -448,7 +456,11 @@ RefPtr<MemoryTelemetry::GatherPromise> MemoryTelemetry::GatherTotalMemory() {
 
   nsTArray<ChildProcessInfo> infos;
   for (auto& geckoProcess : mozilla::ipc::GeckoChildProcessHost::GetAll()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_mtel_no_proc_hdl(geckoProcess->GetChildProcessHandle() ? 1 : 0)) {
+#else
     if (!geckoProcess->GetChildProcessHandle()) {
+#endif
       continue;
     }
 
@@ -574,7 +586,11 @@ nsresult MemoryTelemetry::FinishGatheringTotalMemory(
     // in a sandbox without procfs mounted), we wind up with 0 here, which
     // triggers a floating point exception if we try to calculate values using
     // it.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_mtel_no_mean(mean ? 1 : 0)) {
+#else
     if (!mean) {
+#endif
       return NS_ERROR_UNEXPECTED;
     }
 
