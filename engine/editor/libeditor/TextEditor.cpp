@@ -139,7 +139,13 @@ NS_INTERFACE_MAP_END_INHERITING(EditorBase)
 
 NS_IMETHODIMP TextEditor::EndOfDocument() {
   AutoEditActionDataSetter editActionData(*this, EditAction::eNotEditing);
-  if (NS_WARN_IF(!editActionData.CanHandle())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_eod_cant_handle(editActionData.CanHandle() ? 1 : 0)
+#else
+          !editActionData.CanHandle()
+#endif
+              )) {
     return NS_ERROR_NOT_INITIALIZED;
   }
   nsresult rv = CollapseSelectionToEndOfTextNode();
@@ -190,7 +196,13 @@ nsresult TextEditor::Init(Document& aDocument, Element& aAnonymousDivElement,
   // Init the base editor
   nsresult rv = InitInternal(aDocument, &aAnonymousDivElement,
                              aSelectionController, aFlags);
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_init_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     LogOrWarn(this, gTextEditorLog, LogLevel::Error,
               "EditorBase::InitInternal() failed");
     return rv;
@@ -422,7 +434,13 @@ nsresult TextEditor::HandleKeyPressEvent(WidgetKeyboardEvent* aKeyboardEvent) {
       if (!aKeyboardEvent->IsInputtingLineBreak()) {
         return NS_OK;
       }
-      if (!IsSingleLineEditor()) {
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_ilb_single(IsSingleLineEditor() ? 1 : 0) == 0
+#else
+          !IsSingleLineEditor()
+#endif
+      ) {
         aKeyboardEvent->PreventDefault();
       }
       // We need to dispatch "beforeinput" event at least even if we're a
@@ -448,10 +466,22 @@ nsresult TextEditor::HandleKeyPressEvent(WidgetKeyboardEvent* aKeyboardEvent) {
   // first `.key` value to the surrogate pair, the preceding one has it and the
   // other has empty string.  In this case, we should handle only the first one
   // with the key value.
-  if (!StaticPrefs::dom_event_keypress_dispatch_once_per_surrogate_pair() &&
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_kp_skip_surr(
+          StaticPrefs::dom_event_keypress_dispatch_once_per_surrogate_pair()
+              ? 1
+              : 0,
+          StaticPrefs::dom_event_keypress_key_allow_lone_surrogate() ? 1 : 0,
+          aKeyboardEvent->mKeyValue.IsEmpty() ? 1 : 0,
+          mozilla::IsSurrogate(aKeyboardEvent->mCharCode) ? 1 : 0)
+#else
+      !StaticPrefs::dom_event_keypress_dispatch_once_per_surrogate_pair() &&
       !StaticPrefs::dom_event_keypress_key_allow_lone_surrogate() &&
       aKeyboardEvent->mKeyValue.IsEmpty() &&
-      mozilla::IsSurrogate(aKeyboardEvent->mCharCode)) {
+      mozilla::IsSurrogate(aKeyboardEvent->mCharCode)
+#endif
+  ) {
     return NS_OK;
   }
   // Our widget shouldn't set `\r` to `mKeyValue`, but it may be synthesized
@@ -464,9 +494,16 @@ nsresult TextEditor::HandleKeyPressEvent(WidgetKeyboardEvent* aKeyboardEvent) {
   if (str.IsEmpty()) {
     MOZ_ASSERT(aKeyboardEvent->mCharCode <= 0xFFFF,
                "Non-BMP character needs special handling");
-    str.Assign(aKeyboardEvent->mCharCode == nsCRT::CR
-                   ? static_cast<char16_t>(nsCRT::LF)
-                   : static_cast<char16_t>(aKeyboardEvent->mCharCode));
+    str.Assign(static_cast<char16_t>(
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_kp_char_code(aKeyboardEvent->mCharCode, nsCRT::CR,
+                                   nsCRT::LF)
+#else
+        aKeyboardEvent->mCharCode == nsCRT::CR
+            ? static_cast<char16_t>(nsCRT::LF)
+            : static_cast<char16_t>(aKeyboardEvent->mCharCode)
+#endif
+            ));
   } else {
     MOZ_ASSERT(str.Find(u"\r\n"_ns) == kNotFound,
                "This assumes that typed text does not include CRLF");
@@ -486,7 +523,13 @@ NS_IMETHODIMP TextEditor::InsertLineBreak() {
     return EditorBase::ToGenericNSResult(rv);
   }
 
-  if (NS_WARN_IF(IsSingleLineEditor())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_ilb_pub_single(IsSingleLineEditor() ? 1 : 0)
+#else
+          IsSingleLineEditor()
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
@@ -505,7 +548,13 @@ nsresult TextEditor::ComputeTextValue(nsAString& aString) const {
   // whether the anonymous subtree is available.  Therefore, this method needs
   // to get the Text with the anonymous <div>.
   const Element* const anonymousDivElement = GetRoot();
-  if (MOZ_UNLIKELY(!anonymousDivElement)) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_ctv_no_root(anonymousDivElement ? 1 : 0)
+#else
+          !anonymousDivElement
+#endif
+              )) {
     // If we're temporarily destroyed while we're handling something, we can get
     // the value from the cached text node which was maybe modified by us.  This
     // helps TextControlState and TextInputListener to notify the text control
@@ -539,7 +588,13 @@ nsresult TextEditor::InsertLineBreakAsAction(nsIPrincipal* aPrincipal) {
     return EditorBase::ToGenericNSResult(rv);
   }
 
-  if (IsSingleLineEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_ilb_act_single(IsSingleLineEditor() ? 1 : 0)
+#else
+      IsSingleLineEditor()
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -598,8 +653,16 @@ nsresult TextEditor::SetTextAsSubAction(const nsAString& aString) {
       !ignoredError.Failed(),
       "TextEditor::OnStartToHandleTopLevelEditSubAction() failed, but ignored");
 
-  if (!IsIMEComposing() && !IsUndoRedoEnabled() &&
-      GetEditAction() != EditAction::eReplaceText && mMaxTextLength < 0) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_stsa_no_tx_ok(
+          IsIMEComposing() ? 1 : 0, IsUndoRedoEnabled() ? 1 : 0,
+          GetEditAction() == EditAction::eReplaceText ? 1 : 0, mMaxTextLength)
+#else
+      !IsIMEComposing() && !IsUndoRedoEnabled() &&
+      GetEditAction() != EditAction::eReplaceText && mMaxTextLength < 0
+#endif
+  ) {
     Result<EditActionResult, nsresult> result =
         SetTextWithoutTransaction(aString);
     if (MOZ_UNLIKELY(result.isErr())) {
@@ -648,10 +711,20 @@ bool TextEditor::IsEmpty() const {
     // helps TextControlState and TextInputListener to notify the text control
     // element of value changes, etc, at UnbindFromFrame().
     const Text* const cachedTextNode = GetCachedTextNode();
+#ifdef MOZ_FIREBLOOD_GECKO
+    return NS_WARN_IF(!cachedTextNode) ||
+           fb_widget_te2_empty_cached(1, cachedTextNode->TextDataLength()) != 0;
+#else
     return NS_WARN_IF(!cachedTextNode) || !cachedTextNode->TextDataLength();
+#endif
   }
   const Text* const textNode = GetTextNode();
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_widget_te2_empty_node(
+             textNode ? 1 : 0, textNode ? textNode->TextDataLength() : 0u) != 0;
+#else
   return !textNode || !textNode->TextDataLength();
+#endif
 }
 
 NS_IMETHODIMP TextEditor::GetTextLength(uint32_t* aCount) {
@@ -673,7 +746,12 @@ NS_IMETHODIMP TextEditor::GetTextLength(uint32_t* aCount) {
   }
 
   const Text* const textNode = GetTextNode();
+#ifdef MOZ_FIREBLOOD_GECKO
+  *aCount = fb_widget_te2_text_len_or_zero(
+      textNode ? 1 : 0, textNode ? textNode->TextDataLength() : 0u);
+#else
   *aCount = textNode ? textNode->TextDataLength() : 0u;
+#endif
   return NS_OK;
 }
 
@@ -683,8 +761,16 @@ bool TextEditor::IsCopyToClipboardAllowedInternal() const {
     return false;
   }
 
-  if (!IsSingleLineEditor() || !IsPasswordEditor() ||
-      NS_WARN_IF(!mPasswordMaskData)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_copy_bypass(IsSingleLineEditor() ? 1 : 0,
+                                IsPasswordEditor() ? 1 : 0,
+                                mPasswordMaskData ? 1 : 0)
+#else
+      !IsSingleLineEditor() || !IsPasswordEditor() ||
+      NS_WARN_IF(!mPasswordMaskData)
+#endif
+  ) {
     return true;
   }
 
@@ -698,21 +784,39 @@ bool TextEditor::IsCopyToClipboardAllowedInternal() const {
 
   // If we're a password editor, we should allow selected text to be copied
   // to the clipboard only when selection range is in unmasked range.
-  if (IsAllMasked() || IsMaskingPassword() || !UnmaskedLength()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_copy_blocked(IsAllMasked() ? 1 : 0,
+                                 IsMaskingPassword() ? 1 : 0, UnmaskedLength())
+#else
+      IsAllMasked() || IsMaskingPassword() || !UnmaskedLength()
+#endif
+  ) {
     return false;
   }
 
   // If there are 2 or more ranges, we don't allow to copy/cut for now since
   // we need to check whether all ranges are in unmasked range or not.
   // Anyway, such operation in password field does not make sense.
-  if (SelectionRef().RangeCount() > 1) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_copy_multi_range(SelectionRef().RangeCount())
+#else
+      SelectionRef().RangeCount() > 1
+#endif
+  ) {
     return false;
   }
 
   uint32_t selectionStart = 0, selectionEnd = 0;
   nsContentUtils::GetSelectionInTextControl(&SelectionRef(), mRootElement,
                                             selectionStart, selectionEnd);
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_widget_te2_copy_in_unmask(UnmaskedStart(), UnmaskedEnd(),
+                                      selectionStart, selectionEnd) != 0;
+#else
   return UnmaskedStart() <= selectionStart && UnmaskedEnd() >= selectionEnd;
+#endif
 }
 
 nsresult TextEditor::HandlePasteAsQuotation(
@@ -756,9 +860,17 @@ nsresult TextEditor::HandlePasteAsQuotation(
     return rv;
   }
 
-  if (!flavor.EqualsLiteral(kTextMime) &&
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      !fb_widget_te2_paste_mime_ok(flavor.EqualsLiteral(kTextMime) ? 1 : 0,
+                                   flavor.EqualsLiteral(kMozTextInternal) ? 1 : 0,
+                                   flavor.EqualsLiteral(kURLDataMime) ? 1 : 0)
+#else
+      !flavor.EqualsLiteral(kTextMime) &&
       !flavor.EqualsLiteral(kMozTextInternal) &&
-      !flavor.EqualsLiteral(kURLDataMime)) {
+      !flavor.EqualsLiteral(kURLDataMime)
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -808,7 +920,15 @@ nsresult TextEditor::InsertWithQuotationsAsSubAction(
 
   // It's best to put a blank line after the quoted text so that mails
   // written without thinking won't be so ugly.
-  if (!aQuotedText.IsEmpty() && (aQuotedText.Last() != char16_t('\n'))) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_quote_need_nl(
+          aQuotedText.IsEmpty() ? 1 : 0,
+          (!aQuotedText.IsEmpty() && aQuotedText.Last() == char16_t('\n')) ? 1 : 0)
+#else
+      !aQuotedText.IsEmpty() && (aQuotedText.Last() != char16_t('\n'))
+#endif
+  ) {
     quotedStuff.Append(char16_t('\n'));
   }
 
@@ -914,7 +1034,15 @@ void TextEditor::PostHandleFocusEvent(const nsINode& aFocusEventTargetNode) {
 
   // Spell check a textarea the first time that it is focused.
   nsresult rv = FlushPendingSpellCheck();
-  if (rv == NS_ERROR_EDITOR_DESTROYED) [[unlikely]] {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_focus_destroyed(
+          static_cast<int32_t>(rv),
+          static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+      rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+  ) [[unlikely]] {
     LogOrWarn(this, gTextEditorLog, LogLevel::Error,
               "EditorBase::FlushPendingSpellCheck() failed");
     return;
@@ -943,11 +1071,21 @@ nsresult TextEditor::OnBlur(const EventTarget* aEventTarget) {
   // doing it.
   if ([[maybe_unused]] Element* const focusedElement =
           nsFocusManager::GetFocusedElementStatic()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_widget_te2_blur_has_focus(1)) {
+      MOZ_LOG(gTextEditorLog, LogLevel::Info,
+              ("%p: OnBlur() is ignored because another element already has "
+               "focus (%s)",
+               this, ToString(RefPtr{focusedElement}).c_str()));
+      return NS_OK;
+    }
+#else
     MOZ_LOG(gTextEditorLog, LogLevel::Info,
             ("%p: OnBlur() is ignored because another element already has "
              "focus (%s)",
              this, ToString(RefPtr{focusedElement}).c_str()));
     return NS_OK;
+#endif
   }
 
   nsresult rv = FinalizeSelection();
@@ -963,7 +1101,13 @@ nsresult TextEditor::SetAttributeOrEquivalent(Element* aElement,
                                               nsAtom* aAttribute,
                                               const nsAString& aValue,
                                               bool /*aSuppressTransaction*/) {
-  if (NS_WARN_IF(!aElement) || NS_WARN_IF(!aAttribute)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_attr_bad(aElement ? 1 : 0, aAttribute ? 1 : 0)
+#else
+          !aElement || !aAttribute
+#endif
+              )) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -983,7 +1127,13 @@ nsresult TextEditor::SetAttributeOrEquivalent(Element* aElement,
 
 nsresult TextEditor::RemoveAttributeOrEquivalent(
     Element* aElement, nsAtom* aAttribute, bool /*aSuppressTransaction*/) {
-  if (NS_WARN_IF(!aElement) || NS_WARN_IF(!aAttribute)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_attr_bad(aElement ? 1 : 0, aAttribute ? 1 : 0)
+#else
+          !aElement || !aAttribute
+#endif
+              )) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -1079,32 +1229,65 @@ void TextEditor::MaskString(nsString& aString, const Text& aTextNode,
     unmaskLength = textEditor->UnmaskedLength();
     // If text is copied from after unmasked range, we can treat this case
     // as mask all.
-    if (aStartOffsetInText >= unmaskStart + unmaskLength) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_ms_past_unmask(aStartOffsetInText, unmaskStart,
+                                     unmaskLength)
+#else
+        aStartOffsetInText >= unmaskStart + unmaskLength
+#endif
+    ) {
       unmaskLength = 0;
       unmaskStart = UINT32_MAX;
     } else {
       // If text is copied from middle of unmasked range, reduce the length
       // and adjust start offset.
       if (aStartOffsetInText > unmaskStart) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        unmaskLength = fb_widget_te2_ms_mid_len(aStartOffsetInText, unmaskStart,
+                                                unmaskLength);
+#else
         unmaskLength = unmaskStart + unmaskLength - aStartOffsetInText;
+#endif
         unmaskStart = 0;
       }
       // If text is copied from before start of unmasked range, just adjust
       // the start offset.
       else {
+#ifdef MOZ_FIREBLOOD_GECKO
+        unmaskStart =
+            fb_widget_te2_ms_before_start(unmaskStart, aStartOffsetInText);
+#else
         unmaskStart -= aStartOffsetInText;
+#endif
       }
       // Make the range is in the string.
+#ifdef MOZ_FIREBLOOD_GECKO
+      unmaskStart = fb_widget_te2_ms_adj_start(unmaskStart, aStartOffsetInString);
+#else
       unmaskStart += aStartOffsetInString;
+#endif
     }
   }
 
   const char16_t kPasswordMask = TextEditor::PasswordMask();
   for (uint32_t i = aStartOffsetInString; i < aString.Length(); ++i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    bool isSurrogatePair =
+        fb_widget_te2_ms_is_pair(
+            mozilla::IsHighSurrogate(aString.CharAt(i)) ? 1 : 0,
+            (i < aString.Length() - 1) ? 1 : 0,
+            (i < aString.Length() - 1 &&
+             mozilla::IsLowSurrogate(aString.CharAt(i + 1)))
+                ? 1
+                : 0) != 0;
+    if (fb_widget_te2_ms_should_mask(i, unmaskStart, unmaskLength)) {
+#else
     bool isSurrogatePair = mozilla::IsHighSurrogate(aString.CharAt(i)) &&
                            i < aString.Length() - 1 &&
                            mozilla::IsLowSurrogate(aString.CharAt(i + 1));
     if (i < unmaskStart || i >= unmaskStart + unmaskLength) {
+#endif
       if (isSurrogatePair) {
         aString.SetCharAt(kPasswordMask, i);
         aString.SetCharAt(kPasswordMask, i + 1);
@@ -1124,7 +1307,12 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
                                             uint32_t aTimeout, bool aNotify,
                                             bool aForceStartMasking) {
   if (mPasswordMaskData) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    mPasswordMaskData->mIsMaskingPassword =
+        fb_widget_te2_sur_is_masking(aForceStartMasking ? 1 : 0, aTimeout) != 0;
+#else
     mPasswordMaskData->mIsMaskingPassword = aForceStartMasking || aTimeout != 0;
+#endif
 
     // We cannot manage multiple unmasked ranges so that shrink the previous
     // range first.
@@ -1136,7 +1324,14 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
 
   // If we're not a password editor, return error since this call does not
   // make sense.
-  if (!IsPasswordEditor() || NS_WARN_IF(!mPasswordMaskData)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_sur_not_avail(IsPasswordEditor() ? 1 : 0,
+                                  mPasswordMaskData ? 1 : 0)
+#else
+      !IsPasswordEditor() || NS_WARN_IF(!mPasswordMaskData)
+#endif
+  ) {
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -1146,12 +1341,22 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
   Text* const text = GetTextNode();
   if (!text || !text->Length()) {
     // There is no anonymous text node in the editor.
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_widget_te2_sur_no_text_ok(aStart) ? NS_ERROR_INVALID_ARG : NS_OK;
+#else
     return aStart > 0 && aStart != UINT32_MAX ? NS_ERROR_INVALID_ARG : NS_OK;
+#endif
   }
 
   if (aStart < UINT32_MAX) {
     uint32_t valueLength = text->Length();
-    if (aStart >= valueLength) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_sur_start_oob(aStart, valueLength)
+#else
+        aStart >= valueLength
+#endif
+    ) {
       return NS_ERROR_INVALID_ARG;  // There is no character can be masked.
     }
     // If aStart is middle of a surrogate pair, expand it to include the
@@ -1167,8 +1372,13 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
     } else {
       mPasswordMaskData->mUnmaskedStart = aStart;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    mPasswordMaskData->mUnmaskedLength =
+        fb_widget_te2_sur_clamp_len(valueLength, UnmaskedStart(), aLength);
+#else
     mPasswordMaskData->mUnmaskedLength =
         std::min(valueLength - UnmaskedStart(), aLength);
+#endif
     // If unmasked end is middle of a surrogate pair, expand it to include
     // the following low surrogate because the caller may want to show a
     // character after the character at `aStart + aLength`.
@@ -1179,11 +1389,24 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
     }
     // If it's first time to mask the unmasking characters with timer, create
     // the timer now.  Then, we'll keep using it for saving the creation cost.
-    if (!HasAutoMaskingTimer() && aLength && aTimeout && UnmaskedLength()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_sur_need_timer(HasAutoMaskingTimer() ? 1 : 0, aLength,
+                                     aTimeout, UnmaskedLength())
+#else
+        !HasAutoMaskingTimer() && aLength && aTimeout && UnmaskedLength()
+#endif
+    ) {
       mPasswordMaskData->mTimer = NS_NewTimer();
     }
   } else {
-    if (NS_WARN_IF(aLength != 0)) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_te2_sur_mask_all_bad(aLength)
+#else
+            aLength != 0
+#endif
+                )) {
       return NS_ERROR_INVALID_ARG;
     }
     mPasswordMaskData->MaskAll();
@@ -1215,7 +1438,13 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
     }
   }
 
-  if (!IsAllMasked() && aTimeout != 0) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_sur_arm_timer(IsAllMasked() ? 1 : 0, aTimeout)
+#else
+      !IsAllMasked() && aTimeout != 0
+#endif
+  ) {
     // Initialize the timer to mask the range automatically.
     MOZ_ASSERT(HasAutoMaskingTimer());
     DebugOnly<nsresult> rvIgnored = mPasswordMaskData->mTimer->InitWithCallback(
@@ -1229,18 +1458,30 @@ nsresult TextEditor::SetUnmaskRangeInternal(uint32_t aStart, uint32_t aLength,
 
 // static
 char16_t TextEditor::PasswordMask() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return static_cast<char16_t>(
+      fb_widget_te2_mask_char_or_star(LookAndFeel::GetPasswordCharacter()));
+#else
   char16_t ret = LookAndFeel::GetPasswordCharacter();
   if (!ret) {
     ret = '*';
   }
   return ret;
+#endif
 }
 
 MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHODIMP
 TextEditor::Notify(nsITimer* /*aTimer*/) {
   // Check whether our text editor's password flag was changed before this
   // "hide password character" timer actually fires.
-  if (!IsPasswordEditor() || NS_WARN_IF(!mPasswordMaskData)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_notify_skip(IsPasswordEditor() ? 1 : 0,
+                                mPasswordMaskData ? 1 : 0)
+#else
+      !IsPasswordEditor() || NS_WARN_IF(!mPasswordMaskData)
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -1281,7 +1522,14 @@ void TextEditor::WillDeleteText(uint32_t /*aCurrentLength*/,
                                 uint32_t aRemoveLength) {
   MOZ_ASSERT(IsEditActionDataAvailable());
 
-  if (!IsPasswordEditor() || NS_WARN_IF(!mPasswordMaskData) || IsAllMasked()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_wdt_skip(IsPasswordEditor() ? 1 : 0,
+                             mPasswordMaskData ? 1 : 0, IsAllMasked() ? 1 : 0)
+#else
+      !IsPasswordEditor() || NS_WARN_IF(!mPasswordMaskData) || IsAllMasked()
+#endif
+  ) {
     return;
   }
 
@@ -1296,11 +1544,29 @@ void TextEditor::WillDeleteText(uint32_t /*aCurrentLength*/,
     return;
   }
 
-  if (aRemoveStartOffset < UnmaskedStart()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_wdt_before_start(aRemoveStartOffset, UnmaskedStart())
+#else
+      aRemoveStartOffset < UnmaskedStart()
+#endif
+  ) {
     // If removing range is before the unmasked range, move it.
-    if (aRemoveStartOffset + aRemoveLength <= UnmaskedStart()) {
-      DebugOnly<nsresult> rvIgnored =
-          SetUnmaskRange(UnmaskedStart() - aRemoveLength, UnmaskedLength());
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_wdt_shift_left(aRemoveStartOffset, aRemoveLength,
+                                     UnmaskedStart())
+#else
+        aRemoveStartOffset + aRemoveLength <= UnmaskedStart()
+#endif
+    ) {
+      DebugOnly<nsresult> rvIgnored = SetUnmaskRange(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_te2_wdt_shift_pos(UnmaskedStart(), aRemoveLength),
+#else
+          UnmaskedStart() - aRemoveLength,
+#endif
+          UnmaskedLength());
       NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
                            "TextEditor::SetUnmaskRange() failed, but ignored");
       return;
@@ -1308,11 +1574,25 @@ void TextEditor::WillDeleteText(uint32_t /*aCurrentLength*/,
 
     // If removing range starts before unmasked range, and ends in unmasked
     // range, move and shrink the range.
-    if (aRemoveStartOffset + aRemoveLength < UnmaskedEnd()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_wdt_overlap_left(aRemoveStartOffset, aRemoveLength,
+                                       UnmaskedEnd())
+#else
+        aRemoveStartOffset + aRemoveLength < UnmaskedEnd()
+#endif
+    ) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t newUnmaskLen = fb_widget_te2_wdt_new_len_left(
+          aRemoveStartOffset, aRemoveLength, UnmaskedStart(), UnmaskedLength());
+      DebugOnly<nsresult> rvIgnored =
+          SetUnmaskRange(aRemoveStartOffset, newUnmaskLen);
+#else
       uint32_t unmaskedLengthInRemovingRange =
           aRemoveStartOffset + aRemoveLength - UnmaskedStart();
       DebugOnly<nsresult> rvIgnored = SetUnmaskRange(
           aRemoveStartOffset, UnmaskedLength() - unmaskedLengthInRemovingRange);
+#endif
       NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
                            "TextEditor::SetUnmaskRange() failed, but ignored");
       return;
@@ -1328,7 +1608,14 @@ void TextEditor::WillDeleteText(uint32_t /*aCurrentLength*/,
 
   if (aRemoveStartOffset < UnmaskedEnd()) {
     // If removing range is in unmasked range, shrink the range.
-    if (aRemoveStartOffset + aRemoveLength <= UnmaskedEnd()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_wdt_inside(aRemoveStartOffset, aRemoveLength,
+                                 UnmaskedEnd())
+#else
+        aRemoveStartOffset + aRemoveLength <= UnmaskedEnd()
+#endif
+    ) {
       DebugOnly<nsresult> rvIgnored =
           SetUnmaskRange(UnmaskedStart(), UnmaskedLength() - aRemoveLength);
       NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
@@ -1338,8 +1625,14 @@ void TextEditor::WillDeleteText(uint32_t /*aCurrentLength*/,
 
     // If removing range starts from unmasked range, and ends after it,
     // shrink it.
-    DebugOnly<nsresult> rvIgnored =
-        SetUnmaskRange(UnmaskedStart(), aRemoveStartOffset - UnmaskedStart());
+    DebugOnly<nsresult> rvIgnored = SetUnmaskRange(
+        UnmaskedStart(),
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_wdt_shrink_right(aRemoveStartOffset, UnmaskedStart())
+#else
+        aRemoveStartOffset - UnmaskedStart()
+#endif
+    );
     NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
                          "TextEditor::SetUnmaskRange() failed, but ignored");
     return;
@@ -1365,20 +1658,45 @@ nsresult TextEditor::DidInsertText(uint32_t /*aNewLength*/,
     return rv;
   }
 
-  if (aInsertedOffset < UnmaskedStart()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_dit_before(aInsertedOffset, UnmaskedStart())
+#else
+      aInsertedOffset < UnmaskedStart()
+#endif
+  ) {
     // If insertion point is before unmasked range, expand the unmasked range
     // to include the new text.
     nsresult rv = SetUnmaskRangeAndNotify(
-        aInsertedOffset, UnmaskedEnd() + aInsertedLength - aInsertedOffset);
+        aInsertedOffset,
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_dit_len_before(UnmaskedEnd(), aInsertedLength,
+                                     aInsertedOffset)
+#else
+        UnmaskedEnd() + aInsertedLength - aInsertedOffset
+#endif
+    );
     NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
                          "TextEditor::SetUnmaskRangeAndNotify() failed");
     return rv;
   }
 
-  if (aInsertedOffset <= UnmaskedEnd()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_dit_inside(aInsertedOffset, UnmaskedEnd())
+#else
+      aInsertedOffset <= UnmaskedEnd()
+#endif
+  ) {
     // If insertion point is in unmasked range, unmask new text.
-    nsresult rv = SetUnmaskRangeAndNotify(UnmaskedStart(),
-                                          UnmaskedLength() + aInsertedLength);
+    nsresult rv = SetUnmaskRangeAndNotify(
+        UnmaskedStart(),
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_te2_dit_len_inside(UnmaskedLength(), aInsertedLength)
+#else
+        UnmaskedLength() + aInsertedLength
+#endif
+    );
     NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
                          "TextEditor::SetUnmaskRangeAndNotify() failed");
     return rv;
@@ -1387,7 +1705,14 @@ nsresult TextEditor::DidInsertText(uint32_t /*aNewLength*/,
   // If insertion point is after unmasked range, extend the unmask range to
   // include the new text.
   nsresult rv = SetUnmaskRangeAndNotify(
-      UnmaskedStart(), aInsertedOffset + aInsertedLength - UnmaskedStart());
+      UnmaskedStart(),
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_te2_dit_len_after(aInsertedOffset, aInsertedLength,
+                                  UnmaskedStart())
+#else
+      aInsertedOffset + aInsertedLength - UnmaskedStart()
+#endif
+  );
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
                        "TextEditor::SetUnmaskRangeAndNotify() failed");
   return rv;

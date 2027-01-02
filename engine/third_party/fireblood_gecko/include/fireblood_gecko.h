@@ -25679,6 +25679,58 @@ uint8_t fb_widget_hor_final_should_set(uint8_t is_abs, int32_t cur, int32_t orig
 int32_t fb_widget_hor_final_adj(int32_t pos, uint8_t is_abs, int32_t border, int32_t margin);
 uint8_t fb_widget_hor_final_css_mode(uint8_t css_enabled, uint8_t is_abs);
 
+/* Wave 92: TextEditor.cpp (50 exports: fb_widget_te2_*) */
+uint8_t fb_widget_te2_eod_cant_handle(uint8_t can_handle);
+uint8_t fb_widget_te2_init_fail(uint8_t failed);
+uint8_t fb_widget_te2_ilb_single(uint8_t is_single);
+uint8_t fb_widget_te2_ilb_pub_single(uint8_t is_single);
+uint8_t fb_widget_te2_ilb_act_single(uint8_t is_single);
+uint8_t fb_widget_te2_kp_skip_surr(uint8_t disp_once, uint8_t allow_lone, uint8_t key_empty, uint8_t is_surr);
+uint32_t fb_widget_te2_kp_char_code(uint32_t code, uint32_t cr, uint32_t lf);
+uint8_t fb_widget_te2_stsa_no_tx_ok(uint8_t ime, uint8_t undo, uint8_t is_replace, int32_t max_len);
+uint8_t fb_widget_te2_ctv_no_root(uint8_t has_root);
+uint8_t fb_widget_te2_empty_cached(uint8_t has_cached, uint32_t len);
+uint8_t fb_widget_te2_empty_node(uint8_t has_node, uint32_t len);
+uint32_t fb_widget_te2_text_len_or_zero(uint8_t has_node, uint32_t len);
+uint8_t fb_widget_te2_copy_bypass(uint8_t is_single, uint8_t is_pw, uint8_t has_data);
+uint8_t fb_widget_te2_copy_blocked(uint8_t all_masked, uint8_t is_masking, uint32_t unmask_len);
+uint8_t fb_widget_te2_copy_multi_range(uint32_t range_count);
+uint8_t fb_widget_te2_copy_in_unmask(uint32_t unmask_start, uint32_t unmask_end, uint32_t sel_start, uint32_t sel_end);
+uint8_t fb_widget_te2_paste_mime_ok(uint8_t is_text, uint8_t is_internal, uint8_t is_url);
+uint8_t fb_widget_te2_quote_need_nl(uint8_t is_empty, uint8_t is_nl);
+uint8_t fb_widget_te2_attr_bad(uint8_t has_el, uint8_t has_attr);
+uint8_t fb_widget_te2_blur_has_focus(uint8_t has_focus);
+uint8_t fb_widget_te2_focus_destroyed(int32_t rv, int32_t destroyed_rv);
+uint32_t fb_widget_te2_mask_char_or_star(uint32_t ch);
+uint8_t fb_widget_te2_ms_past_unmask(uint32_t off_in_text, uint32_t unmask_start, uint32_t unmask_len);
+uint32_t fb_widget_te2_ms_mid_len(uint32_t off_in_text, uint32_t unmask_start, uint32_t unmask_len);
+uint32_t fb_widget_te2_ms_before_start(uint32_t unmask_start, uint32_t off_in_text);
+uint32_t fb_widget_te2_ms_adj_start(uint32_t unmask_start, uint32_t off_in_str);
+uint8_t fb_widget_te2_ms_is_pair(uint8_t is_high, uint8_t has_next, uint8_t is_low);
+uint8_t fb_widget_te2_ms_should_mask(uint32_t idx, uint32_t unmask_start, uint32_t unmask_len);
+uint8_t fb_widget_te2_sur_is_masking(uint8_t force, uint32_t timeout);
+uint8_t fb_widget_te2_sur_not_avail(uint8_t is_pw, uint8_t has_data);
+uint8_t fb_widget_te2_sur_no_text_ok(uint32_t start);
+uint8_t fb_widget_te2_sur_start_oob(uint32_t start, uint32_t val_len);
+uint32_t fb_widget_te2_sur_clamp_len(uint32_t val_len, uint32_t unmask_start, uint32_t len);
+uint8_t fb_widget_te2_sur_need_timer(uint8_t has_timer, uint32_t len, uint32_t timeout, uint32_t unmask_len);
+uint8_t fb_widget_te2_sur_mask_all_bad(uint32_t len);
+uint8_t fb_widget_te2_sur_arm_timer(uint8_t all_masked, uint32_t timeout);
+uint8_t fb_widget_te2_notify_skip(uint8_t is_pw, uint8_t has_data);
+uint8_t fb_widget_te2_wdt_skip(uint8_t is_pw, uint8_t has_data, uint8_t all_masked);
+uint8_t fb_widget_te2_wdt_before_start(uint32_t rm_start, uint32_t unmask_start);
+uint8_t fb_widget_te2_wdt_shift_left(uint32_t rm_start, uint32_t rm_len, uint32_t unmask_start);
+uint32_t fb_widget_te2_wdt_shift_pos(uint32_t unmask_start, uint32_t rm_len);
+uint8_t fb_widget_te2_wdt_overlap_left(uint32_t rm_start, uint32_t rm_len, uint32_t unmask_end);
+uint32_t fb_widget_te2_wdt_new_len_left(uint32_t rm_start, uint32_t rm_len, uint32_t unmask_start, uint32_t unmask_len);
+uint8_t fb_widget_te2_wdt_inside(uint32_t rm_start, uint32_t rm_len, uint32_t unmask_end);
+uint32_t fb_widget_te2_wdt_shrink_right(uint32_t rm_start, uint32_t unmask_start);
+uint8_t fb_widget_te2_dit_before(uint32_t ins_off, uint32_t unmask_start);
+uint32_t fb_widget_te2_dit_len_before(uint32_t unmask_end, uint32_t ins_len, uint32_t ins_off);
+uint8_t fb_widget_te2_dit_inside(uint32_t ins_off, uint32_t unmask_end);
+uint32_t fb_widget_te2_dit_len_inside(uint32_t unmask_len, uint32_t ins_len);
+uint32_t fb_widget_te2_dit_len_after(uint32_t ins_off, uint32_t ins_len, uint32_t unmask_start);
+
 /* Wave 47: StandardURL, Cache2 Metadata/Chunk/Telemetry/AltData & TXTToHTML (Pure Blood) */
 int32_t fb_url_is_ascii_domain_safe(
     const uint8_t *host_ptr,
