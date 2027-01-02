@@ -1203,7 +1203,11 @@ bool XPCConvert::NativeInterface2JSObject(JSContext* cx, MutableHandleValue d,
   // optimal -- we could detect this and roll the functionality into a
   // single wrapper, but the current solution is good enough for now.
   XPCWrappedNativeScope* xpcscope = ObjectScope(JS::CurrentGlobalOrNull(cx));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_no_scope(xpcscope ? 1 : 0) != 0) {
+#else
   if (!xpcscope) {
+#endif
     return false;
   }
 
@@ -1222,11 +1226,19 @@ bool XPCConvert::NativeInterface2JSObject(JSContext* cx, MutableHandleValue d,
 #endif
     RootedObject global(cx, CurrentGlobalOrNull(cx));
     flat = cache->WrapObject(cx, nullptr);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcc13_no_flat(flat ? 1 : 0) != 0) {
+#else
     if (!flat) {
+#endif
       return false;
     }
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_has_flat(flat ? 1 : 0) != 0) {
+#else
   if (flat) {
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_mod_xpcc5_wrap_native_fail(allowNativeWrapper ? 1 : 0, (allowNativeWrapper && JS_WrapObject(cx, &flat)) ? 1 : 0) != 0) {
 #else
@@ -1240,7 +1252,11 @@ bool XPCConvert::NativeInterface2JSObject(JSContext* cx, MutableHandleValue d,
 
   // Go ahead and create an XPCWrappedNative for this object.
   RefPtr<XPCNativeInterface> iface = XPCNativeInterface::GetNewOrUsed(cx, iid);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_no_iface(iface ? 1 : 0) != 0) {
+#else
   if (!iface) {
+#endif
     return false;
   }
 
@@ -1267,9 +1283,17 @@ bool XPCConvert::NativeInterface2JSObject(JSContext* cx, MutableHandleValue d,
   // If we're not creating security wrappers, we can return the
   // XPCWrappedNative as-is here.
   flat = wrapper->GetFlatJSObject();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_disallow_wrap(allowNativeWrapper ? 1 : 0) != 0) {
+#else
   if (!allowNativeWrapper) {
+#endif
     d.setObjectOrNull(flat);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcc13_has_perr_a(pErr ? 1 : 0) != 0) {
+#else
     if (pErr) {
+#endif
       *pErr = NS_OK;
     }
     return true;
@@ -1278,13 +1302,21 @@ bool XPCConvert::NativeInterface2JSObject(JSContext* cx, MutableHandleValue d,
   // The call to wrap here handles both cross-compartment and same-compartment
   // security wrappers.
   RootedObject original(cx, flat);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_wrap_flat_fail(JS_WrapObject(cx, &flat) ? 1 : 0) != 0) {
+#else
   if (!JS_WrapObject(cx, &flat)) {
+#endif
     return false;
   }
 
   d.setObjectOrNull(flat);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_has_perr_b(pErr ? 1 : 0) != 0) {
+#else
   if (pErr) {
+#endif
     *pErr = NS_OK;
   }
 
@@ -1304,13 +1336,21 @@ bool XPCConvert::JSObject2NativeInterface(JSContext* cx, void** dest,
   js::AssertSameCompartment(cx, src);
 
   *dest = nullptr;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_has_perr_c(pErr ? 1 : 0) != 0) {
+#else
   if (pErr) {
+#endif
     *pErr = NS_ERROR_XPC_BAD_CONVERT_JS;
   }
 
   nsISupports* iface;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc13_no_outer(aOuter ? 1 : 0) != 0) {
+#else
   if (!aOuter) {
+#endif
     // Note that if we have a non-null aOuter then it means that we are
     // forcing the creation of a wrapper even if the object *is* a
     // wrappedNative or other wise has 'nsISupportness'.

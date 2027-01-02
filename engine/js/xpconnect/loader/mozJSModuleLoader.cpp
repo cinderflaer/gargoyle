@@ -1201,7 +1201,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
   if (aLocationOut) {
 #endif
     *aLocationOut = ToNewCString(nativePath, mozilla::fallible);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_jsml6_no_loc_out((*aLocationOut) ? 1 : 0) != 0) {
+#else
     if (!*aLocationOut) {
+#endif
       return NS_ERROR_OUT_OF_MEMORY;
     }
   }
@@ -1238,7 +1242,11 @@ nsresult mozJSModuleLoader::IsESModuleLoaded(const nsACString& aLocation,
                                              bool* retval) {
   MOZ_ASSERT(nsContentUtils::IsCallerChrome());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_unloaded_a(mIsUnloaded ? 1 : 0) != 0) {
+#else
   if (mIsUnloaded) {
+#endif
     *retval = false;
     return NS_OK;
   }
@@ -1339,7 +1347,11 @@ nsresult mozJSModuleLoader::ImportESModule(
     JS::MutableHandleObject aModuleNamespace) {
   using namespace JS::loader;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_unloaded_b(mIsUnloaded ? 1 : 0) != 0) {
+#else
   if (mIsUnloaded) {
+#endif
     JS_ReportErrorASCII(aCx, "Module loaded is already unloaded");
     return NS_ERROR_FAILURE;
   }
@@ -1375,7 +1387,11 @@ nsresult mozJSModuleLoader::ImportESModule(
   nsresult rv = NS_NewURI(getter_AddRefs(uri), aLocation);
   NS_ENSURE_SUCCESS(rv, rv);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_untrusted_scheme(nsContentSecurityUtils::IsTrustedScheme(uri) ? 1 : 0) != 0) {
+#else
   if (!nsContentSecurityUtils::IsTrustedScheme(uri)) {
+#endif
     JS_ReportErrorASCII(aCx,
                         "System modules must be loaded from a trusted scheme");
     return NS_ERROR_FAILURE;
@@ -1399,19 +1415,31 @@ nsresult mozJSModuleLoader::ImportESModule(
   request->NoCacheEntryFound(dom::ReferrerPolicy::No_referrer, options, uri);
 
   rv = request->StartModuleLoad();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_rv_fail_a(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     mModuleLoader->MaybeReportLoadError(aCx);
     return rv;
   }
 
   rv = mModuleLoader->ProcessRequests();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_rv_fail_b(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     mModuleLoader->MaybeReportLoadError(aCx);
     return rv;
   }
 
   MOZ_ASSERT(request->IsFinished());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_no_mod_script(request->mModuleScript ? 1 : 0) != 0) {
+#else
   if (!request->mModuleScript) {
+#endif
     mModuleLoader->MaybeReportLoadError(aCx);
     return NS_ERROR_FAILURE;
   }
@@ -1426,7 +1454,11 @@ nsresult mozJSModuleLoader::ImportESModule(
   rv = mModuleLoader->EvaluateModuleInContext(aCx, request,
                                               JS::ThrowModuleErrorsSync);
   NS_ENSURE_SUCCESS(rv, rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_exc_pending(JS_IsExceptionPending(aCx) ? 1 : 0) != 0) {
+#else
   if (JS_IsExceptionPending(aCx)) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1439,7 +1471,11 @@ nsresult mozJSModuleLoader::ImportESModule(
 
 bool mozJSModuleLoader::CreateJSServices(JSContext* aCx) {
   JSObject* services = NewJSServices(aCx);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_no_services(services ? 1 : 0) != 0) {
+#else
   if (!services) {
+#endif
     return false;
   }
 
@@ -1449,7 +1485,11 @@ bool mozJSModuleLoader::CreateJSServices(JSContext* aCx) {
 
 bool mozJSModuleLoader::DefineJSServices(JSContext* aCx,
                                          JS::Handle<JSObject*> aGlobal) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml6_no_services_obj(mServicesObj ? 1 : 0) != 0) {
+#else
   if (!mServicesObj) {
+#endif
     // This function is called whenever creating a new global that needs
     // `Services`, including the loader's shared global.
     //

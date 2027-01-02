@@ -1681,7 +1681,11 @@ bool CallMethodHelper::GatherAndConvertResults() {
       // we actually assured this before doing the invoke
       MOZ_ASSERT(mArgv[i].isObject(), "out var is not object");
       RootedObject obj(mCallContext, &mArgv[i].toObject());
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_wn10_set_prop_fail(JS_SetPropertyById(mCallContext, obj, mIdxValueId, v) ? 1 : 0) != 0) {
+#else
       if (!JS_SetPropertyById(mCallContext, obj, mIdxValueId, v)) {
+#endif
         ThrowBadParam(NS_ERROR_XPC_CANT_SET_OUT_VAL, i, mCallContext);
         return false;
       }
@@ -1707,14 +1711,22 @@ bool CallMethodHelper::QueryInterfaceFastPath() {
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn10_arg0_not_obj(mArgv[0].isObject() ? 1 : 0) != 0) {
+#else
   if (!mArgv[0].isObject()) {
+#endif
     ThrowBadParam(NS_ERROR_XPC_BAD_CONVERT_JS, 0, mCallContext);
     return false;
   }
 
   JS::RootedValue iidarg(mCallContext, mArgv[0]);
   Maybe<nsID> iid = xpc::JSValue2ID(mCallContext, iidarg);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn10_no_iid(iid ? 1 : 0) != 0) {
+#else
   if (!iid) {
+#endif
     ThrowBadParam(NS_ERROR_XPC_BAD_CONVERT_JS, 0, mCallContext);
     return false;
   }
@@ -1722,7 +1734,11 @@ bool CallMethodHelper::QueryInterfaceFastPath() {
   nsISupports* qiresult = nullptr;
   mInvokeResult = mCallee->QueryInterface(iid.ref(), (void**)&qiresult);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn10_invoke_fail(NS_FAILED(mInvokeResult) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(mInvokeResult)) {
+#endif
     ThrowBadResult(mInvokeResult, mCallContext);
     return false;
   }
@@ -1734,7 +1750,11 @@ bool CallMethodHelper::QueryInterfaceFastPath() {
                                            iid.ptr(), 0, &err);
   NS_IF_RELEASE(qiresult);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn10_not_success(success ? 1 : 0) != 0) {
+#else
   if (!success) {
+#endif
     ThrowBadParam(err, 0, mCallContext);
     return false;
   }
@@ -1750,7 +1770,11 @@ bool CallMethodHelper::InitializeDispatchParams() {
   uint8_t requiredArgs = paramCount;
 
   // XXX ASSUMES that retval is last arg. The xpidl compiler ensures this.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn10_has_retval(mMethodInfo->HasRetval() ? 1 : 0) != 0) {
+#else
   if (mMethodInfo->HasRetval()) {
+#endif
     requiredArgs--;
   }
 
@@ -1761,7 +1785,11 @@ bool CallMethodHelper::InitializeDispatchParams() {
 #else
   if (mArgc < requiredArgs || wantsOptArgc) {
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn10_wants_opt_argc(wantsOptArgc ? 1 : 0) != 0) {
+#else
     if (wantsOptArgc) {
+#endif
       // The implicit JSContext*, if we have one, comes first.
       mOptArgcIndex = requiredArgs + wantsJSContext;
     }
@@ -1818,7 +1846,11 @@ bool CallMethodHelper::InitializeDispatchParams() {
 
       // Specify the correct storage/calling semantics. This will also set
       // the `ptr` field to be self-referential.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_wn10_param_indirect(param.IsIndirect() ? 1 : 0) != 0) {
+#else
       if (param.IsIndirect()) {
+#endif
         dp.SetIndirect();
       }
 
@@ -1835,7 +1867,11 @@ bool CallMethodHelper::ConvertIndependentParams(bool* foundDependentParam) {
   for (uint8_t i = 0; i < paramCount; i++) {
     const nsXPTParamInfo& paramInfo = mMethodInfo->Param(i);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn10_param_dep(paramInfo.GetType().IsDependent() ? 1 : 0) != 0) {
+#else
     if (paramInfo.GetType().IsDependent()) {
+#endif
       *foundDependentParam = true;
     } else if (!ConvertIndependentParam(i)) {
       return false;
@@ -1856,7 +1892,11 @@ bool CallMethodHelper::ConvertIndependentParam(uint8_t i) {
   //
   // This is a no-op for 'in' params.
   RootedValue src(mCallContext);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn10_no_out_src(GetOutParamSource(i, &src) ? 1 : 0) != 0) {
+#else
   if (!GetOutParamSource(i, &src)) {
+#endif
     return false;
   }
 

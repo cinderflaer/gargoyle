@@ -1459,7 +1459,11 @@ void ScriptPreloader::onDecodedStencilQueued() {
   mMonitor.AssertNotCurrentThreadOwns();
   MonitorAutoLock mal(mMonitor);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_waiting_decode_a(mWaitingForDecode ? 1 : 0) != 0) {
+#else
   if (mWaitingForDecode) {
+#endif
     // Wake up the blocked main thread.
     mal.Notify();
   }
@@ -1471,7 +1475,11 @@ void ScriptPreloader::OnDecodeTaskFinished() {
   mMonitor.AssertNotCurrentThreadOwns();
   MonitorAutoLock mal(mMonitor);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_waiting_decode_b(mWaitingForDecode ? 1 : 0) != 0) {
+#else
   if (mWaitingForDecode) {
+#endif
     // Wake up the blocked main thread.
     mal.Notify();
   } else {
@@ -1495,7 +1503,11 @@ void ScriptPreloader::FinishPendingParses(MonitorAutoLock& aMal) {
   // If off-thread decoding task hasn't been started, nothing to do.
   // This can happen if the javascript.options.parallel_parsing pref was false,
   // or the decode task fails to start.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_no_decoded(mDecodedStencils ? 1 : 0) != 0) {
+#else
   if (!mDecodedStencils) {
+#endif
     return;
   }
 
@@ -1534,7 +1546,11 @@ void ScriptPreloader::FinishOffThreadDecode() {
     DebugOnly<int> reads = mDecodedStencils->Dequeue(&stencil, 1);
     MOZ_ASSERT(reads == 1);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre5_no_stencil(stencil ? 1 : 0) != 0) {
+#else
     if (!stencil) {
+#endif
       // DecodeTask failed.
       // Mark all remaining scripts to be decoded on the main thread.
       for (CachedStencil* next = mDecodingScripts.getFirst(); next;) {
@@ -1557,7 +1573,11 @@ void ScriptPreloader::FinishOffThreadDecode() {
     script->remove();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_decoding_empty(mDecodingScripts.isEmpty() ? 1 : 0) != 0) {
+#else
   if (mDecodingScripts.isEmpty()) {
+#endif
     mDecodedStencils.reset();
   }
 }
@@ -1577,7 +1597,11 @@ void ScriptPreloader::StartDecodeTask(JS::HandleObject scope) {
 
     // Skip any scripts that we decoded on the main thread rather than
     // waiting for an off-thread operation to complete.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre5_ready_exec(script->mReadyToExecute ? 1 : 0) != 0) {
+#else
     if (script->mReadyToExecute) {
+#endif
       script->remove();
       continue;
     }
@@ -1655,7 +1679,11 @@ NS_IMETHODIMP ScriptPreloader::DecodeTask::Run() {
   };
 
   JS::FrontendContext* fc = JS::NewFrontendContext();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_no_fc(fc ? 1 : 0) != 0) {
+#else
   if (!fc) {
+#endif
     failure();
     return NS_OK;
   }
@@ -1683,7 +1711,11 @@ NS_IMETHODIMP ScriptPreloader::DecodeTask::Run() {
     MOZ_ASSERT(writes == 1);
 
     remaining--;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre5_has_remaining(remaining ? 1 : 0) != 0) {
+#else
     if (remaining) {
+#endif
       mPreloader->onDecodedStencilQueued();
     }
   }
@@ -1728,11 +1760,19 @@ bool ScriptPreloader::CachedStencil::XDREncode(JS::FrontendContext* aFc) {
 already_AddRefed<JS::Stencil> ScriptPreloader::CachedStencil::GetStencil(
     JSContext* cx, const JS::ReadOnlyDecodeOptions& options) {
   MOZ_ASSERT(mReadyToExecute);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_has_stencil(mStencil ? 1 : 0) != 0) {
+#else
   if (mStencil) {
+#endif
     return do_AddRef(mStencil);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre5_no_range(HasRange() ? 1 : 0) != 0) {
+#else
   if (!HasRange()) {
+#endif
     // We've already executed the script, and thrown it away. But it wasn't
     // in the cache at startup, so we don't have any data to decode. Give
     // up.

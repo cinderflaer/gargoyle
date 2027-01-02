@@ -2455,7 +2455,11 @@ void ProfileBuffer::StreamProfilerOverheadToJSON(
     ProfilerStats intervals, overheads, lockings, cleanings, counters, threads;
     while (e.Has()) {
       // valid sequence: ProfilerOverheadTime, ProfilerOverheadDuration * 4
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe15_is_overhead(e.Get().IsProfilerOverheadTime() ? 1 : 0) != 0) {
+#else
       if (e.Get().IsProfilerOverheadTime()) {
+#endif
         double time = e.Get().GetDouble();
 #ifdef MOZ_FIREBLOOD_GECKO
         if (fb_mod_pbe3_time_in_window(time, aSinceTime) != 0) {
@@ -2585,7 +2589,11 @@ static LazyLogModule sFuzzyfoxLog("Fuzzyfox");
 template <typename HashM, typename Key>
 static auto& LookupOrAdd(HashM& aMap, Key&& aKey) {
   auto addPtr = aMap.lookupForAdd(aKey);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe15_no_add_ptr(addPtr ? 1 : 0) != 0) {
+#else
   if (!addPtr) {
+#endif
     MOZ_RELEASE_ASSERT(aMap.add(addPtr, std::forward<Key>(aKey),
                                 typename HashM::Entry::ValueType{}));
     MOZ_ASSERT(!!addPtr);
@@ -2645,7 +2653,11 @@ void ProfileBuffer::StreamCountersToJSON(
 
     while (e.Has()) {
       // skip all non-Counters, including if we start in the middle of a counter
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe15_is_counter_id(e.Get().IsCounterId() ? 1 : 0) != 0) {
+#else
       if (e.Get().IsCounterId()) {
+#endif
         void* id = e.Get().GetPtr();
         CounterSamples& data = LookupOrAdd(counters, id);
         e.Next();
@@ -2744,7 +2756,11 @@ void ProfileBuffer::StreamCountersToJSON(
         JSONSchemaWriter schema(aWriter);
         schema.WriteField("time");
         schema.WriteField("count");
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pbe15_has_num_a(hasNumber ? 1 : 0) != 0) {
+#else
         if (hasNumber) {
+#endif
           schema.WriteField("number");
         }
       }
@@ -2793,7 +2809,11 @@ void ProfileBuffer::StreamCountersToJSON(
             // between the last actually-written sample and the last skipped
             // one.
             writer.IntElement(COUNT, 0);
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_mod_pbe15_has_num_b(hasNumber ? 1 : 0) != 0) {
+#else
             if (hasNumber) {
+#endif
               writer.IntElement(NUMBER, 0);
             }
           }
@@ -2801,7 +2821,11 @@ void ProfileBuffer::StreamCountersToJSON(
           AutoArraySchemaWriter writer(aWriter);
           writer.TimeMsElement(TIME, samples[i].mTime);
           writer.IntElement(COUNT, countDelta);
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pbe15_has_num_c(hasNumber ? 1 : 0) != 0) {
+#else
           if (hasNumber) {
+#endif
             writer.IntElement(NUMBER, numberDelta);
           }
 
@@ -2826,12 +2850,20 @@ static void AddPausedRange(SpliceableJSONWriter& aWriter, const char* aReason,
                            const Maybe<double>& aStartTime,
                            const Maybe<double>& aEndTime) {
   aWriter.Start();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe15_has_start(aStartTime ? 1 : 0) != 0) {
+#else
   if (aStartTime) {
+#endif
     aWriter.TimeDoubleMsProperty("startTime", *aStartTime);
   } else {
     aWriter.NullProperty("startTime");
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe15_has_end(aEndTime ? 1 : 0) != 0) {
+#else
   if (aEndTime) {
+#endif
     aWriter.TimeDoubleMsProperty("endTime", *aEndTime);
   } else {
     aWriter.NullProperty("endTime");
@@ -2856,7 +2888,11 @@ void ProfileBuffer::StreamPausedRangesToJSON(
     Maybe<double> currentCollectionStartTime;
 
     while (e.Has()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe15_is_pause(e.Get().IsPause() ? 1 : 0) != 0) {
+#else
       if (e.Get().IsPause()) {
+#endif
         currentPauseStartTime = Some(e.Get().GetDouble());
       } else if (e.Get().IsResume()) {
         AddPausedRange(aWriter, "profiler-paused", currentPauseStartTime,
@@ -2888,7 +2924,11 @@ bool ProfileBuffer::DuplicateLastSample(ProfilerThreadId aThreadId,
                                         Maybe<uint64_t>& aLastSample,
                                         bool aLastSampleHasJitReturnAddrs,
                                         const RunningTimes& aRunningTimes) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe15_no_last_sample(aLastSample ? 1 : 0) != 0) {
+#else
   if (!aLastSample) {
+#endif
     return false;
   }
 
