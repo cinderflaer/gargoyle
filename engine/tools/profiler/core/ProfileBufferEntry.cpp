@@ -1099,7 +1099,11 @@ class EntryGetter {
 
   void ReadUntilLegacyOrEnd() {
     for (;;) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe13_read_legacy(ReadLegacyOrEnd() ? 1 : 0) != 0) {
+#else
       if (ReadLegacyOrEnd()) {
+#endif
         // Either we're at the end, or we could read a legacy entry -> Done.
         break;
       }
@@ -1568,13 +1572,21 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
       // - We skip range Pause, Resume, CollectionStart, Marker, Counter
       //   and CollectionEnd entries between samples.
       while (e.Has()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pbe13_is_tid(e.Get().IsThreadId() ? 1 : 0) != 0) {
+#else
         if (e.Get().IsThreadId()) {
+#endif
           break;
         }
         e.Next();
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe13_no_has(e.Has() ? 1 : 0) != 0) {
+#else
       if (!e.Has()) {
+#endif
         break;
       }
 
@@ -1593,7 +1605,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
           aGetStreamingParametersForThreadCallback(threadId, entryPosition);
 
       // Ignore samples that are for the wrong thread.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe13_no_params(streamingParameters ? 1 : 0) != 0) {
+#else
       if (!streamingParameters) {
+#endif
         continue;
       }
 
@@ -1606,13 +1622,21 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
       auto ReadStack = [&](EntryGetter& e, double time, uint64_t stackPosition,
                            const Maybe<double>& unresponsiveDuration,
                            const RunningTimes& runningTimes) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pbe13_writer_failed(writer.Failed() ? 1 : 0) != 0) {
+#else
         if (writer.Failed()) {
+#endif
           return;
         }
 
         Maybe<UniqueStacks::StackKey> maybeStack =
             uniqueStacks.BeginStack(UniqueStacks::FrameKey("(root)"));
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pbe13_no_stack_a(maybeStack ? 1 : 0) != 0) {
+#else
         if (!maybeStack) {
+#endif
           writer.SetFailure("BeginStack failure");
           return;
         }
@@ -1621,7 +1645,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
 
         int numFrames = 0;
         while (e.Has()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pbe13_is_native_leaf(e.Get().IsNativeLeafAddr() ? 1 : 0) != 0) {
+#else
           if (e.Get().IsNativeLeafAddr()) {
+#endif
             numFrames++;
 
             void* pc = e.Get().GetPtr();
@@ -1632,7 +1660,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
 
             maybeStack = uniqueStacks.AppendFrame(
                 stack, UniqueStacks::FrameKey(functionNameOrAddress.get()));
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_mod_pbe13_no_stack_b(maybeStack ? 1 : 0) != 0) {
+#else
             if (!maybeStack) {
+#endif
               writer.SetFailure("AppendFrame failure");
               return;
             }
@@ -1666,7 +1698,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
             size_t i = 0;
             dynStrBuf[0] = '\0';
             while (e.Has()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+              if (fb_mod_pbe13_is_dyn_str(e.Get().IsDynamicStringFragment() ? 1 : 0) != 0) {
+#else
               if (e.Get().IsDynamicStringFragment()) {
+#endif
                 char chars[ProfileBufferEntry::kNumChars];
                 e.Get().CopyCharsInto(chars);
                 for (char c : chars) {
@@ -1776,7 +1812,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
                 UniqueStacks::FrameKey(std::move(frameLabel), relevantForJS,
                                        isBaselineInterp, innerWindowID,
                                        sourceId, line, column, categoryPair));
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_mod_pbe13_no_stack_c(maybeStack ? 1 : 0) != 0) {
+#else
             if (!maybeStack) {
+#endif
               writer.SetFailure("AppendFrame failure");
               return;
             }

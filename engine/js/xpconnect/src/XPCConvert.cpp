@@ -893,7 +893,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
         }
       } else {
         str = ToString(cx, s);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc11_no_str(str ? 1 : 0) != 0) {
+#else
         if (!str) {
+#endif
           return false;
         }
 
@@ -906,7 +910,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
           return false;
         }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc11_zero_len(static_cast<uint64_t>(length)) != 0) {
+#else
         if (!length) {
+#endif
           rs->Truncate();
           return true;
         }
@@ -917,7 +925,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
       #else
       if (!rs->SetLength(uint32_t(length), fallible)) {
       #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc11_has_perr_a(pErr ? 1 : 0) != 0) {
+#else
         if (pErr) {
+#endif
           *pErr = NS_ERROR_OUT_OF_MEMORY;
         }
         return false;
@@ -929,7 +941,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 #endif
         return false;
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc11_encode_fail(JS_EncodeStringToBuffer(cx, str, rs->BeginWriting(), length) ? 1 : 0) != 0) {
+#else
       if (!JS_EncodeStringToBuffer(cx, str, rs->BeginWriting(), length)) {
+#endif
         return false;
       }
 
@@ -946,7 +962,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
       if (iid->Equals(NS_GET_IID(nsIVariant))) {
       #endif
         nsCOMPtr<nsIVariant> variant = XPCVariant::newVariant(cx, s);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc11_no_variant(variant ? 1 : 0) != 0) {
+#else
         if (!variant) {
+#endif
           return false;
         }
 
@@ -954,13 +974,21 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
         return true;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc11_null_undef_a(s.isNullOrUndefined() ? 1 : 0) != 0) {
+#else
       if (s.isNullOrUndefined()) {
+#endif
         *((nsISupports**)d) = nullptr;
         return true;
       }
 
       // only wrap JSObjects
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc11_not_obj_a(s.isObject() ? 1 : 0) != 0) {
+#else
       if (!s.isObject()) {
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
         if (fb_mod_xpcc3_err_zero_not_null(pErr ? 1 : 0, (pErr && s.isInt32()) ? 1 : 0, (pErr && s.isInt32()) ? s.toInt32() : 1) != 0) {
 #else
@@ -976,18 +1004,30 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
     }
 
     case nsXPTType::T_DOMOBJECT: {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc11_null_undef_b(s.isNullOrUndefined() ? 1 : 0) != 0) {
+#else
       if (s.isNullOrUndefined()) {
+#endif
         *((void**)d) = nullptr;
         return true;
       }
 
       // Can't handle non-JSObjects
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc11_not_obj_b(s.isObject() ? 1 : 0) != 0) {
+#else
       if (!s.isObject()) {
+#endif
         return false;
       }
 
       nsresult err = type.GetDOMObjectInfo().Unwrap(s, (void**)d, cx);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc11_has_perr_b(pErr ? 1 : 0) != 0) {
+#else
       if (pErr) {
+#endif
         *pErr = err;
       }
       return NS_SUCCEEDED(err);

@@ -1050,12 +1050,20 @@ XPCWrappedNativeTearOff* XPCWrappedNative::FindTearOff(
         // We shouldn't ever be getting here _during_ our
         // Mark/Sweep cycle, so this should be safe.
         to->Unmark();
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_wn8_not_ok_a(ok ? 1 : 0) != 0) {
+#else
         if (!ok) {
+#endif
           to = nullptr;
           rv = NS_ERROR_OUT_OF_MEMORY;
         }
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_wn8_has_perr_a(pError ? 1 : 0) != 0) {
+#else
       if (pError) {
+#endif
         *pError = rv;
       }
       return to;
@@ -1071,7 +1079,11 @@ XPCWrappedNativeTearOff* XPCWrappedNative::FindTearOff(
 
   to = firstAvailable;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_no_to(to ? 1 : 0) != 0) {
+#else
   if (!to) {
+#endif
     to = lastTearOff->AddTearOff();
   }
 
@@ -1083,12 +1095,20 @@ XPCWrappedNativeTearOff* XPCWrappedNative::FindTearOff(
     // manually in case the auto-marker marked us.  We shouldn't ever be
     // getting here _during_ our Mark/Sweep cycle, so this should be safe.
     to->Unmark();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn8_rv_fail_a(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       to = nullptr;
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_has_perr_b(pError ? 1 : 0) != 0) {
+#else
   if (pError) {
+#endif
     *pError = rv;
   }
   return to;
@@ -1153,7 +1173,11 @@ nsresult XPCWrappedNative::InitTearOff(JSContext* cx,
   // see: http://bugzilla.mozilla.org/show_bug.cgi?id=96725
 
   nsCOMPtr<nsIXPConnectWrappedJS> wrappedJS(do_QueryInterface(qiResult));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_has_wrapped_js(wrappedJS ? 1 : 0) != 0) {
+#else
   if (wrappedJS) {
+#endif
     RootedObject jso(cx, wrappedJS->GetJSObject());
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_mod_xpcwn3_same_jso(
@@ -1217,7 +1241,11 @@ nsresult XPCWrappedNative::InitTearOff(JSContext* cx,
 bool XPCWrappedNative::InitTearOffJSObject(JSContext* cx,
                                            XPCWrappedNativeTearOff* to) {
   JSObject* obj = JS_NewObject(cx, &XPC_WN_Tearoff_JSClass);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_no_obj(obj ? 1 : 0) != 0) {
+#else
   if (!obj) {
+#endif
     return false;
   }
 
@@ -1329,7 +1357,11 @@ class MOZ_STACK_CLASS CallMethodHelper final {
 bool XPCWrappedNative::CallMethod(XPCCallContext& ccx,
                                   CallMode mode /*= CALL_METHOD */) {
   nsresult rv = ccx.CanCallNow();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_rv_fail_b(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return Throw(rv, ccx);
   }
 
@@ -1356,7 +1388,11 @@ bool CallMethodHelper::Call() {
     return QueryInterfaceFastPath();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_no_method_info(mMethodInfo ? 1 : 0) != 0) {
+#else
   if (!mMethodInfo) {
+#endif
     Throw(NS_ERROR_XPC_CANT_GET_METHOD_INFO, mCallContext);
     return false;
   }
@@ -1364,7 +1400,11 @@ bool CallMethodHelper::Call() {
   // Add profiler labels matching the WebIDL profiler labels,
   // which also use the DOM category.
   Flags templateFlag = Flags::STRING_TEMPLATE_METHOD;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn8_is_getter(mMethodInfo->IsGetter() ? 1 : 0) != 0) {
+#else
   if (mMethodInfo->IsGetter()) {
+#endif
     templateFlag = Flags::STRING_TEMPLATE_GETTER;
   }
   if (mMethodInfo->IsSetter()) {

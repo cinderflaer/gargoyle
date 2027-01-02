@@ -727,12 +727,20 @@ nsresult mozJSModuleLoader::CreateTextModuleFromSource(
 
   auto str = JS_NewStringCopyUTF8N(
       aCx, JS::UTF8Chars(aSource.Data(), aSource.Length()));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_no_str(str ? 1 : 0) != 0) {
+#else
   if (!str) {
+#endif
     return NS_ERROR_OUT_OF_MEMORY;
   }
   JS::RootedValue defaultExport(aCx, JS::StringValue(str));
   JSObject* module = JS::CreateDefaultExportSyntheticModule(aCx, defaultExport);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_no_module(module ? 1 : 0) != 0) {
+#else
   if (!module) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -777,14 +785,22 @@ nsresult mozJSModuleLoader::LoadSingleModuleOnWorker(
 
       RefPtr<JS::Stencil> stencil =
           CompileModuleScriptToStencil(aCx, options, srcBuf);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_jsml4_no_stencil_a(stencil ? 1 : 0) != 0) {
+#else
       if (!stencil) {
+#endif
         return NS_ERROR_FAILURE;
       }
 
       JS::InstantiateOptions instantiateOptions;
       aModuleOut.set(
           JS::InstantiateModuleStencil(aCx, instantiateOptions, stencil));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_jsml4_no_mod_out_a(aModuleOut ? 1 : 0) != 0) {
+#else
       if (!aModuleOut) {
+#endif
         return NS_ERROR_FAILURE;
       }
       break;
@@ -820,7 +836,11 @@ nsresult mozJSModuleLoader::LoadSingleModule(
                     MarkerInnerWindowIdFromJSContext(aCx)),
       nsContentUtils::TruncatedURLForDisplay(aRequest->URI()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_off_main_thread(NS_IsMainThread() ? 1 : 0) != 0) {
+#else
   if (!NS_IsMainThread()) {
+#endif
     return LoadSingleModuleOnWorker(aModuleLoader, aCx, aRequest, aModuleOut);
   }
 
@@ -888,7 +908,11 @@ nsresult mozJSModuleLoader::GetSourceFile(nsIURI* aResolvedURI,
   nsresult rv = NS_OK;
   jarURI = do_QueryInterface(aResolvedURI, &rv);
   nsCOMPtr<nsIFileURL> baseFileURL;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_rv_ok_a(NS_SUCCEEDED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     nsCOMPtr<nsIURI> baseURI;
     while (jarURI) {
       jarURI->GetJARFile(getter_AddRefs(baseURI));
@@ -912,7 +936,11 @@ bool mozJSModuleLoader::LocationIsRealFile(nsIURI* aURI) {
   nsresult rv = NS_OK;
   nsCOMPtr<nsIFileURL> fileURL = do_QueryInterface(aURI, &rv);
   nsCOMPtr<nsIFile> testFile;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_rv_ok_b(NS_SUCCEEDED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     fileURL->GetFile(getter_AddRefs(testFile));
   }
 
@@ -936,7 +964,11 @@ static mozilla::Result<nsCString, nsresult> ReadScript(
 
   /* malloc an internal buf the size of the file */
   nsCString str;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_set_len_fail(str.SetLength(len, fallible) ? 1 : 0) != 0) {
+#else
   if (!str.SetLength(len, fallible)) {
+#endif
     return Err(NS_ERROR_OUT_OF_MEMORY);
   }
 
@@ -1002,7 +1034,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
                          resourceType == scache::ResourceType::App);
 
   RefPtr<JS::Stencil> stencil;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml4_use_cache(shouldUseCache ? 1 : 0) != 0) {
+#else
   if (shouldUseCache) {
+#endif
     stencil = ScriptPreloader::GetSingleton().GetCachedStencil(
         aCx, decodeOptions, cachePath);
 
@@ -1013,7 +1049,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
 #endif
       ReadCachedStencil(cache, cachePath, aCx, decodeOptions,
                         getter_AddRefs(stencil));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_jsml4_no_stencil_b(stencil ? 1 : 0) != 0) {
+#else
       if (!stencil) {
+#endif
         JS_ClearPendingException(aCx);
 
         storeIntoStartupCache = true;

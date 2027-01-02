@@ -803,7 +803,11 @@ Result<Ok, nsresult> ScriptPreloader::InitCacheInternal(
       MOZ_RELEASE_ASSERT(script);
 
       auto scriptData = data + script->mOffset;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_spre3_unaligned_bc(JS::IsTranscodingBytecodeAligned(scriptData.get()) ? 1 : 0) != 0) {
+#else
       if (!JS::IsTranscodingBytecodeAligned(scriptData.get())) {
+#endif
         return Err(NS_ERROR_UNEXPECTED);
       }
 
@@ -844,7 +848,11 @@ Result<Ok, nsresult> ScriptPreloader::InitCacheInternal(
       mScripts.InsertOrUpdate(cachePath, std::move(script));
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre3_buf_error(buf.error() ? 1 : 0) != 0) {
+#else
     if (buf.error()) {
+#endif
       return Err(NS_ERROR_UNEXPECTED);
     }
 
@@ -862,17 +870,29 @@ void ScriptPreloader::PrepareCacheWriteInternal() {
   mMonitor.AssertCurrentThreadOwns();
 
   auto cleanup = MakeScopeExit([&]() {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre3_has_child_cache(mChildCache ? 1 : 0) != 0) {
+#else
     if (mChildCache) {
+#endif
       mChildCache->PrepareCacheWrite();
     }
   });
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre3_data_prepared_a(mDataPrepared ? 1 : 0) != 0) {
+#else
   if (mDataPrepared) {
+#endif
     return;
   }
 
   JS::FrontendContext* fc = JS::NewFrontendContext();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre3_no_fc(fc ? 1 : 0) != 0) {
+#else
   if (!fc) {
+#endif
     return;
   }
 
@@ -910,7 +930,11 @@ void ScriptPreloader::PrepareCacheWriteInternal() {
 
   JS::DestroyFrontendContext(fc);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre3_not_found(found ? 1 : 0) != 0) {
+#else
   if (!found) {
+#endif
     mSaveComplete = true;
     return;
   }
@@ -986,7 +1010,11 @@ Result<Ok, nsresult> ScriptPreloader::WriteCache() {
                           &ScriptPreloader::PrepareCacheWrite));
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre3_save_complete(mSaveComplete ? 1 : 0) != 0) {
+#else
   if (mSaveComplete) {
+#endif
     // If we don't have anything we need to save, we're done.
     return Ok();
   }
@@ -995,7 +1023,11 @@ Result<Ok, nsresult> ScriptPreloader::WriteCache() {
 
   bool exists;
   MOZ_TRY(cacheFile->Exists(&exists));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre3_file_exists(exists ? 1 : 0) != 0) {
+#else
   if (exists) {
+#endif
     MOZ_TRY(cacheFile->Remove(false));
   }
 
@@ -1048,7 +1080,11 @@ Result<Ok, nsresult> ScriptPreloader::WriteCache() {
     // Align the start of the scripts section to the transcode alignment.
     size_t written = sizeof(MAGIC) + sizeof(headerSize) + buf.cursor();
     size_t padding = JS::AlignTranscodingBytecodeOffset(written) - written;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre3_has_padding(padding ? 1 : 0) != 0) {
+#else
     if (padding) {
+#endif
       MOZ_TRY(WritePadding(fd, padding));
       written += padding;
     }
@@ -1091,7 +1127,11 @@ nsresult ScriptPreloader::Run() {
   // during early startup. But only if the cache hasn't been invalidated,
   // since that can trigger a new write during shutdown, and we don't want to
   // cause shutdown hangs.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre3_not_invalidated(mCacheInvalidated ? 1 : 0) != 0) {
+#else
   if (!mCacheInvalidated) {
+#endif
     mal.Wait(TimeDuration::FromSeconds(3));
   }
 
