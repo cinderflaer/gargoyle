@@ -87,7 +87,11 @@ class nsDefaultComparator<nsDocLoader::nsListenerInfo,
               nsIWebProgressListener* const& aListener) const {
     nsCOMPtr<nsIWebProgressListener> listener =
         do_QueryReferent(aInfo.mWeakListener);
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_media_dcl2_is_listener_eq(aListener == listener ? 1 : 0) != 0;
+#else
     return aListener == listener;
+#endif
   }
 };
 
@@ -370,7 +374,11 @@ bool nsDocLoader::IsBusy() {
 #endif
 
   /* Is this document loader busy? */
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_not_blocking_load(IsBlockingLoadEvent() ? 1 : 0)) {
+#else
   if (!IsBlockingLoadEvent()) {
+#endif
     return false;
   }
 
@@ -409,7 +417,11 @@ NS_IMETHODIMP
 nsDocLoader::GetLoadGroup(nsILoadGroup** aResult) {
   nsresult rv = NS_OK;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_null_ptr(aResult ? 1 : 0)) {
+#else
   if (nullptr == aResult) {
+#endif
     rv = NS_ERROR_NULL_POINTER;
   } else {
     *aResult = mLoadGroup;
@@ -484,6 +496,40 @@ nsDocLoader::OnStartRequest(nsIRequest* request) {
 
   // Some docloaders deal with background requests in their OnStartRequest
   // override, but here we don't want to do anything with them, so return early.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_bg_load_flag(loadFlags, nsIRequest::LOAD_BACKGROUND)) {
+    if (nsCOMPtr<nsIScriptChannel> scriptChannel = do_QueryInterface(request)) {
+      if (fb_media_dcl2_is_js_channel_doc_load(
+              scriptChannel ? 1 : 0, scriptChannel->GetIsDocumentLoad() ? 1 : 0)) {
+        RefPtr<Document> doc = do_GetInterface(GetAsSupports(this));
+        // https://html.spec.whatwg.org/#navigate-to-a-javascript:-url
+        // Step 7.1:
+        // If initialInsertion is true and targetNavigable's active document's
+        // is initial about:blank is true, then run the iframe load event
+        // steps given targetNavigable's container.
+        if (fb_media_dcl2_is_doc_is_initial(
+                doc ? 1 : 0, (doc && doc->IsInitialDocument()) ? 1 : 0)) {
+          nsCOMPtr<nsIChannel> channel = do_QueryInterface(request);
+          MOZ_ASSERT(channel, "How can the request not be a channel?");
+
+          nsCOMPtr<nsILoadInfo> loadInfo;
+          channel->GetLoadInfo(getter_AddRefs(loadInfo));
+          if (fb_media_dcl2_is_orig_frame_src_load(
+                  loadInfo ? 1 : 0,
+                  (loadInfo && loadInfo->GetOriginalFrameSrcLoad()) ? 1 : 0)) {
+            mIsLoadingJavascriptURI = true;
+          }
+        }
+      }
+    }
+    return NS_OK;
+  }
+
+  bool justStartedLoading = false;
+
+  if (fb_media_dcl2_is_doc_uri_start(mIsLoadingDocument ? 1 : 0, loadFlags,
+                                     nsIChannel::LOAD_DOCUMENT_URI)) {
+#else
   if (loadFlags & nsIRequest::LOAD_BACKGROUND) {
     if (nsCOMPtr<nsIScriptChannel> scriptChannel = do_QueryInterface(request)) {
       if (scriptChannel->GetIsDocumentLoad()) {
@@ -511,6 +557,7 @@ nsDocLoader::OnStartRequest(nsIRequest* request) {
   bool justStartedLoading = false;
 
   if (!mIsLoadingDocument && (loadFlags & nsIChannel::LOAD_DOCUMENT_URI)) {
+#endif
     justStartedLoading = true;
     mIsLoadingDocument = true;
     mDocumentOpenedButNotLoaded = false;
@@ -531,6 +578,18 @@ nsDocLoader::OnStartRequest(nsIRequest* request) {
   // resulted from a request being added to the load group.
   //
   if (mIsLoadingDocument) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_doc_uri_flag(loadFlags,
+                                      nsIChannel::LOAD_DOCUMENT_URI)) {
+      //
+      // Make sure that the document channel is null at this point...
+      // (unless its been redirected)
+      //
+      NS_ASSERTION(fb_media_dcl2_is_doc_req_assert_ok(
+                       loadFlags, nsIChannel::LOAD_REPLACE,
+                       !mDocumentRequest ? 1 : 0) != 0,
+                   "Overwriting an existing document channel!");
+#else
     if (loadFlags & nsIChannel::LOAD_DOCUMENT_URI) {
       //
       // Make sure that the document channel is null at this point...
@@ -538,6 +597,7 @@ nsDocLoader::OnStartRequest(nsIRequest* request) {
       //
       NS_ASSERTION((loadFlags & nsIChannel::LOAD_REPLACE) || !mDocumentRequest,
                    "Overwriting an existing document channel!");
+#endif
 
       // This request is associated with the entire document...
       mDocumentRequest = request;
@@ -571,9 +631,15 @@ nsDocLoader::OnStartRequest(nsIRequest* request) {
   // Fixing any of those bugs may cause unpredictable consequences in any part
   // of the browser, so we just add a custom flag for this exact situation.
   int32_t extraFlags = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_redirected_doc_extra(
+          mIsLoadingDocument ? 1 : 0, justStartedLoading ? 1 : 0, loadFlags,
+          nsIChannel::LOAD_DOCUMENT_URI, nsIChannel::LOAD_REPLACE)) {
+#else
   if (mIsLoadingDocument && !justStartedLoading &&
       (loadFlags & nsIChannel::LOAD_DOCUMENT_URI) &&
       (loadFlags & nsIChannel::LOAD_REPLACE)) {
+#endif
     extraFlags = nsIWebProgressListener::STATE_IS_REDIRECTED_DOCUMENT;
   }
   doStartURLLoad(request, extraFlags);
@@ -660,6 +726,28 @@ nsDocLoader::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
     // finished loading, then use this new data to try to calculate a
     // mMaxSelfProgress...
     //
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_unknown_max_both(oldMax, mMaxSelfProgress)) {
+      mMaxSelfProgress = CalculateMaxProgress();
+    }
+
+    // As we know the total progress of this request now, save it to be part
+    // of CalculateMaxProgress() result. We need to remove the info from the
+    // hash, see bug 480713.
+    mCompletedTotalProgress =
+        fb_media_dcl2_add_progress_i64(mCompletedTotalProgress,
+                                       info->mMaxProgress);
+
+    //
+    // Determine whether a STATE_TRANSFERRING notification should be
+    // 'synthesized'.
+    //
+    // If nsRequestInfo::mMaxProgress (as stored in oldMax) and
+    // nsRequestInfo::mCurrentProgress are both 0, then the
+    // STATE_TRANSFERRING notification has not been fired yet...
+    //
+    if (fb_media_dcl2_is_zero_progress_pair(oldMax, info->mCurrentProgress)) {
+#else
     if ((oldMax < int64_t(0)) && (mMaxSelfProgress < int64_t(0))) {
       mMaxSelfProgress = CalculateMaxProgress();
     }
@@ -678,6 +766,7 @@ nsDocLoader::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
     // STATE_TRANSFERRING notification has not been fired yet...
     //
     if ((oldMax == 0) && (info->mCurrentProgress == 0)) {
+#endif
       nsCOMPtr<nsIChannel> channel(do_QueryInterface(aRequest));
 
       // Only fire a TRANSFERRING notification if the request is also a
@@ -692,12 +781,23 @@ nsDocLoader::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
         // redirected or retargeted), the TRANSFERRING notification can
         // still be fired if a HTTP connection was established to a server.
         //
+#ifdef MOZ_FIREBLOOD_GECKO
+        else if (fb_media_dcl2_is_not_redir_or_retarget(
+                     static_cast<uint32_t>(aStatus),
+                     static_cast<uint32_t>(NS_BINDING_REDIRECTED),
+                     static_cast<uint32_t>(NS_BINDING_RETARGETED))) {
+          //
+          // Only if the load has been targeted (see bug 268483)...
+          //
+          if (fb_media_dcl2_is_targeted_flag(lf, nsIChannel::LOAD_TARGETED)) {
+#else
         else if (aStatus != NS_BINDING_REDIRECTED &&
                  aStatus != NS_BINDING_RETARGETED) {
           //
           // Only if the load has been targeted (see bug 268483)...
           //
           if (lf & nsIChannel::LOAD_TARGETED) {
+#endif
             nsCOMPtr<nsIHttpChannel> httpChannel(do_QueryInterface(aRequest));
             if (httpChannel) {
               uint32_t responseCode;
@@ -721,12 +821,22 @@ nsDocLoader::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
     // Send a STATE_TRANSFERRING notification for the request.
     int32_t flags;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    flags = fb_media_dcl2_or_flags_u32(nsIWebProgressListener::STATE_TRANSFERRING,
+                                       nsIWebProgressListener::STATE_IS_REQUEST);
+    //
+    // Move the WebProgress into the STATE_TRANSFERRING state if necessary...
+    //
+    if (fb_media_dcl2_is_state_start_set(mProgressStateFlags,
+                                         nsIWebProgressListener::STATE_START)) {
+#else
     flags = nsIWebProgressListener::STATE_TRANSFERRING |
             nsIWebProgressListener::STATE_IS_REQUEST;
     //
     // Move the WebProgress into the STATE_TRANSFERRING state if necessary...
     //
     if (mProgressStateFlags & nsIWebProgressListener::STATE_START) {
+#endif
       mProgressStateFlags = nsIWebProgressListener::STATE_TRANSFERRING;
 
       // Send STATE_TRANSFERRING for the document too...
@@ -750,8 +860,16 @@ nsDocLoader::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
   // busy. In that case, if we have an error, we won't show it until those
   // frames finish loading, which is nonsensical. So stop any subframe loads
   // now.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_stop_subframes_err(
+          NS_FAILED(aStatus) ? 1 : 0, static_cast<uint32_t>(aStatus),
+          static_cast<uint32_t>(NS_BINDING_ABORTED),
+          static_cast<uint32_t>(NS_BINDING_REDIRECTED),
+          static_cast<uint32_t>(NS_BINDING_RETARGETED))) {
+#else
   if (NS_FAILED(aStatus) && aStatus != NS_BINDING_ABORTED &&
       aStatus != NS_BINDING_REDIRECTED && aStatus != NS_BINDING_RETARGETED) {
+#endif
     if (RefPtr<Document> doc = do_GetInterface(GetAsSupports(this))) {
       if (doc->IsInitialDocument()) {
         NS_OBSERVER_ARRAY_NOTIFY_XPCOM_OBSERVERS(mChildList, Stop, ());
@@ -778,7 +896,14 @@ nsDocLoader::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
 }
 
 nsresult nsDocLoader::RemoveChildLoader(nsDocLoader* aChild) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  nsresult rv = fb_media_dcl2_is_remove_ok_i32(
+                    mChildList.RemoveElement(aChild) ? 1 : 0)
+                    ? NS_OK
+                    : NS_ERROR_FAILURE;
+#else
   nsresult rv = mChildList.RemoveElement(aChild) ? NS_OK : NS_ERROR_FAILURE;
+#endif
   if (NS_SUCCEEDED(rv)) {
     rv = aChild->SetDocLoaderParent(nullptr);
   }
@@ -791,7 +916,11 @@ nsresult nsDocLoader::AddChildLoader(nsDocLoader* aChild) {
 }
 
 NS_IMETHODIMP nsDocLoader::GetDocumentChannel(nsIChannel** aChannel) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_has_doc_req(mDocumentRequest ? 1 : 0) == 0) {
+#else
   if (!mDocumentRequest) {
+#endif
     *aChannel = nullptr;
     return NS_OK;
   }
@@ -813,7 +942,12 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
     MOZ_ASSERT_IF(forceInitialSyncLoad, !mIsFlushingLayout);
 
     // Don't flush layout if we're still busy.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_busy_skip_flush(IsBusy() ? 1 : 0,
+                                         forceInitialSyncLoad ? 1 : 0)) {
+#else
     if (IsBusy() && !forceInitialSyncLoad) {
+#endif
       return;
     }
 
@@ -825,7 +959,12 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
                  "No Document Request!");
 
     // The load group for this DocumentLoader is idle.  Flush if we need to.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_should_flush_layout(aFlushLayout ? 1 : 0,
+                                             mDontFlushLayout ? 1 : 0)) {
+#else
     if (aFlushLayout && !mDontFlushLayout) {
+#endif
       nsCOMPtr<Document> doc = do_GetInterface(GetAsSupports(this));
       if (doc) {
         // We start loads from style resolution, so we need to flush out style
@@ -848,10 +987,20 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
     //
     // Note, mDocumentRequest can be null while mDocumentOpenedButNotLoaded is
     // false if the flushing above re-entered this method.
+#ifdef MOZ_FIREBLOOD_GECKO
+    const bool hasActiveLoad =
+        fb_media_dcl2_is_has_active_load(mDocumentRequest ? 1 : 0,
+                                         mDocumentOpenedButNotLoaded ? 1 : 0,
+                                         mIsLoadingJavascriptURI ? 1 : 0) != 0;
+    if (fb_media_dcl2_is_after_flush_return(IsBusy() ? 1 : 0,
+                                            forceInitialSyncLoad ? 1 : 0,
+                                            hasActiveLoad ? 1 : 0)) {
+#else
     const bool hasActiveLoad = mDocumentRequest ||
                                mDocumentOpenedButNotLoaded ||
                                mIsLoadingJavascriptURI;
     if ((IsBusy() && !forceInitialSyncLoad) || !hasActiveLoad) {
+#endif
       return;
     }
 
@@ -891,7 +1040,13 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
       // Note that if calling ChildEnteringOnload() on the parent returns false
       // then calling our onload handler is not safe.  That can only happen on
       // OOM, so that's ok.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_dcl2_is_parent_enter_onload(
+              parent ? 1 : 0,
+              (parent && parent->ChildEnteringOnload(this)) ? 1 : 0)) {
+#else
       if (!parent || parent->ChildEnteringOnload(this)) {
+#endif
         // Do nothing with our state after firing the
         // OnEndDocumentLoad(...). The document loader may be loading a *new*
         // document - if LoadDocument() was called from a handler!
@@ -933,13 +1088,26 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
       // plan to skip firing our own load event, because otherwise we might
       // never end up firing our parent's load event.
       RefPtr<nsDocLoader> parent = mParent;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_dcl2_is_parent_enter_onload(
+              parent ? 1 : 0,
+              (parent && parent->ChildEnteringOnload(this)) ? 1 : 0)) {
+#else
       if (!parent || parent->ChildEnteringOnload(this)) {
+#endif
         nsresult loadGroupStatus = NS_OK;
         mLoadGroup->GetStatus(&loadGroupStatus);
         // Make sure we're not canceling the loadgroup.  If we are, then just
         // like the normal navigation case we should not fire a load event.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_media_dcl2_is_status_fire_load_evt(
+                NS_SUCCEEDED(loadGroupStatus) ? 1 : 0,
+                static_cast<uint32_t>(loadGroupStatus),
+                static_cast<uint32_t>(NS_ERROR_PARSED_DATA_CACHED))) {
+#else
         if (NS_SUCCEEDED(loadGroupStatus) ||
             loadGroupStatus == NS_ERROR_PARSED_DATA_CACHED) {
+#endif
           // Can "doc" or "window" ever come back null here?  Our state machine
           // is complicated enough I wouldn't bet against it...
           if (nsCOMPtr<Document> doc = do_GetInterface(GetAsSupports(this))) {
@@ -949,7 +1117,13 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
             doc->StopDocumentLoad();
 
             nsCOMPtr<nsPIDOMWindowOuter> window = doc->GetWindow();
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_media_dcl2_is_window_fire_load(
+                    window ? 1 : 0,
+                    (window && doc->SkipLoadEventAfterClose()) ? 1 : 0)) {
+#else
             if (window && !doc->SkipLoadEventAfterClose()) {
+#endif
               MOZ_LOG(gDocLoaderLog, LogLevel::Debug,
                       ("DocLoader:%p: Firing load event for %s\n", this,
                        mIsLoadingJavascriptURI ? "javascript URI"
@@ -976,7 +1150,13 @@ void nsDocLoader::DocLoaderIsEmpty(bool aFlushLayout,
               // Now unsuppress painting on the presshell, if we
               // haven't done that yet.
               RefPtr<PresShell> presShell = doc->GetPresShell();
+#ifdef MOZ_FIREBLOOD_GECKO
+              if (fb_media_dcl2_is_presshell_alive(
+                      presShell ? 1 : 0,
+                      (presShell && presShell->IsDestroying()) ? 1 : 0)) {
+#else
               if (presShell && !presShell->IsDestroying()) {
+#endif
                 presShell->UnsuppressPainting();
 
                 if (!presShell->IsDestroying()) {
@@ -1002,7 +1182,16 @@ void nsDocLoader::NotifyDoneWithOnload(nsDocLoader* aParent) {
     return;
   }
   BrowsingContext* bc = nsDocShell::Cast(docShell)->GetBrowsingContext();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_oop_subframe_notify(
+          bc->IsContentSubframe() ? 1 : 0,
+          (bc->IsContentSubframe() &&
+           bc->GetParentWindowContext()->IsInProcess())
+              ? 1
+              : 0)) {
+#else
   if (bc->IsContentSubframe() && !bc->GetParentWindowContext()->IsInProcess()) {
+#endif
     if (BrowserChild* browserChild = BrowserChild::GetFrom(docShell)) {
       (void)browserChild->SendMaybeFireEmbedderLoadEvents(
           dom::EmbedderElementEventType::NoEvent);
@@ -1025,6 +1214,16 @@ void nsDocLoader::doStartDocumentLoad(void) {
   // Fire an OnStatus(...) notification STATE_START.  This indicates
   // that the document represented by mDocumentRequest has started to
   // load...
+#ifdef MOZ_FIREBLOOD_GECKO
+  FireOnStateChange(this, mDocumentRequest,
+                    fb_media_dcl2_or_flags5_u32(
+                        nsIWebProgressListener::STATE_START,
+                        nsIWebProgressListener::STATE_IS_DOCUMENT,
+                        nsIWebProgressListener::STATE_IS_REQUEST,
+                        nsIWebProgressListener::STATE_IS_WINDOW,
+                        nsIWebProgressListener::STATE_IS_NETWORK),
+                    NS_OK);
+#else
   FireOnStateChange(this, mDocumentRequest,
                     nsIWebProgressListener::STATE_START |
                         nsIWebProgressListener::STATE_IS_DOCUMENT |
@@ -1032,6 +1231,7 @@ void nsDocLoader::doStartDocumentLoad(void) {
                         nsIWebProgressListener::STATE_IS_WINDOW |
                         nsIWebProgressListener::STATE_IS_NETWORK,
                     NS_OK);
+#endif
 }
 
 void nsDocLoader::doStartURLLoad(nsIRequest* request, int32_t aExtraFlags) {
@@ -1069,7 +1269,11 @@ void nsDocLoader::doStopURLLoad(nsIRequest* request, nsresult aStatus) {
 
   // Fire a status change message for the most recent unfinished
   // request to make sure that the displayed status is not outdated.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_has_status_list(mStatusInfoList.isEmpty() ? 1 : 0)) {
+#else
   if (!mStatusInfoList.isEmpty()) {
+#endif
     nsStatusInfo* statusInfo = mStatusInfoList.getFirst();
     FireOnStatusChange(this, statusInfo->mRequest, statusInfo->mStatusCode,
                        statusInfo->mStatusMessage.get());
@@ -1098,6 +1302,23 @@ void nsDocLoader::doStopDocumentLoad(nsIRequest* request, nsresult aStatus) {
   // Fire an OnStateChange(...) notification indicating the the
   // current document has finished loading...
   //
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t flags = fb_media_dcl2_is_doc_stop_flags(
+      nsIWebProgressListener::STATE_STOP,
+      nsIWebProgressListener::STATE_IS_DOCUMENT);
+  for (uint32_t i = 0; i < list.Length(); ++i) {
+    list[i]->DoFireOnStateChange(this, request, flags, aStatus);
+  }
+
+  //
+  // Fire a final OnStateChange(...) notification indicating the the
+  // current document has finished loading...
+  //
+  flags = fb_media_dcl2_or_flags3_u32(
+      nsIWebProgressListener::STATE_STOP,
+      nsIWebProgressListener::STATE_IS_WINDOW,
+      nsIWebProgressListener::STATE_IS_NETWORK);
+#else
   int32_t flags = nsIWebProgressListener::STATE_STOP |
                   nsIWebProgressListener::STATE_IS_DOCUMENT;
   for (uint32_t i = 0; i < list.Length(); ++i) {
@@ -1111,6 +1332,7 @@ void nsDocLoader::doStopDocumentLoad(nsIRequest* request, nsresult aStatus) {
   flags = nsIWebProgressListener::STATE_STOP |
           nsIWebProgressListener::STATE_IS_WINDOW |
           nsIWebProgressListener::STATE_IS_NETWORK;
+#endif
   for (uint32_t i = 0; i < list.Length(); ++i) {
     list[i]->DoFireOnStateChange(this, request, flags, aStatus);
   }
@@ -1123,6 +1345,18 @@ void nsDocLoader::doStopDocumentLoad(nsIRequest* request, nsresult aStatus) {
 NS_IMETHODIMP
 nsDocLoader::AddProgressListener(nsIWebProgressListener* aListener,
                                  uint32_t aNotifyMask) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_listener_already_added(
+          mListenerInfoList.Contains(aListener) ? 1 : 0)) {
+    // The listener is already registered!
+    return NS_ERROR_FAILURE;
+  }
+
+  nsWeakPtr listener = do_GetWeakReference(aListener);
+  if (fb_media_dcl2_is_weak_listener_null(listener ? 1 : 0)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+#else
   if (mListenerInfoList.Contains(aListener)) {
     // The listener is already registered!
     return NS_ERROR_FAILURE;
@@ -1132,6 +1366,7 @@ nsDocLoader::AddProgressListener(nsIWebProgressListener* aListener,
   if (!listener) {
     return NS_ERROR_INVALID_ARG;
   }
+#endif
 
   mListenerInfoList.AppendElement(nsListenerInfo(listener, aNotifyMask));
   return NS_OK;
@@ -1158,7 +1393,15 @@ nsDocLoader::GetDOMWindow(mozIDOMWindowProxy** aResult) {
 NS_IMETHODIMP
 nsDocLoader::GetIsTopLevel(bool* aResult) {
   nsCOMPtr<nsIDocShell> docShell = do_QueryInterface(this);
+#ifdef MOZ_FIREBLOOD_GECKO
+  *aResult = fb_media_dcl2_is_top_level_ds(
+                 docShell ? 1 : 0,
+                 (docShell && docShell->GetBrowsingContext()->IsTop()) ? 1
+                                                                       : 0) !=
+             0;
+#else
   *aResult = docShell && docShell->GetBrowsingContext()->IsTop();
+#endif
   return NS_OK;
 }
 
@@ -1195,6 +1438,22 @@ int64_t nsDocLoader::GetMaxTotalProgress() {
   for (uint32_t i = 0; i < count; i++) {
     int64_t individualProgress = 0;
     nsIDocumentLoader* docloader = ChildAt(i);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_child_loader_nn(docloader ? 1 : 0)) {
+      // Cast is safe since all children are nsDocLoader too
+      individualProgress = ((nsDocLoader*)docloader)->GetMaxTotalProgress();
+    }
+    if (fb_media_dcl2_is_neg_progress_i64(individualProgress))
+    {
+      newMaxTotal = int64_t(-1);
+      break;
+    } else
+      newMaxTotal += individualProgress;
+  }
+
+  int64_t progress =
+      fb_media_dcl2_total_progress_combine(mMaxSelfProgress, newMaxTotal);
+#else
     if (docloader) {
       // Cast is safe since all children are nsDocLoader too
       individualProgress = ((nsDocLoader*)docloader)->GetMaxTotalProgress();
@@ -1211,6 +1470,7 @@ int64_t nsDocLoader::GetMaxTotalProgress() {
   int64_t progress = -1;
   if (mMaxSelfProgress >= int64_t(0) && newMaxTotal >= int64_t(0))
     progress = newMaxTotal + mMaxSelfProgress;
+#endif
 
   return progress;
 }
@@ -1233,6 +1493,40 @@ NS_IMETHODIMP nsDocLoader::OnProgress(nsIRequest* aRequest, int64_t aProgress,
     // Update info->mCurrentProgress before we call FireOnStateChange,
     // since that can make the "info" pointer invalid.
     int64_t oldCurrentProgress = info->mCurrentProgress;
+#ifdef MOZ_FIREBLOOD_GECKO
+    progressDelta = fb_media_dcl2_sub_progress_i64(aProgress, oldCurrentProgress);
+    info->mCurrentProgress = aProgress;
+
+    // suppress sending STATE_TRANSFERRING if this is upload progress (see bug
+    // 240053)
+    if (fb_media_dcl2_is_first_download_prog(info->mUploading ? 1 : 0,
+                                             oldCurrentProgress,
+                                             info->mMaxProgress)) {
+      //
+      // If we receive an OnProgress event from a toplevel channel that the URI
+      // Loader has not yet targeted, then we must suppress the event.  This is
+      // necessary to ensure that webprogresslisteners do not get confused when
+      // the channel is finally targeted.  See bug 257308.
+      //
+      nsLoadFlags lf = 0;
+      aRequest->GetLoadFlags(&lf);
+      if (fb_media_dcl2_is_untargeted_doc_prog(
+              lf, nsIChannel::LOAD_DOCUMENT_URI, nsIChannel::LOAD_TARGETED)) {
+        MOZ_LOG(
+            gDocLoaderLog, LogLevel::Debug,
+            ("DocLoader:%p Ignoring OnProgress while load is not targeted\n",
+             this));
+        return NS_OK;
+      }
+
+      //
+      // This is the first progress notification for the entry.  If
+      // (aMaxProgress != -1) then the content-length of the data is known,
+      // so update mMaxSelfProgress...  Otherwise, set it to -1 to indicate
+      // that the content-length is no longer known.
+      //
+      if (fb_media_dcl2_is_known_prog_max(aProgressMax)) {
+#else
     progressDelta = aProgress - oldCurrentProgress;
     info->mCurrentProgress = aProgress;
 
@@ -1264,6 +1558,7 @@ NS_IMETHODIMP nsDocLoader::OnProgress(nsIRequest* aRequest, int64_t aProgress,
       // that the content-length is no longer known.
       //
       if (aProgressMax != -1) {
+#endif
         mMaxSelfProgress += aProgressMax;
         info->mMaxProgress = aProgressMax;
       } else {
@@ -1323,6 +1618,24 @@ NS_IMETHODIMP nsDocLoader::OnStatus(nsIRequest* aRequest, nsresult aStatus,
   //
   // Fire progress notifications out to any registered nsIWebProgressListeners
   //
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_status_nz(static_cast<uint32_t>(aStatus))) {
+    // Remember the current status for this request
+    nsRequestInfo* info;
+    info = GetRequestInfo(aRequest);
+    if (info) {
+      bool uploading =
+          fb_media_dcl2_is_status_uploading(
+              static_cast<uint32_t>(aStatus),
+              static_cast<uint32_t>(NS_NET_STATUS_WRITING),
+              static_cast<uint32_t>(NS_NET_STATUS_SENDING_TO)) != 0;
+      // If switching from uploading to downloading (or vice versa), then we
+      // need to reset our progress counts.  This is designed with HTTP form
+      // submission in mind, where an upload is performed followed by download
+      // of possibly several documents.
+      if (fb_media_dcl2_is_upload_dir_changed(info->mUploading ? 1 : 0,
+                                              uploading ? 1 : 0)) {
+#else
   if (aStatus != NS_OK) {
     // Remember the current status for this request
     nsRequestInfo* info;
@@ -1335,6 +1648,7 @@ NS_IMETHODIMP nsDocLoader::OnStatus(nsIRequest* aRequest, nsresult aStatus,
       // submission in mind, where an upload is performed followed by download
       // of possibly several documents.
       if (info->mUploading != uploading) {
+#endif
         mCurrentSelfProgress = mMaxSelfProgress = 0;
         mCurrentTotalProgress = mMaxTotalProgress = 0;
         mCompletedTotalProgress = 0;
@@ -1386,6 +1700,47 @@ void nsDocLoader::ClearInternalProgress() {
 /* static */
 mozilla::Maybe<nsLiteralCString> nsDocLoader::StatusCodeToL10nId(
     nsresult aStatus) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t idx = fb_media_dcl2_status_code_to_l10n_idx(
+      static_cast<uint32_t>(aStatus),
+      static_cast<uint32_t>(NS_NET_STATUS_WRITING),
+      static_cast<uint32_t>(NS_NET_STATUS_READING),
+      static_cast<uint32_t>(NS_NET_STATUS_RESOLVING_HOST),
+      static_cast<uint32_t>(NS_NET_STATUS_RESOLVED_HOST),
+      static_cast<uint32_t>(NS_NET_STATUS_CONNECTING_TO),
+      static_cast<uint32_t>(NS_NET_STATUS_CONNECTED_TO));
+  switch (idx) {
+    case 0:
+      return mozilla::Some("network-connection-status-wrote"_ns);
+    case 1:
+      return mozilla::Some("network-connection-status-read"_ns);
+    case 2:
+      return mozilla::Some("network-connection-status-looking-up"_ns);
+    case 3:
+      return mozilla::Some("network-connection-status-looked-up"_ns);
+    case 4:
+      return mozilla::Some("network-connection-status-connecting"_ns);
+    case 5:
+      return mozilla::Some("network-connection-status-connected"_ns);
+    default:
+      break;
+  }
+  switch (aStatus) {
+    case NS_NET_STATUS_TLS_HANDSHAKE_STARTING:
+      return mozilla::Some("network-connection-status-tls-handshake"_ns);
+    case NS_NET_STATUS_TLS_HANDSHAKE_ENDED:
+      return mozilla::Some(
+          "network-connection-status-tls-handshake-finished"_ns);
+    case NS_NET_STATUS_SENDING_TO:
+      return mozilla::Some("network-connection-status-sending-request"_ns);
+    case NS_NET_STATUS_WAITING_FOR:
+      return mozilla::Some("network-connection-status-waiting"_ns);
+    case NS_NET_STATUS_RECEIVING_FROM:
+      return mozilla::Some("network-connection-status-transferring-data"_ns);
+    default:
+      return mozilla::Nothing();
+  }
+#else
   switch (aStatus) {
     case NS_NET_STATUS_WRITING:
       return mozilla::Some("network-connection-status-wrote"_ns);
@@ -1413,6 +1768,7 @@ mozilla::Maybe<nsLiteralCString> nsDocLoader::StatusCodeToL10nId(
     default:
       return mozilla::Nothing();
   }
+#endif
 }
 
 nsresult nsDocLoader::FormatStatusMessage(
@@ -1420,6 +1776,17 @@ nsresult nsDocLoader::FormatStatusMessage(
     mozilla::StaticRefPtr<mozilla::intl::Localization>& aL10n) {
   auto l10nId = StatusCodeToL10nId(aStatus);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_has_l10n_id(l10nId ? 1 : 0) == 0) {
+    return NS_ERROR_FAILURE;
+  }
+
+  nsAutoCString RetVal;
+  ErrorResult rv;
+
+  // Handle aL10n (necko.ftl) on demand
+  if (fb_media_dcl2_is_has_l10n_ptr(aL10n ? 1 : 0)) {
+#else
   if (!l10nId) {
     return NS_ERROR_FAILURE;
   }
@@ -1429,6 +1796,7 @@ nsresult nsDocLoader::FormatStatusMessage(
 
   // Handle aL10n (necko.ftl) on demand
   if (!aL10n) {
+#endif
     nsTArray<nsCString> resIds = {
         "netwerk/necko.ftl"_ns,
     };
@@ -1540,6 +1908,36 @@ void nsDocLoader::DoFireOnStateChange(nsIWebProgress* const aProgress,
   // NOTE: Keep this in-sync with the logic in
   // BrowsingContextWebProgress::OnStateChange.
   //
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_strip_net_flag(mIsLoadingDocument ? 1 : 0, aStateFlags,
+                                      nsIWebProgressListener::STATE_IS_NETWORK,
+                                      this != aProgress ? 1 : 0)) {
+    aStateFlags = fb_media_dcl2_clear_bit_i32(
+        aStateFlags, nsIWebProgressListener::STATE_IS_NETWORK);
+  }
+
+  // Add the STATE_RESTORING bit if necessary.
+  if (mIsRestoringDocument)
+    aStateFlags = fb_media_dcl2_or_bit_i32(
+        aStateFlags, nsIWebProgressListener::STATE_RESTORING);
+
+#if defined(DEBUG)
+  nsAutoCString buffer;
+
+  GetURIStringFromRequest(aRequest, buffer);
+  MOZ_LOG(gDocLoaderLog, LogLevel::Debug,
+          ("DocLoader:%p: Status (%s): code: %x\n", this, buffer.get(),
+           aStateFlags));
+#endif /* DEBUG */
+
+  NS_ASSERTION(aRequest,
+               "Firing OnStateChange(...) notification with a NULL request!");
+
+  NOTIFY_LISTENERS(
+      fb_media_dcl2_notify_state_mask(static_cast<uint32_t>(aStateFlags),
+                                      nsIWebProgress::NOTIFY_STATE_ALL),
+      listener->OnStateChange(aProgress, aRequest, aStateFlags, aStatus););
+#else
   if (mIsLoadingDocument &&
       (aStateFlags & nsIWebProgressListener::STATE_IS_NETWORK) &&
       (this != aProgress)) {
@@ -1565,6 +1963,7 @@ void nsDocLoader::DoFireOnStateChange(nsIWebProgress* const aProgress,
   NOTIFY_LISTENERS(
       ((aStateFlags >> 16) & nsIWebProgress::NOTIFY_STATE_ALL),
       listener->OnStateChange(aProgress, aRequest, aStateFlags, aStatus););
+#endif
 }
 
 void nsDocLoader::FireOnLocationChange(nsIWebProgress* aWebProgress,
@@ -1604,6 +2003,23 @@ bool nsDocLoader::RefreshAttempted(nsIWebProgress* aWebProgress, nsIURI* aURI,
    */
   bool allowRefresh = true;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  NOTIFY_LISTENERS(
+      nsIWebProgress::NOTIFY_REFRESH,
+      nsCOMPtr<nsIWebProgressListener2> listener2 =
+          do_QueryReferent(info.mWeakListener);
+      if (!listener2) continue;
+
+      bool listenerAllowedRefresh;
+      nsresult listenerRV = listener2->OnRefreshAttempted(
+          aWebProgress, aURI, aDelay, aSameURI, &listenerAllowedRefresh);
+      if (NS_FAILED(listenerRV)) continue;
+
+      allowRefresh =
+          fb_media_dcl2_is_allow_refresh_and(allowRefresh ? 1 : 0,
+                                             listenerAllowedRefresh ? 1 : 0) !=
+          0;);
+#else
   NOTIFY_LISTENERS(
       nsIWebProgress::NOTIFY_REFRESH,
       nsCOMPtr<nsIWebProgressListener2> listener2 =
@@ -1616,6 +2032,7 @@ bool nsDocLoader::RefreshAttempted(nsIWebProgress* aWebProgress, nsIURI* aURI,
       if (NS_FAILED(listenerRV)) continue;
 
       allowRefresh = allowRefresh && listenerAllowedRefresh;);
+#endif
 
   // Pass the notification up to the parent...
   if (mParent) {
@@ -1645,7 +2062,12 @@ void nsDocLoader::ClearRequestInfoHash(void) { mRequestInfoHash.Clear(); }
 int64_t nsDocLoader::CalculateMaxProgress() {
   int64_t max = mCompletedTotalProgress;
   for (const nsRequestInfo& info : mRequestInfoHash.Values()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_max_lt_cur_i64(info.mMaxProgress,
+                                        info.mCurrentProgress)) {
+#else
     if (info.mMaxProgress < info.mCurrentProgress) {
+#endif
       return int64_t(-1);
     }
     max += info.mMaxProgress;
@@ -1664,7 +2086,12 @@ NS_IMETHODIMP nsDocLoader::AsyncOnChannelRedirect(
     aOldChannel->GetLoadFlags(&loadFlags);
     // If the document channel is being redirected, then indicate that the
     // document is being redirected in the notification...
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_dcl2_is_redirect_doc_flag(loadFlags,
+                                           nsIChannel::LOAD_DOCUMENT_URI)) {
+#else
     if (loadFlags & nsIChannel::LOAD_DOCUMENT_URI) {
+#endif
       stateFlags |= nsIWebProgressListener::STATE_IS_DOCUMENT;
 
 #if defined(DEBUG)
@@ -1697,7 +2124,11 @@ void nsDocLoader::OnSecurityChange(nsISupports* aContext, uint32_t aState) {
                    listener->OnSecurityChange(webProgress, request, aState););
 
   // Pass the notification up to the parent...
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_dcl2_is_has_parent_loader(mParent ? 1 : 0)) {
+#else
   if (mParent) {
+#endif
     mParent->OnSecurityChange(aContext, aState);
   }
 }
