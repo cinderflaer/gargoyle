@@ -267,7 +267,11 @@ nsBinaryOutputStream::Write64(uint64_t aNum) {
   aNum = fb_xpcom_bswap64_if_le(aNum, FbIsLittleEndian());
   rv = Write(reinterpret_cast<char*>(&aNum), fb_xpcom_binstream_size_u64(),
              &bytesWritten);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_bs6_write16_fail(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   if (fb_xpcom_binstream_is_exact_u64(bytesWritten) == 0u) {

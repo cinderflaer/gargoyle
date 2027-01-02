@@ -218,7 +218,11 @@ nsHtml5Parser::Parse(nsIURI* aURL) {
    */
   MOZ_ASSERT(!mExecutor->HasStarted(),
              "Tried to start parse without initializing the parser.");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5p3_start_not_blank(mAboutBlankMode ? 1 : 0)) {
+#else
   if (!mAboutBlankMode) {
+#endif
     MOZ_ASSERT(GetStreamParser(),
                "Can't call this Parse() variant on script-created parser");
 
@@ -469,7 +473,11 @@ nsresult nsHtml5Parser::Parse(const nsAString& aSourceBuffer, void* aKey,
     // The buffer wasn't tokenized to completion. Create a copy of the tail
     // on the heap.
     heapBuffer = stackBuffer.FalliblyCopyAsOwningBuffer();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_h5p3_heap_buf_oom(heapBuffer ? 1 : 0)) {
+#else
     if (!heapBuffer) {
+#endif
       // Allocation failed. The parser is now broken.
       return executor->MarkAsBroken(NS_ERROR_OUT_OF_MEMORY);
     }
@@ -490,7 +498,11 @@ nsresult nsHtml5Parser::Parse(const nsAString& aSourceBuffer, void* aKey,
         heapBuffer->next = mFirstBuffer;
         mFirstBuffer = heapBuffer;
       } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_h5p3_no_prev_search(prevSearchBuf ? 1 : 0)) {
+#else
         if (!prevSearchBuf) {
+#endif
           prevSearchBuf = mFirstBuffer;
         }
         // We created a key holder earlier, so we will find it without walking
@@ -507,7 +519,11 @@ nsresult nsHtml5Parser::Parse(const nsAString& aSourceBuffer, void* aKey,
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5p3_not_blocked(mBlocked ? 1 : 0)) {  // buffer was tokenized to completion
+#else
   if (!mBlocked) {  // buffer was tokenized to completion
+#endif
     NS_ASSERTION(!stackBuffer.hasMore(),
                  "Buffer wasn't tokenized to completion?");
     // Scripting semantics require a forced tree builder flush here
@@ -521,9 +537,17 @@ nsresult nsHtml5Parser::Parse(const nsAString& aSourceBuffer, void* aKey,
     // The buffer wasn't tokenized to completion. Tokenize the untokenized
     // content in order to preload stuff. This content will be retokenized
     // later for normal parsing.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_h5p3_spec_inactive(mDocWriteSpeculatorActive ? 1 : 0)) {
+#else
     if (!mDocWriteSpeculatorActive) {
+#endif
       mDocWriteSpeculatorActive = true;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_h5p3_no_spec_tb(mDocWriteSpeculativeTreeBuilder ? 1 : 0)) {
+#else
       if (!mDocWriteSpeculativeTreeBuilder) {
+#endif
         // Lazily initialize if uninitialized
         mDocWriteSpeculativeTreeBuilder = std::make_unique<nsHtml5TreeBuilder>(
             nullptr, executor->GetStage(), true);
@@ -676,7 +700,11 @@ nsresult nsHtml5Parser::ParseUntilBlocked() {
   mDocWriteSpeculatorActive = false;
 
   for (;;) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_h5p3_buf_no_more(mFirstBuffer->hasMore() ? 1 : 0)) {
+#else
     if (!mFirstBuffer->hasMore()) {
+#endif
       if (mFirstBuffer == mLastBuffer) {
         if (mExecutor->IsComplete()) {
           // something like cache manisfests stopped the parse in mid-flight
@@ -823,7 +851,11 @@ void nsHtml5Parser::StartTokenizer(bool aScriptingEnabled) {
   bool isSrcdoc = false;
   nsCOMPtr<nsIChannel> channel;
   nsresult rv = GetChannel(getter_AddRefs(channel));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5p3_get_chan_ok(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     isSrcdoc = NS_IsSrcdocChannel(channel);
   }
   mTreeBuilder->setIsSrcdocDocument(isSrcdoc);
@@ -852,7 +884,11 @@ void nsHtml5Parser::ContinueAfterFailedCharsetSwitch() {
 }
 
 NS_IMETHODIMP nsHtml5Parser::OnStartRequest(nsIRequest* aRequest) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5p3_onstart_not_blank(mAboutBlankMode ? 1 : 0)) {
+#else
   if (!mAboutBlankMode) {
+#endif
     MOZ_ASSERT(false,
                "Attempted to use nsHtml5Parser as stream listener in "
                "non-about:blank mode.");
@@ -893,7 +929,11 @@ NS_IMETHODIMP nsHtml5Parser::OnDataAvailable(nsIRequest* aRequest,
                                              nsIInputStream* aInStream,
                                              uint64_t aSourceOffset,
                                              uint32_t aLength) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5p3_ondata_not_blank(mAboutBlankMode ? 1 : 0)) {
+#else
   if (!mAboutBlankMode) {
+#endif
     MOZ_ASSERT(false,
                "Attempted to use nsHtml5Parser as stream listener in "
                "non-about:blank mode.");
@@ -908,7 +948,11 @@ NS_IMETHODIMP nsHtml5Parser::OnDataAvailable(nsIRequest* aRequest,
 
 NS_IMETHODIMP nsHtml5Parser::OnStopRequest(nsIRequest* aRequest,
                                            nsresult aStatus) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5p3_onstop_not_blank(mAboutBlankMode ? 1 : 0)) {
+#else
   if (!mAboutBlankMode) {
+#endif
     MOZ_ASSERT(false,
                "Attempted to use nsHtml5Parser as stream listener in "
                "non-about:blank mode.");

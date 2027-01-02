@@ -207,7 +207,11 @@ nsresult nsDirEnumeratorUnix::Create(nsLocalFile* aParent,
   }
 
   self->mDir = opendir(self->mParentPath.get());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_opendir_null(self->mDir ? 1 : 0)) {
+#else
   if (!self->mDir) {
+#endif
     return NSRESULT_FOR_ERRNO();
   }
 
@@ -253,7 +257,11 @@ nsDirEnumeratorUnix::GetNext(nsISupports** aResult) {
     return rv;
   }
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_create_no_file(file ? 1 : 0)) {
+#else
   if (!file) {
+#endif
     return NS_ERROR_FAILURE;
   }
   file.forget(aResult);
@@ -267,7 +275,11 @@ nsDirEnumeratorUnix::GetNextEntry() {
     mEntry = readdir(mDir);
 
     // end of dir or error
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu3_readdir_end(mEntry ? 1 : 0)) {
+#else
     if (!mEntry) {
+#endif
       return NSRESULT_FOR_ERRNO();
     }
 
@@ -770,7 +782,11 @@ nsLocalFile::Normalize() {
   resolved_path_ptr = realpath(mPath.get(), resolved_path);
 
   // if there is an error, the return is null.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_realpath_null(resolved_path_ptr ? 1 : 0)) {
+#else
   if (!resolved_path_ptr) {
+#endif
     return NSRESULT_FOR_ERRNO();
   }
 
@@ -889,7 +905,11 @@ nsLocalFile::HostPath(JSContext* aCx, dom::Promise** aPromise) {
             RefPtr<GVariant> args = dont_AddRef(
                 g_variant_ref_sink(g_variant_builder_end(&builder)));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_xpcom_lfu3_args_null(args ? 1 : 0)) {
+#else
             if (!args) {
+#endif
               g_printerr(
                   "nsIFile: failed to get host path for %s: "
                   "Invalid value.\n",
@@ -977,7 +997,11 @@ nsresult nsLocalFile::GetNativeTargetPathName(nsIFile* aNewParent,
   nsresult rv;
   nsCOMPtr<nsIFile> oldParent;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_no_new_parent(aNewParent ? 1 : 0)) {
+#else
   if (!aNewParent) {
+#endif
     rv = GetParent(getter_AddRefs(oldParent));
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_xpcom_lfu_target_parent_failed(static_cast<uint32_t>(rv)) != 0) {
@@ -1003,7 +1027,11 @@ nsresult nsLocalFile::GetNativeTargetPathName(nsIFile* aNewParent,
     }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu3_target_missing(targetExists ? 1 : 0)) {
+#else
     if (!targetExists) {
+#endif
       rv = aNewParent->Create(DIRECTORY_TYPE, 0755);
 #ifdef MOZ_FIREBLOOD_GECKO
       if (fb_xpcom_lfu_target_create_failed(static_cast<uint32_t>(rv)) != 0) {
@@ -1027,14 +1055,22 @@ nsresult nsLocalFile::GetNativeTargetPathName(nsIFile* aNewParent,
         return rv;
       }
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_lfu3_target_not_dir(targetIsDirectory ? 1 : 0)) {
+#else
       if (!targetIsDirectory) {
+#endif
         return NS_ERROR_FILE_DESTINATION_NOT_DIR;
       }
     }
   }
 
   nsACString::const_iterator nameBegin, nameEnd;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_name_nonempty(aNewName.IsEmpty() ? 1 : 0)) {
+#else
   if (!aNewName.IsEmpty()) {
+#endif
     aNewName.BeginReading(nameBegin);
     aNewName.EndReading(nameEnd);
   } else {
@@ -1073,7 +1109,11 @@ nsresult nsLocalFile::CopyDirectoryTo(nsIFile* aNewParent) {
     return rv;
   }
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_copy_not_dir1(dirCheck ? 1 : 0)) {
+#else
   if (!dirCheck) {
+#endif
     return CopyToNative(aNewParent, ""_ns);
   }
 
@@ -1118,7 +1158,11 @@ nsresult nsLocalFile::CopyDirectoryTo(nsIFile* aNewParent) {
   // have been copied.
   uint32_t createPerms = oldPerms | S_IRWXU;
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_copy_not_dir2(dirCheck ? 1 : 0)) {
+#else
   if (!dirCheck) {
+#endif
     rv = aNewParent->Create(DIRECTORY_TYPE, createPerms);
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_xpcom_lfu2_cdir_create_failed(static_cast<uint32_t>(rv)) != 0) {
@@ -1445,7 +1489,11 @@ nsLocalFile::CopyToNative(nsIFile* aNewParent, const nsACString& aNewName) {
 
   nsAutoCString newPathName;
   if (isDirectory) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu3_move_name_nonempty(aNewName.IsEmpty() ? 1 : 0)) {
+#else
     if (!aNewName.IsEmpty()) {
+#endif
       rv = workParent->AppendNative(aNewName);
 #ifdef MOZ_FIREBLOOD_GECKO
       if (fb_xpcom_lfu2_ct_app_name_failed(static_cast<uint32_t>(rv)) != 0) {
@@ -1738,7 +1786,11 @@ nsLocalFile::MoveToNative(nsIFile* aNewParent, const nsACString& aNewName) {
     if (errno == EXDEV) {
 #endif
       rv = CopyToNative(aNewParent, aNewName);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_lfu3_move_copy_ok(static_cast<uint32_t>(rv))) {
+#else
       if (NS_SUCCEEDED(rv)) {
+#endif
         rv = Remove(true);
       }
     } else {
@@ -1746,7 +1798,11 @@ nsLocalFile::MoveToNative(nsIFile* aNewParent, const nsACString& aNewName) {
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_move_adjust_ok(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     // Adjust this
     mPath = newPathName;
   }
@@ -1765,15 +1821,27 @@ nsLocalFile::Remove(bool aRecursive, uint32_t* aRemoveCount) {
 
   bool isLink = false;
   nsresult rv = IsSymlink(&isLink);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_rm_islink_fail(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
   // only check to see if we have a directory if it isn't a link
   bool isDir = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_rm_not_link(isLink ? 1 : 0)) {
+#else
   if (!isLink) {
+#endif
     rv = IsDirectory(&isDir);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu3_rm_isdir_fail(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       return rv;
     }
   }
@@ -1782,7 +1850,11 @@ nsLocalFile::Remove(bool aRecursive, uint32_t* aRemoveCount) {
     if (aRecursive) {
       RefPtr<nsDirEnumeratorUnix> dirEnum;
       rv = nsDirEnumeratorUnix::Create(this, dirEnum);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_lfu3_rm_direnum_fail(static_cast<uint32_t>(rv))) {
+#else
       if (NS_FAILED(rv)) {
+#endif
         return rv;
       }
 
@@ -1793,12 +1865,20 @@ nsLocalFile::Remove(bool aRecursive, uint32_t* aRemoveCount) {
     }
 
     rv = NSRESULT_FOR_RETURN(rmdir(mPath.get()));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu3_rm_rmdir_fail(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       return rv;
     }
   } else {
     rv = NSRESULT_FOR_RETURN(unlink(mPath.get()));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu3_rm_unlink_fail(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       return rv;
     }
   }
@@ -1862,7 +1942,11 @@ nsresult nsLocalFile::SetTimeImpl(PRTime aTime,
   UtimesFn utimesFn = &utimes;
 
 #if HAVE_LUTIMES
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_utimes_nofollow(aFollowLinks ? 1 : 0)) {
+#else
   if (!aFollowLinks) {
+#endif
     utimesFn = &lutimes;
   }
 #endif
@@ -1895,7 +1979,11 @@ nsresult nsLocalFile::SetTimeImpl(PRTime aTime,
 
   struct STAT statInfo {};
   nsresult rv = StatFile(&statInfo);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_mtime_stat_fail(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2217,7 +2305,11 @@ static bool GetDeviceName(unsigned int aDeviceMajor, unsigned int aDeviceMinor,
   SprintfLiteral(deviceNum, "%u:%u", aDeviceMajor, aDeviceMinor);
 
   FILE* f = fopen("/proc/self/mountinfo", "rt");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_mountinfo_no_file(f ? 1 : 0)) {
+#else
   if (!f) {
+#endif
     return ret;
   }
 
@@ -2290,7 +2382,11 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
   }
 
   CheckedInt64 statfsResult = std::forward<StatInfoFunc>(aStatInfoFunc)(fs_buf);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_statfs_invalid(statfsResult.isValid() ? 1 : 0)) {
+#else
   if (!statfsResult.isValid()) {
+#endif
     return NS_ERROR_CANNOT_CONVERT_DATA;
   }
 
@@ -2301,7 +2397,11 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
 
   struct STAT statInfo {};
   nsresult rv = StatFile(&statInfo);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_quota_stat_fail(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2320,7 +2420,11 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
 #    endif
       && dq.dqb_bhardlimit) {
     CheckedInt64 quotaResult = std::forward<QuotaInfoFunc>(aQuotaInfoFunc)(dq);
-    if (!quotaResult.isValid()) {
+  #ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_quota_invalid(quotaResult.isValid() ? 1 : 0)) {
+#else
+  if (!quotaResult.isValid()) {
+#endif
       // Returns info from statfs
       return NS_OK;
     }
@@ -2423,7 +2527,11 @@ nsLocalFile::GetParent(nsIFile** aParent) {
   // find the last significant slash in buffer
   char* slashp = strrchr(buffer, '/');
   NS_ASSERTION(slashp, "non-canonical path?");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu3_no_slashp(slashp ? 1 : 0)) {
+#else
   if (!slashp) {
+#endif
     return NS_ERROR_FILE_INVALID_PATH;
   }
 

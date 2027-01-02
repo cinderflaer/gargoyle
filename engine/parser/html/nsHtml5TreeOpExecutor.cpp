@@ -302,7 +302,11 @@ nsHtml5TreeOpExecutor::DidBuildModel(bool aTerminated) {
     mDocShell->IsBeingDestroyed(&destroying);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe2_not_destroying(destroying ? 1 : 0)) {
+#else
   if (!destroying) {
+#endif
     mDocument->OnParsingCompleted();
 
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -324,7 +328,11 @@ nsHtml5TreeOpExecutor::DidBuildModel(bool aTerminated) {
   }
 
   ScrollToRef();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe2_scroll_no_parser(mParser ? 1 : 0)) {
+#else
   if (!mParser) {
+#endif
     // DidBuildModelImpl may cause mParser to be nulled out
     // Return early to avoid unblocking the onload event too many times.
     return NS_OK;
@@ -600,10 +608,18 @@ void nsHtml5TreeOpExecutor::ContinueInterruptedParsingAsync() {
     }
 #endif
   } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_toe2_no_bg_flush_list(gBackgroundFlushList ? 1 : 0)) {
+#else
     if (!gBackgroundFlushList) {
+#endif
       gBackgroundFlushList = new LinkedList<nsHtml5TreeOpExecutor>();
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_toe2_not_in_flush_list(isInList() ? 1 : 0)) {
+#else
     if (!isInList()) {
+#endif
       gBackgroundFlushList->insertBack(this);
     }
     if (gBackgroundFlushRunner) {
@@ -910,7 +926,11 @@ void nsHtml5TreeOpExecutor::RunFlushLoop() {
           autoFlush.SetNumberOfOpsToRemove((iter - first) + 1);
 
           nsHtml5TreeOpExecutor::ContinueInterruptedParsingAsync();
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_xpcom_toe2_yield_not_intr(interrupted ? 1 : 0)) {
+#else
           if (!interrupted) {
+#endif
             PROFILER_MARKER_UNTYPED("HTMLParserTreeOpsYieldedOnDeadline", DOM,
                                     MarkerInnerWindowIdFromDocShell(mDocShell));
           }
@@ -937,7 +957,11 @@ void nsHtml5TreeOpExecutor::RunFlushLoop() {
 #ifdef DEBUG
       if (scriptElement) {
         nsCOMPtr<nsIScriptElement> sele = do_QueryInterface(scriptElement);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_toe2_script_no_sele1(sele ? 1 : 0)) {
+#else
         if (!sele) {
+#endif
           MOZ_ASSERT(nsNameSpaceManager::GetInstance()->mSVGDisabled,
                      "Node didn't QI to script, but SVG wasn't disabled.");
         }
@@ -1059,7 +1083,11 @@ nsresult nsHtml5TreeOpExecutor::FlushDocumentWrite() {
 #ifdef DEBUG
     if (scriptElement) {
       nsCOMPtr<nsIScriptElement> sele = do_QueryInterface(scriptElement);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_toe2_script_no_sele2(sele ? 1 : 0)) {
+#else
       if (!sele) {
+#endif
         MOZ_ASSERT(nsNameSpaceManager::GetInstance()->mSVGDisabled,
                    "Node didn't QI to script, but SVG wasn't disabled.");
       }
@@ -1514,7 +1542,11 @@ already_AddRefed<nsIURI>
 nsHtml5TreeOpExecutor::ConvertIfNotPreloadedYetAndMediaApplies(
     const nsAString& aURL, const nsAString& aMedia) {
   nsCOMPtr<nsIURI> uri = ConvertIfNotPreloadedYet(aURL);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe2_preload_no_uri(uri ? 1 : 0)) {
+#else
   if (!uri) {
+#endif
     return nullptr;
   }
 
@@ -1624,7 +1656,11 @@ void nsHtml5TreeOpExecutor::PreloadScript(
     return;
   }
   nsCOMPtr<nsIURI> uri = ConvertIfNotPreloadedYetAndMediaApplies(aURL, aMedia);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe2_preload_media_no_uri1(uri ? 1 : 0)) {
+#else
   if (!uri) {
+#endif
     return;
   }
   auto key = PreloadHashKey::CreateAsScript(uri, aCrossOrigin, aType);
@@ -1643,7 +1679,11 @@ void nsHtml5TreeOpExecutor::PreloadStyle(
     const nsAString& aIntegrity, bool aLinkPreload,
     const nsAString& aFetchPriority) {
   nsCOMPtr<nsIURI> uri = ConvertIfNotPreloadedYetAndMediaApplies(aURL, aMedia);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe2_preload_media_no_uri2(uri ? 1 : 0)) {
+#else
   if (!uri) {
+#endif
     return;
   }
 
@@ -1697,7 +1737,11 @@ void nsHtml5TreeOpExecutor::PreloadFont(const nsAString& aURL,
                                         const nsAString& aReferrerPolicy,
                                         const nsAString& aFetchPriority) {
   nsCOMPtr<nsIURI> uri = ConvertIfNotPreloadedYetAndMediaApplies(aURL, aMedia);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe2_preload_media_no_uri3(uri ? 1 : 0)) {
+#else
   if (!uri) {
+#endif
     return;
   }
 
