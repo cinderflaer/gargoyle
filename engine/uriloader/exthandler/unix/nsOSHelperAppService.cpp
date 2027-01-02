@@ -94,7 +94,12 @@ nsresult nsOSHelperAppService::UnescapeCommand(const nsAString& aEscapedCommand,
 static nsresult FindSemicolon(nsAString::const_iterator& aSemicolon_iter,
                               const nsAString::const_iterator& aEnd_iter) {
   bool semicolonFound = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_media_osh2_is_semicolon_loop(aSemicolon_iter != aEnd_iter ? 1 : 0,
+                                         semicolonFound ? 1 : 0) != 0) {
+#else
   while (aSemicolon_iter != aEnd_iter && !semicolonFound) {
+#endif
     switch (*aSemicolon_iter) {
       case '\\':
         aSemicolon_iter.advance(2);
@@ -123,7 +128,11 @@ static nsresult ParseMIMEType(const nsAString::const_iterator& aStart_iter,
     ++iter;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_iter_at_end_ws(iter == aEnd_iter ? 1 : 0) != 0) {
+#else
   if (iter == aEnd_iter) {
+#endif
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -134,7 +143,11 @@ static nsresult ParseMIMEType(const nsAString::const_iterator& aStart_iter,
     ++iter;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_iter_at_end_slash(iter == aEnd_iter ? 1 : 0) != 0) {
+#else
   if (iter == aEnd_iter) {
+#endif
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -143,14 +156,23 @@ static nsresult ParseMIMEType(const nsAString::const_iterator& aStart_iter,
   // skip '/'
   ++iter;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_iter_at_end_minor(iter == aEnd_iter ? 1 : 0) != 0) {
+#else
   if (iter == aEnd_iter) {
+#endif
     return NS_ERROR_INVALID_ARG;
   }
 
   aMinorTypeStart = iter;
 
   // find end of minor type, delimited by whitespace or ';'
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (iter != aEnd_iter &&
+         fb_media_osh2_is_minor_delim(static_cast<uint32_t>(*iter)) != 0) {
+#else
   while (iter != aEnd_iter && !nsCRT::IsAsciiSpace(*iter) && *iter != ';') {
+#endif
     ++iter;
   }
 
@@ -252,7 +274,11 @@ static nsresult DoGetFileLocation(FileKind aKind, nsAString& aFileLocation) {
 
   const char* prefName = FileLocationCache::PrefFor(aKind);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_has_env_var(envVar ? 1 : 0) != 0) {
+#else
   if (envVar) {
+#endif
     // If we have an env var we should check whether the pref is a user pref. If
     // we do not, we don't care.
     if (Preferences::HasUserValue(prefName) &&
@@ -261,7 +287,14 @@ static nsresult DoGetFileLocation(FileKind aKind, nsAString& aFileLocation) {
     }
 
     char* envValue = PR_GetEnv(envVar);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_env_nonempty(
+            envValue ? 1 : 0,
+            envValue ? static_cast<uint32_t>(static_cast<unsigned char>(*envValue))
+                     : 0u) != 0) {
+#else
     if (envValue && *envValue) {
+#endif
       // the pref is in the system charset and it's a filepath... The
       // natural way to do the charset conversion is by just initing
       // an nsIFile with the native path and asking it for the Unicode
@@ -280,7 +313,11 @@ static nsresult DoGetFileLocation(FileKind aKind, nsAString& aFileLocation) {
 static nsresult GetFileLocation(FileKind aKind, nsAString& aFileLocation) {
   MOZ_ASSERT(NS_IsMainThread());
   auto& entry = FileLocationCache::Get().EntryFor(aKind);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_entry_uncached(entry.mIsCached ? 1 : 0) != 0) {
+#else
   if (!entry.mIsCached) {
+#endif
     entry.mIsCached = true;
     entry.mResult = DoGetFileLocation(aKind, entry.mLocation);
   }
@@ -301,7 +338,12 @@ nsresult nsOSHelperAppService::LookUpTypeAndDescription(
   auto kind =
       aUserData ? FileKind::PrivateMimeTypes : FileKind::GlobalMimeTypes;
   nsresult rv = GetFileLocation(kind, mimeFileName);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_mime_file_ready(NS_SUCCEEDED(rv) ? 1 : 0,
+                                       mimeFileName.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (NS_SUCCEEDED(rv) && !mimeFileName.IsEmpty()) {
+#endif
     rv = GetTypeAndDescriptionFromMimetypesFile(
         mimeFileName, aFileExtension, aMajorType, aMinorType, aDescription);
   } else {
@@ -337,19 +379,35 @@ nsresult nsOSHelperAppService::CreateInputStream(
 
   nsCOMPtr<nsIFileInputStream> fileStream(
       do_CreateInstance(NS_LOCALFILEINPUTSTREAM_CONTRACTID, &rv));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_failed_create_fs(NS_FAILED(rv) ? 1 : 0) != 0) return rv;
+#else
   if (NS_FAILED(rv)) return rv;
+#endif
   rv = fileStream->Init(file, -1, -1, false);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_failed_init_fs(NS_FAILED(rv) ? 1 : 0) != 0) return rv;
+#else
   if (NS_FAILED(rv)) return rv;
+#endif
 
   nsCOMPtr<nsILineInputStream> lineStream(do_QueryInterface(fileStream, &rv));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_failed_qi_ls(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     LOG("Interface trouble in stream land!");
     return rv;
   }
 
   rv = lineStream->ReadLine(aBuffer, aMore);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_failed_readline(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     fileStream->Close();
     return rv;
   }
@@ -385,7 +443,11 @@ nsresult nsOSHelperAppService::GetTypeAndDescriptionFromMimetypesFile(
                                   getter_AddRefs(mimeTypes), cBuf,
                                   &netscapeFormat, &more);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_failed_create_in(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -400,9 +462,20 @@ nsresult nsOSHelperAppService::GetTypeAndDescriptionFromMimetypesFile(
     // a match and return out of the loop if we match
 
     // skip comments and empty lines
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_noncomment_line(
+            buf.IsEmpty() ? 1 : 0,
+            buf.IsEmpty() ? 0u : static_cast<uint32_t>(buf.First())) != 0) {
+#else
     if (!buf.IsEmpty() && buf.First() != '#') {
+#endif
       entry.Append(buf);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_osh2_is_line_continuation(
+              static_cast<uint32_t>(entry.Last())) != 0) {
+#else
       if (entry.Last() == '\\') {
+#endif
         entry.Truncate(entry.Length() - 1);
         entry.Append(char16_t(
             ' '));  // in case there is no trailing whitespace on this line
@@ -412,7 +485,12 @@ nsresult nsOSHelperAppService::GetTypeAndDescriptionFromMimetypesFile(
           rv = ParseNetscapeMIMETypesEntry(
               entry, majorTypeStart, majorTypeEnd, minorTypeStart, minorTypeEnd,
               extensions, descriptionStart, descriptionEnd);
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_media_osh2_is_failed_parse_netscape(NS_FAILED(rv) ? 1 : 0) !=
+              0) {
+#else
           if (NS_FAILED(rv)) {
+#endif
             // We sometimes get things like RealPlayer appending
             // "normal" entries to "Netscape" .mime.types files.  Try
             // to handle that.  Bug 106381.
@@ -425,7 +503,12 @@ nsresult nsOSHelperAppService::GetTypeAndDescriptionFromMimetypesFile(
           rv = ParseNormalMIMETypesEntry(
               entry, majorTypeStart, majorTypeEnd, minorTypeStart, minorTypeEnd,
               extensions, descriptionStart, descriptionEnd);
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_media_osh2_is_failed_parse_normal(NS_FAILED(rv) ? 1 : 0) !=
+              0) {
+#else
           if (NS_FAILED(rv)) {
+#endif
             // We sometimes get things like StarOffice prepending
             // "normal" entries to "Netscape" .mime.types files.  Try
             // to handle that.  Bug 136670.
@@ -436,7 +519,11 @@ nsresult nsOSHelperAppService::GetTypeAndDescriptionFromMimetypesFile(
           }
         }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_media_osh2_is_entry_parsed_ok(NS_SUCCEEDED(rv) ? 1 : 0) != 0) {
+#else
         if (NS_SUCCEEDED(rv)) {  // entry parses
+#endif
           nsAString::const_iterator start, end;
           extensions.BeginReading(start);
           extensions.EndReading(end);
@@ -467,7 +554,11 @@ nsresult nsOSHelperAppService::GetTypeAndDescriptionFromMimetypesFile(
         entry.Truncate();
       }
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_not_more_lines(more ? 1 : 0) != 0) {
+#else
     if (!more) {
+#endif
       rv = NS_ERROR_NOT_AVAILABLE;
       break;
     }
@@ -491,15 +582,31 @@ nsresult nsOSHelperAppService::LookUpExtensionsAndDescription(
   nsAutoString mimeFileName;
 
   nsresult rv = GetFileLocation(FileKind::PrivateMimeTypes, mimeFileName);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_priv_mime_ok(NS_SUCCEEDED(rv) ? 1 : 0,
+                                    mimeFileName.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (NS_SUCCEEDED(rv) && !mimeFileName.IsEmpty()) {
+#endif
     rv = GetExtensionsAndDescriptionFromMimetypesFile(
         mimeFileName, aMajorType, aMinorType, aFileExtensions, aDescription);
   } else {
     rv = NS_ERROR_NOT_AVAILABLE;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_need_global_mime(NS_FAILED(rv) ? 1 : 0,
+                                        aFileExtensions.IsEmpty() ? 1 : 0) !=
+      0) {
+#else
   if (NS_FAILED(rv) || aFileExtensions.IsEmpty()) {
+#endif
     rv = GetFileLocation(FileKind::GlobalMimeTypes, mimeFileName);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_glob_mime_ok(NS_SUCCEEDED(rv) ? 1 : 0,
+                                      mimeFileName.IsEmpty() ? 1 : 0) != 0) {
+#else
     if (NS_SUCCEEDED(rv) && !mimeFileName.IsEmpty()) {
+#endif
       rv = GetExtensionsAndDescriptionFromMimetypesFile(
           mimeFileName, aMajorType, aMinorType, aFileExtensions, aDescription);
     } else {
@@ -530,7 +637,11 @@ nsresult nsOSHelperAppService::GetExtensionsAndDescriptionFromMimetypesFile(
   nsresult rv = CreateInputStream(aFilename, getter_AddRefs(mimeFile),
                                   getter_AddRefs(mimeTypes), cBuf,
                                   &netscapeFormat, &more);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_ext_failed_create(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -545,9 +656,20 @@ nsresult nsOSHelperAppService::GetExtensionsAndDescriptionFromMimetypesFile(
     // a match and return out of the loop if we match
 
     // skip comments and empty lines
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_ext_noncomment(
+            buf.IsEmpty() ? 1 : 0,
+            buf.IsEmpty() ? 0u : static_cast<uint32_t>(buf.First())) != 0) {
+#else
     if (!buf.IsEmpty() && buf.First() != '#') {
+#endif
       entry.Append(buf);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_osh2_is_ext_continuation(
+              static_cast<uint32_t>(entry.Last())) != 0) {
+#else
       if (entry.Last() == '\\') {
+#endif
         entry.Truncate(entry.Length() - 1);
         entry.Append(char16_t(
             ' '));  // in case there is no trailing whitespace on this line
@@ -558,7 +680,12 @@ nsresult nsOSHelperAppService::GetExtensionsAndDescriptionFromMimetypesFile(
               entry, majorTypeStart, majorTypeEnd, minorTypeStart, minorTypeEnd,
               extensions, descriptionStart, descriptionEnd);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_media_osh2_is_ext_failed_netscape(NS_FAILED(rv) ? 1 : 0) !=
+              0) {
+#else
           if (NS_FAILED(rv)) {
+#endif
             // We sometimes get things like RealPlayer appending
             // "normal" entries to "Netscape" .mime.types files.  Try
             // to handle that.  Bug 106381.
@@ -572,7 +699,11 @@ nsresult nsOSHelperAppService::GetExtensionsAndDescriptionFromMimetypesFile(
               entry, majorTypeStart, majorTypeEnd, minorTypeStart, minorTypeEnd,
               extensions, descriptionStart, descriptionEnd);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_media_osh2_is_ext_failed_normal(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
           if (NS_FAILED(rv)) {
+#endif
             // We sometimes get things like StarOffice prepending
             // "normal" entries to "Netscape" .mime.types files.  Try
             // to handle that.  Bug 136670.
@@ -602,7 +733,11 @@ nsresult nsOSHelperAppService::GetExtensionsAndDescriptionFromMimetypesFile(
         entry.Truncate();
       }
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_ext_not_more(more ? 1 : 0) != 0) {
+#else
     if (!more) {
+#endif
       rv = NS_ERROR_NOT_AVAILABLE;
       break;
     }
@@ -647,7 +782,12 @@ nsresult nsOSHelperAppService::ParseNetscapeMIMETypesEntry(
   } while (end_iter != start_iter && nsCRT::IsAsciiSpace(*end_iter));
   // if we're pointing to a quote, don't advance -- we don't want to
   // include the quote....
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_not_quote_char(static_cast<uint32_t>(*end_iter)) != 0)
+    ++end_iter;
+#else
   if (*end_iter != '"') ++end_iter;
+#endif
   match_start = start_iter;
   match_end = end_iter;
 
@@ -662,7 +802,11 @@ nsresult nsOSHelperAppService::ParseNetscapeMIMETypesEntry(
   while (match_end != end_iter && *match_end != '/') {
     ++match_end;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_ns_end_major(match_end == end_iter ? 1 : 0) != 0) {
+#else
   if (match_end == end_iter) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -670,17 +814,32 @@ nsresult nsOSHelperAppService::ParseNetscapeMIMETypesEntry(
   aMajorTypeEnd = match_end;
 
   // now the minor type
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_ns_end_minor_start((++match_end == end_iter) ? 1 : 0) !=
+      0) {
+#else
   if (++match_end == end_iter) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
   match_start = match_end;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (match_end != end_iter &&
+         fb_media_osh2_is_ns_minor_delim(static_cast<uint32_t>(*match_end)) !=
+             0) {
+#else
   while (match_end != end_iter && !nsCRT::IsAsciiSpace(*match_end) &&
          *match_end != ';') {
+#endif
     ++match_end;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_ns_end_minor(match_end == end_iter ? 1 : 0) != 0) {
+#else
   if (match_end == end_iter) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -696,8 +855,15 @@ nsresult nsOSHelperAppService::ParseNetscapeMIMETypesEntry(
   if (FindInReadable(u"exts="_ns, match_start, match_end)) {
     nsAString::const_iterator extStart, extEnd;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    const int32_t fbExtsEnd = (match_end == end_iter) ? 1 : 0;
+    const int32_t fbExtsQuoteEnd =
+        (!fbExtsEnd && *match_end == '"' && ++match_end == end_iter) ? 1 : 0;
+    if (fb_media_osh2_is_ns_exts_invalid(fbExtsEnd, fbExtsQuoteEnd) != 0) {
+#else
     if (match_end == end_iter ||
         (*match_end == '"' && ++match_end == end_iter)) {
+#endif
       return NS_ERROR_FAILURE;
     }
 
@@ -707,7 +873,11 @@ nsresult nsOSHelperAppService::ParseNetscapeMIMETypesEntry(
     if (FindInReadable(u"desc=\""_ns, match_start, match_end)) {
       // exts= before desc=, so we have to find the actual end of the extensions
       extEnd = match_start;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_osh2_is_ns_desc_empty(extEnd == extStart ? 1 : 0) != 0) {
+#else
       if (extEnd == extStart) {
+#endif
         return NS_ERROR_FAILURE;
       }
 
@@ -715,7 +885,13 @@ nsresult nsOSHelperAppService::ParseNetscapeMIMETypesEntry(
         --extEnd;
       } while (extEnd != extStart && nsCRT::IsAsciiSpace(*extEnd));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_osh2_is_ns_desc_quote(
+              extEnd != extStart ? 1 : 0,
+              static_cast<uint32_t>(*extEnd)) != 0) {
+#else
       if (extEnd != extStart && *extEnd == '"') {
+#endif
         --extEnd;
       }
     } else {
@@ -789,7 +965,11 @@ nsresult nsOSHelperAppService::ParseNormalMIMETypesEntry(
   while (start_iter != end_iter && nsCRT::IsAsciiSpace(*start_iter)) {
     ++start_iter;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_norm_empty(start_iter == end_iter ? 1 : 0) != 0) {
+#else
   if (start_iter == end_iter) {
+#endif
     return NS_ERROR_FAILURE;
   }
   // skip trailing whitespace
@@ -811,7 +991,11 @@ nsresult nsOSHelperAppService::ParseNormalMIMETypesEntry(
   aMajorTypeEnd = iter;
 
   // get the minor type
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_norm_end_minor((++iter == end_iter) ? 1 : 0) != 0) {
+#else
   if (++iter == end_iter) {
+#endif
     return NS_ERROR_FAILURE;
   }
   start_iter = iter;
@@ -834,7 +1018,11 @@ nsresult nsOSHelperAppService::ParseNormalMIMETypesEntry(
       ++iter;
     }
     aExtensions.Append(Substring(start_iter, iter));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_norm_not_last_ext(iter != end_iter ? 1 : 0) != 0) {
+#else
     if (iter != end_iter) {  // not the last extension
+#endif
       aExtensions.Append(char16_t(','));
     }
   }
@@ -855,18 +1043,30 @@ nsresult nsOSHelperAppService::LookUpHandlerAndDescription(
   // in that order.  We want to pick up "soffice" for text/rtf in such cases
   nsresult rv = DoLookUpHandlerAndDescription(
       aMajorType, aMinorType, aHandler, aDescription, aMozillaFlags, true);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_lh_retry_global(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     rv = DoLookUpHandlerAndDescription(aMajorType, aMinorType, aHandler,
                                        aDescription, aMozillaFlags, false);
   }
 
   // maybe we have an entry for "aMajorType/*"?
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_lh_retry_wild_priv(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     rv = DoLookUpHandlerAndDescription(aMajorType, u"*"_ns, aHandler,
                                        aDescription, aMozillaFlags, true);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_lh_retry_wild_glob(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     rv = DoLookUpHandlerAndDescription(aMajorType, u"*"_ns, aHandler,
                                        aDescription, aMozillaFlags, false);
   }
@@ -887,7 +1087,12 @@ nsresult nsOSHelperAppService::DoLookUpHandlerAndDescription(
   const auto kind =
       aUserData ? FileKind::PrivateMailCap : FileKind::GlobalMailCap;
   nsresult rv = GetFileLocation(kind, mailcapFileName);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_dlh_unavail(NS_FAILED(rv) ? 1 : 0,
+                                   mailcapFileName.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv) || mailcapFileName.IsEmpty()) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
   return GetHandlerAndDescriptionFromMailcapFile(mailcapFileName, aMajorType,
@@ -914,13 +1119,25 @@ nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
 
   nsCOMPtr<nsIFileInputStream> mailcapFile(
       do_CreateInstance(NS_LOCALFILEINPUTSTREAM_CONTRACTID, &rv));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_mc_failed_create(NS_FAILED(rv) ? 1 : 0) != 0) return rv;
+#else
   if (NS_FAILED(rv)) return rv;
+#endif
   rv = mailcapFile->Init(file, -1, -1, false);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_mc_failed_init(NS_FAILED(rv) ? 1 : 0) != 0) return rv;
+#else
   if (NS_FAILED(rv)) return rv;
+#endif
 
   nsCOMPtr<nsILineInputStream> mailcap(do_QueryInterface(mailcapFile, &rv));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_mc_failed_qi(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     LOG("Interface trouble in stream land!");
     return rv;
   }
@@ -929,7 +1146,11 @@ nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
   nsAutoStringN<81> buffer;
   nsAutoCStringN<81> cBuffer;
   rv = mailcap->ReadLine(cBuffer, &more);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_osh2_is_mc_failed_rl(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     mailcapFile->Close();
     return rv;
   }
@@ -937,9 +1158,21 @@ nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
   do {  // return on end-of-file in the loop
 
     CopyASCIItoUTF16(cBuffer, buffer);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_mc_noncomment(
+            buffer.IsEmpty() ? 1 : 0,
+            buffer.IsEmpty() ? 0u
+                             : static_cast<uint32_t>(buffer.First())) != 0) {
+#else
     if (!buffer.IsEmpty() && buffer.First() != '#') {
+#endif
       entry.Append(buffer);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_osh2_is_mc_continuation(
+              static_cast<uint32_t>(entry.Last())) != 0) {  // entry continues on next line
+#else
       if (entry.Last() == '\\') {  // entry continues on next line
+#endif
         entry.Truncate(entry.Length() - 1);
         entry.Append(char16_t(
             ' '));  // in case there is no trailing whitespace on this line
@@ -1103,7 +1336,11 @@ nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
         entry.Truncate();
       }
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_osh2_is_mc_not_more(more ? 1 : 0) != 0) {
+#else
     if (!more) {
+#endif
       rv = NS_ERROR_NOT_AVAILABLE;
       break;
     }
