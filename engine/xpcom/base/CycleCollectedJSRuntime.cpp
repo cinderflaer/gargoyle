@@ -635,7 +635,11 @@ nsScriptObjectTracer* JSHolderMap::Extract(void* aHolder) {
   MOZ_ASSERT(aHolder);
 
   auto ptr = mJSHolderMap.lookup(aHolder);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_ptr_1(ptr ? 1 : 0)) {
+#else
   if (!ptr) {
+#endif
     return nullptr;
   }
 
@@ -698,7 +702,11 @@ void JSHolderMap::Put(void* aHolder, nsScriptObjectTracer* aTracer,
   EntryVector* vector = &mAnyZoneJSHolders;
   if (aZone) {
     auto ptr = mPerZoneJSHolders.lookupForAdd(aZone);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjr_no_ptr_2(ptr ? 1 : 0)) {
+#else
     if (!ptr) {
+#endif
       MOZ_ALWAYS_TRUE(
           mPerZoneJSHolders.add(ptr, aZone, std::make_unique<EntryVector>()));
     }
@@ -790,7 +798,11 @@ bool JSHolderList::Has(JSHolderKey* aKey) const {
 nsScriptObjectTracer* JSHolderList::Get(void* aHolder,
                                         JSHolderKey* aKey) const {
   Entry* entry = aKey->mEntry;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_entry_1(entry ? 1 : 0)) {
+#else
   if (!entry) {
+#endif
     return nullptr;
   }
 
@@ -802,7 +814,11 @@ nsScriptObjectTracer* JSHolderList::Extract(void* aHolder, JSHolderKey* aKey) {
   MOZ_ASSERT(aHolder);
 
   Entry* entry = aKey->mEntry;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_entry_2(entry ? 1 : 0)) {
+#else
   if (!entry) {
+#endif
     return nullptr;
   }
 
@@ -876,13 +892,21 @@ static bool ExtractExceptionInfo(JSContext* aCx, JS::Handle<JSObject*> aObj,
 
   aFileName.set(
       ::JS_NewStringCopyN(aCx, fileName.BeginReading(), fileName.Length()));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_fname(aFileName ? 1 : 0)) {
+#else
   if (!aFileName) {
+#endif
     return false;
   }
 
   aMessage.set(
       ::JS_NewUCStringCopyN(aCx, message.BeginReading(), message.Length()));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_msg(aMessage ? 1 : 0)) {
+#else
   if (!aMessage) {
+#endif
     return false;
   }
 
@@ -909,7 +933,11 @@ CycleCollectedJSRuntime::CycleCollectedJSRuntime(JSContext* aCx)
   MOZ_ASSERT(mJSRuntime);
 
 #if defined(XP_MACOSX)
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_not_parent(XRE_IsParentProcess() ? 1 : 0)) {
+#else
   if (!XRE_IsParentProcess()) {
+#endif
     nsMacUtilsImpl::EnableTCSMIfAvailable();
   }
 #endif
@@ -1016,7 +1044,11 @@ void CycleCollectedJSRuntime::UnmarkSkippableJSHolders() {
 void CycleCollectedJSRuntime::DescribeGCThing(
     bool aIsMarked, JS::GCCellPtr aThing,
     nsCycleCollectionTraversalCallback& aCb) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_dbg_info(aCb.WantDebugInfo() ? 1 : 0)) {
+#else
   if (!aCb.WantDebugInfo()) {
+#endif
     aCb.DescribeGCedNode(aIsMarked, "JS Object");
     return;
   }
@@ -2203,7 +2235,11 @@ void IncrementalFinalizeRunnable::ReleaseNow(bool aLimited) {
 
 NS_IMETHODIMP
 IncrementalFinalizeRunnable::Run() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjr_no_def_fin(mDeferredFinalizeFunctions.Length() ? 1 : 0)) {
+#else
   if (!mDeferredFinalizeFunctions.Length()) {
+#endif
     /* These items were already processed synchronously in JSGC_END. */
     MOZ_ASSERT(!mRuntime);
     return NS_OK;
@@ -2216,7 +2252,11 @@ IncrementalFinalizeRunnable::Run() {
 
   if (mDeferredFinalizeFunctions.Length()) {
     nsresult rv = NS_DispatchToCurrentThread(this);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjr_rv_fail_1(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       ReleaseNow(false);
     }
   } else {

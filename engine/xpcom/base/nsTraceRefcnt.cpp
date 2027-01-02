@@ -384,7 +384,11 @@ class BloatEntry {
 };
 
 static void EnsureBloatView() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc_no_bloat(gBloatView ? 1 : 0)) {
+#else
   if (!gBloatView) {
+#endif
     gBloatView = new BloatHash(256);
   }
 }
@@ -680,7 +684,11 @@ static bool InitLog(const EnvCharType* aEnvVar, const char* aMsg,
               envvar, aMsg);
       return true;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_trc_not_parent(XRE_IsParentProcess() ? 1 : 0)) {
+#else
     if (!XRE_IsParentProcess()) {
+#endif
       nsTString<EnvCharType> extension;
       extension.AssignLiteral(".log");
       bool hasLogExtension = StringEndsWith(fname, extension);
@@ -872,7 +880,11 @@ static void DoInitTraceLog(const char* aProcType) {
 #endif
     fprintf(stdout, "\n");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_trc_no_serials(gSerialNumbers ? 1 : 0)) {
+#else
     if (!gSerialNumbers) {
+#endif
       gSerialNumbers = new SerialHash(256);
     }
   } else {
@@ -928,14 +940,22 @@ static void DoInitTraceLog(const char* aProcType) {
           ++cp;
 #endif
         }
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_trc_no_bottom(bottom ? 1 : 0)) {
+#else
         if (!bottom) {
+#endif
           bottom = top;
         }
         for (intptr_t serialno = bottom; serialno <= top; serialno++) {
           gObjectsToLog->PutEntry(serialno);
           fprintf(stdout, "%" PRIdPTR " ", serialno);
         }
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_trc_no_cm(cm ? 1 : 0)) {
+#else
         if (!cm) {
+#endif
           break;
         }
         *cm = ',';
@@ -1052,7 +1072,11 @@ static void WalkTheStackCached(FILE* aStream, const void* aFirstFramePC) {
 
 static void WalkTheStackSavingLocations(std::vector<void*>& aLocations,
                                         const void* aFirstFramePC) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc_no_cas(gCodeAddressService ? 1 : 0)) {
+#else
   if (!gCodeAddressService) {
+#endif
     gCodeAddressService = new CodeAddressService<>();
   }
   MozStackWalk(RecordStackFrame, aFirstFramePC, /* maxFrames */ 0, &aLocations);
@@ -1090,7 +1114,11 @@ NS_LogTerm() { mozilla::LogTerm(); }
 // information about refcount logging entries.
 static void LogDMDFile() {
   const char* dmdFilePrefix = PR_GetEnv("MOZ_DMD_SHUTDOWN_LOG");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc_no_dmd_pfx(dmdFilePrefix ? 1 : 0)) {
+#else
   if (!dmdFilePrefix) {
+#endif
     return;
   }
 
@@ -1157,7 +1185,11 @@ EXPORT_XPCOM_API(MOZ_NEVER_INLINE void)
 NS_LogAddRef(void* aPtr, nsrefcnt aRefcnt, const char* aClass,
              uint32_t aClassSize) {
   ASSERT_ACTIVITY_IS_LEGAL(aClass, "addrefed");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc_uninit_1(gInitialized ? 1 : 0)) {
+#else
   if (!gInitialized) {
+#endif
     InitTraceLog();
   }
   if (
@@ -1230,7 +1262,11 @@ NS_LogAddRef(void* aPtr, nsrefcnt aRefcnt, const char* aClass,
 EXPORT_XPCOM_API(MOZ_NEVER_INLINE void)
 NS_LogRelease(void* aPtr, nsrefcnt aRefcnt, const char* aClass) {
   ASSERT_ACTIVITY_IS_LEGAL(aClass, "released");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_trc_uninit_2(gInitialized ? 1 : 0)) {
+#else
   if (!gInitialized) {
+#endif
     InitTraceLog();
   }
   if (gLogging == NoLogging) {

@@ -155,7 +155,11 @@ using namespace dom;
 #endif
           ? fopen("/proc/self/smaps_rollup", "r")
           : fopen(nsPrintfCString("/proc/%d/smaps_rollup", aPid).get(), "r");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_no_f(f ? 1 : 0)) {
+#else
   if (!f) {
+#endif
     // smaps_rollup is only available since Linux 4.14.
     return GetProcSelfSmapsPrivate(aN, aPid);
   }
@@ -296,7 +300,11 @@ using namespace dom;
 [[nodiscard]] static nsresult VsizeDistinguishedAmount(int64_t* aN) {
   KINFO_PROC proc;
   nsresult rv = GetKinfoProcSelf(&proc);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_rv_ok_1(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     *aN = KP_SIZE(proc);
   }
   return rv;
@@ -305,7 +313,11 @@ using namespace dom;
 [[nodiscard]] static nsresult ResidentDistinguishedAmount(int64_t* aN) {
   KINFO_PROC proc;
   nsresult rv = GetKinfoProcSelf(&proc);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_rv_ok_2(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     *aN = KP_RSS(proc);
   }
   return rv;
@@ -363,7 +375,11 @@ using namespace dom;
     int64_t* aN) {
   uint64_t biggestRegion;
   nsresult rv = GetKinfoVmentrySelf(nullptr, &biggestRegion);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_rv_ok_3(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     *aN = biggestRegion;
   }
   return NS_OK;
@@ -393,7 +409,11 @@ static void XMappingIter(int64_t& aVsize, int64_t& aResident,
         // Here is a workaround for it.
         nmap *= 2;
         prmapp = (prxmap_t*)malloc((nmap + 1) * sizeof(prxmap_t));
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_mrm3_no_prmapp(prmapp ? 1 : 0)) {
+#else
         if (!prmapp) {
+#endif
           // out of memory
           break;
         }
@@ -550,7 +570,11 @@ static bool InSharedRegion(mach_vm_address_t aAddr, cpu_type_t aType) {
 
 [[nodiscard]] static nsresult ResidentUniqueDistinguishedAmount(
     int64_t* aN, mach_port_t aPort = 0) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_no_an(aN ? 1 : 0)) {
+#else
   if (!aN) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -711,7 +735,11 @@ static bool InSharedRegion(mach_vm_address_t aAddr, cpu_type_t aType) {
   // Fudge the size in case new entries are added between calls.
   size_t entries = tmp.NumberOfEntries * 2;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_no_entries(entries ? 1 : 0)) {
+#else
   if (!entries) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -719,7 +747,11 @@ static bool InSharedRegion(mach_vm_address_t aAddr, cpu_type_t aType) {
   UniqueFreePtr<PSAPI_WORKING_SET_INFORMATION> infoArray(
       static_cast<PSAPI_WORKING_SET_INFORMATION*>(malloc(infoArraySize)));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_no_info_arr(infoArray ? 1 : 0)) {
+#else
   if (!infoArray) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1527,7 +1559,11 @@ class ThreadsReporter final : public nsIMemoryReporter {
         eventQueueSizes += thread->SizeOfEventQueues(MallocSizeOf);
         wrapperSizes += thread->ShallowSizeOfIncludingThis(MallocSizeOf);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_mrm3_no_stackbase(thread->StackBase() ? 1 : 0)) {
+#else
         if (!thread->StackBase()) {
+#endif
           continue;
         }
 
@@ -2023,7 +2059,11 @@ nsresult nsMemoryReporterManager::StartGettingReports() {
   // Get reports for this process.
   FILE* parentDMDFile = nullptr;
 #ifdef MOZ_DMD
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mrm3_dmd_nonempty(s->mDMDDumpIdent.IsEmpty() ? 1 : 0)) {
+#else
   if (!s->mDMDDumpIdent.IsEmpty()) {
+#endif
     rv = nsMemoryInfoDumper::OpenDMDFile(s->mDMDDumpIdent, getpid(),
                                          &parentDMDFile);
     if (NS_WARN_IF(NS_FAILED(rv))) {

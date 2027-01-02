@@ -69,7 +69,11 @@ static int32_t ns_strtol(const char* aPart, char** aNext) {
 #endif
 
   mozilla::CheckedInt<int32_t> result = result_long;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_bad_res_1(result.isValid() ? 1 : 0)) {
+#else
   if (!result.isValid()) {
+#endif
     return 0;
   }
 
@@ -205,7 +209,11 @@ static int32_t ns_wcstol(const wchar_t* aPart, wchar_t** aNext) {
   }
 
   mozilla::CheckedInt<int32_t> result = result_long;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_bad_res_2(result.isValid() ? 1 : 0)) {
+#else
   if (!result.isValid()) {
+#endif
     return 0;
   }
 
@@ -221,7 +229,11 @@ static wchar_t* ParseVP(wchar_t* aPart, VersionPartW& aResult) {
   aResult.numC = 0;
   aResult.extraD = nullptr;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_no_part(aPart ? 1 : 0)) {
+#else
   if (!aPart) {
+#endif
     return aPart;
   }
 
@@ -256,7 +268,11 @@ static wchar_t* ParseVP(wchar_t* aPart, VersionPartW& aResult) {
       aResult.strBlen = sizeof(kPre) - 1;
     } else {
       const wchar_t* numstart = wcspbrk(aResult.strB, L"0123456789+-");
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_vcmp_no_numstart(numstart ? 1 : 0)) {
+#else
       if (!numstart) {
+#endif
         aResult.strBlen = wcslen(aResult.strB);
       } else {
         aResult.strBlen = numstart - aResult.strB;
@@ -394,11 +410,19 @@ static int32_t CompareVP(VersionPartW& aVer1, VersionPartW& aVer2) {
     return r;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_no_ext1(aVer1.extraD ? 1 : 0)) {
+#else
   if (!aVer1.extraD) {
+#endif
     return aVer2.extraD != nullptr;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_no_ext2(aVer2.extraD ? 1 : 0)) {
+#else
   if (!aVer2.extraD) {
+#endif
     return -1;
   }
 
@@ -411,12 +435,20 @@ namespace mozilla {
 #ifdef XP_WIN
 int32_t CompareVersions(const char16_t* aStrA, const char16_t* aStrB) {
   wchar_t* A2 = wcsdup(char16ptr_t(aStrA));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_no_a2(A2 ? 1 : 0)) {
+#else
   if (!A2) {
+#endif
     return 1;
   }
 
   wchar_t* B2 = wcsdup(char16ptr_t(aStrB));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_vcmp_no_b2(B2 ? 1 : 0)) {
+#else
   if (!B2) {
+#endif
     free(A2);
     return 1;
   }

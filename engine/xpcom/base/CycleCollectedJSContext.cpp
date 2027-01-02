@@ -155,7 +155,11 @@ nsresult CycleCollectedJSContext::Initialize(JSRuntime* aParentRuntime,
 
   mozilla::dom::InitScriptSettings();
   mJSContext = JS_NewContext(aMaxBytes, aParentRuntime);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_no_jsctx(mJSContext ? 1 : 0)) {
+#else
   if (!mJSContext) {
+#endif
     return NS_ERROR_OUT_OF_MEMORY;
   }
 
@@ -289,7 +293,11 @@ bool CycleCollectedJSContext::getHostDefinedData(
   // of schedulingState. Checking the count first avoids walking the script
   // settings stack (and the principal check in GetEntryGlobal) when no global
   // on this thread has a scheduling state at all.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_no_webtask(MayHaveWebTaskSchedulingState() ? 1 : 0)) {
+#else
   if (!MayHaveWebTaskSchedulingState()) {
+#endif
     return true;
   }
 
@@ -470,7 +478,11 @@ class CycleCollectedJSContext::SavedMicroTaskQueue
 js::UniquePtr<JS::JobQueue::SavedJobQueue>
 CycleCollectedJSContext::saveJobQueue(JSContext* cx) {
   auto saved = js::MakeUnique<SavedMicroTaskQueue>(this);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_no_saved(saved ? 1 : 0)) {
+#else
   if (!saved) {
+#endif
     // When std::make_unique's allocation fails, the SavedMicroTaskQueue
     // constructor is never called, so mPendingMicroTaskRunnables is still
     // initialized.
@@ -537,7 +549,11 @@ void CycleCollectedJSContext::PromiseRejectionTrackerCallback(
       }
       return;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjc_not_muted(aMutedErrors ? 1 : 0)) {
+#else
     if (!aMutedErrors) {
+#endif
       nsIGlobalObject* global = xpc::NativeGlobal(aPromise);
       if (nsCOMPtr<EventTarget> owner = do_QueryInterface(global)) {
         RootedDictionary<PromiseRejectionEventInit> init(aCx);
@@ -958,7 +974,11 @@ class MOZ_STACK_CLASS StatefulMicroTask {
 // optionalHostDefinedData.
 static WebTaskSchedulingState* SchedulingStateFromHostDefinedData(
     JSObject* aOptionalHostDefinedData) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_no_host_data(aOptionalHostDefinedData ? 1 : 0)) {
+#else
   if (!aOptionalHostDefinedData) {
+#endif
     return nullptr;
   }
 
@@ -1015,7 +1035,11 @@ static bool ExtractTaskData(
     JS::MutableHandle<JSObject*> aOptionalHostDefinedData,
     JS::MutableHandle<JSObject*> aAllocStack) {
   aCallbackGlobal.set(AsJSMicroTask(aMicroTask).executionGlobal());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_no_cb_global(aCallbackGlobal ? 1 : 0)) {
+#else
   if (!aCallbackGlobal) {
+#endif
     return false;
   }
 
@@ -1039,7 +1063,11 @@ static bool CanRunJSCallback(nsIGlobalObject* aGlobalObject,
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_no_js_global(aGlobalObject->HasJSGlobal() ? 1 : 0)) {
+#else
   if (!aGlobalObject->HasJSGlobal()) {
+#endif
     return false;
   }
 
@@ -1053,7 +1081,11 @@ static bool CanRunJSCallback(nsIGlobalObject* aGlobalObject,
 // User input handling state only exists on the main thread.
 static bool ShouldPropagateUserInputEventHandlingState(
     bool aIsMainThread, JS::Handle<MayConsumeMicroTask> aMicroTask) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ccjc_not_main_thr(aIsMainThread ? 1 : 0)) {
+#else
   if (!aIsMainThread) {
+#endif
     return false;
   }
 
@@ -1193,7 +1225,11 @@ void RunJSMicroTask(JSContext* aCx, CycleCollectedJSContext* aCCJS,
     IgnoredErrorResult errorResult;
     nsIGlobalObject* globalObject =
         GetCheckedGlobalObject(callbackGlobal, isMainThread, incumbentGlobal);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ccjc_no_global_obj(globalObject ? 1 : 0)) {
+#else
     if (!globalObject) {
+#endif
       return;
     }
 

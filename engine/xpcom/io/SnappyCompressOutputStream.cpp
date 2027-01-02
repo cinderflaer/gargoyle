@@ -83,7 +83,11 @@ SnappyCompressOutputStream::Close() {
 
 NS_IMETHODIMP
 SnappyCompressOutputStream::Flush() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_scos3_no_base_1(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 
@@ -106,7 +110,11 @@ SnappyCompressOutputStream::Flush() {
 
 NS_IMETHODIMP
 SnappyCompressOutputStream::StreamStatus() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_scos3_no_base_2(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
   return mBaseStream->StreamStatus();
@@ -130,7 +138,11 @@ SnappyCompressOutputStream::WriteSegments(nsReadSegmentFun aReader,
                                           uint32_t* aBytesWrittenOut) {
   *aBytesWrittenOut = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_scos3_no_base_3(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 
@@ -371,7 +383,11 @@ nsresult SnappyCompressOutputStream::WriteAll(const char* aBuf, uint32_t aCount,
                                               uint32_t* aBytesWrittenOut) {
   *aBytesWrittenOut = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_scos3_no_base_4(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 
