@@ -73,7 +73,14 @@ NS_IMETHODIMP BrowsingContextWebProgress::RemoveProgressListener(
     return NS_ERROR_INVALID_ARG;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_media_bcw2_is_listener_removed(
+             mListenerInfoList.RemoveElement(listener) ? 1 : 0)
+             ? NS_OK
+             : NS_ERROR_FAILURE;
+#else
   return mListenerInfoList.RemoveElement(listener) ? NS_OK : NS_ERROR_FAILURE;
+#endif
 }
 
 NS_IMETHODIMP BrowsingContextWebProgress::GetBrowsingContextXPCOM(
@@ -125,7 +132,11 @@ void BrowsingContextWebProgress::UpdateAndNotifyListeners(
   ListenerArray::ForwardIterator iter(mListenerInfoList);
   while (iter.HasMore()) {
     ListenerInfo& info = iter.GetNext();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_bcw2_is_mask_miss(info.mNotifyMask, aFlag)) {
+#else
     if (!(info.mNotifyMask & aFlag)) {
+#endif
       continue;
     }
 
@@ -144,7 +155,12 @@ void BrowsingContextWebProgress::UpdateAndNotifyListeners(
   // Notify the parent BrowsingContextWebProgress of the event to continue
   // propagating.
   auto* parent = mCurrentBrowsingContext->GetParent();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcw2_is_parent_wp_nn(
+          parent ? 1 : 0, (parent && parent->GetWebProgress()) ? 1 : 0)) {
+#else
   if (parent && parent->GetWebProgress()) {
+#endif
     aCallback(parent->GetWebProgress());
   }
 }
@@ -155,7 +171,13 @@ already_AddRefed<nsIWebProgress> BrowsingContextWebProgress::ResolveWebProgress(
   // `nsIWebProgress` will be the docshell, instead of the
   // BrowsingContextWebProgress object.
   nsCOMPtr<nsIDocShell> docShell = do_QueryInterface(aWebProgress);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcw2_is_ds_has_bc(
+          docShell ? 1 : 0,
+          (docShell && docShell->GetBrowsingContext()) ? 1 : 0)) {
+#else
   if (docShell && docShell->GetBrowsingContext()) {
+#endif
     if (RefPtr<BrowsingContextWebProgress> progress =
             docShell->GetBrowsingContext()->Canonical()->GetWebProgress()) {
       aWebProgress->GetLoadType(&progress->mLoadType);
@@ -188,8 +210,15 @@ void BrowsingContextWebProgress::ContextDiscarded() {
   // nsBrowserStatusFilter would filter it out before it gets to the parent
   // process.
   nsCOMPtr<nsIRequest> request = mLoadingDocumentRequest;
+#ifdef MOZ_FIREBLOOD_GECKO
+  OnStateChange(this, request,
+                fb_media_bcw2_or_stop_win_net(STATE_STOP, STATE_IS_WINDOW,
+                                              STATE_IS_NETWORK),
+                NS_ERROR_ABORT);
+#else
   OnStateChange(this, request, STATE_STOP | STATE_IS_WINDOW | STATE_IS_NETWORK,
                 NS_ERROR_ABORT);
+#endif
 }
 
 void BrowsingContextWebProgress::ContextReplaced(
@@ -200,7 +229,15 @@ void BrowsingContextWebProgress::ContextReplaced(
 already_AddRefed<BounceTrackingState>
 BrowsingContextWebProgress::GetBounceTrackingState() {
   // Don't return BounceTrackingState for discarded contexts.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcw2_is_bts_skip(
+          mCurrentBrowsingContext ? 1 : 0,
+          (mCurrentBrowsingContext && mCurrentBrowsingContext->IsDiscarded())
+              ? 1
+              : 0)) {
+#else
   if (!mCurrentBrowsingContext || mCurrentBrowsingContext->IsDiscarded()) {
+#endif
     return nullptr;
   }
   if (!mBounceTrackingState) {
@@ -292,6 +329,21 @@ BrowsingContextWebProgress::OnStateChange(nsIWebProgress* aWebProgress,
   // a child WebProgress, and the current WebProgress is already active.
   //
   // NOTE: Keep this in-sync with the logic in nsDocLoader::DoFireOnStateChange.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcw2_is_strip_child_net(
+          webProgress != this ? 1 : 0, mIsLoadingDocument ? 1 : 0, aStateFlags,
+          nsIWebProgressListener::STATE_IS_NETWORK)) {
+    aStateFlags = fb_media_bcw2_clear_net_u32(
+        aStateFlags, nsIWebProgressListener::STATE_IS_NETWORK);
+  }
+
+  UpdateAndNotifyListeners(
+      fb_media_bcw2_notify_state_mask(aStateFlags,
+                                      nsIWebProgress::NOTIFY_STATE_ALL),
+      [&](nsIWebProgressListener* listener) {
+        listener->OnStateChange(webProgress, aRequest, aStateFlags, aStatus);
+      });
+#else
   if (webProgress != this && mIsLoadingDocument &&
       aStateFlags & nsIWebProgressListener::STATE_IS_NETWORK) {
     aStateFlags &= ~nsIWebProgressListener::STATE_IS_NETWORK;
@@ -302,6 +354,7 @@ BrowsingContextWebProgress::OnStateChange(nsIWebProgress* aWebProgress,
       [&](nsIWebProgressListener* listener) {
         listener->OnStateChange(webProgress, aRequest, aStateFlags, aStatus);
       });
+#endif
   return NS_OK;
 }
 
@@ -486,7 +539,11 @@ static nsCString DescribeWebProgressFlags(uint32_t aFlags,
         continue;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_bcw2_is_flag_rem_set(remaining, constInfo.mValue)) {
+#else
       if (remaining & constInfo.mValue) {
+#endif
         remaining &= ~constInfo.mValue;
         if (!flags.IsEmpty()) {
           flags.AppendLiteral("|");
@@ -495,7 +552,11 @@ static nsCString DescribeWebProgressFlags(uint32_t aFlags,
       }
     }
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcw2_is_rem_nz_or_empty(remaining, flags.IsEmpty() ? 1 : 0)) {
+#else
   if (remaining != 0 || flags.IsEmpty()) {
+#endif
     if (!flags.IsEmpty()) {
       flags.AppendLiteral("|");
     }

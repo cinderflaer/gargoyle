@@ -72,7 +72,12 @@ WindowGlobalParent* WindowContext::Canonical() {
 }
 
 bool WindowContext::IsCurrent() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_media_wct2_is_is_current(
+             mBrowsingContext->mCurrentWindowContext == this ? 1 : 0) != 0;
+#else
   return mBrowsingContext->mCurrentWindowContext == this;
+#endif
 }
 
 bool WindowContext::IsInBFCache() { return mBrowsingContext->IsInBFCache(); }
@@ -138,7 +143,12 @@ void WindowContext::AppendChildBrowsingContext(
   ClearLightDOMChildren();
 
   mChildren.AppendElement(aBrowsingContext);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_not_object_embed(
+          aBrowsingContext->IsEmbedderTypeObjectOrEmbed() ? 1 : 0)) {
+#else
   if (!aBrowsingContext->IsEmbedderTypeObjectOrEmbed()) {
+#endif
     mNonSyntheticChildren.AppendElement(aBrowsingContext);
   }
 
@@ -189,7 +199,13 @@ void WindowContext::EnsureLightDOMChildren() {
   mNonSyntheticLightDOMChildren.emplace();
 
   for (const RefPtr<BrowsingContext>& bc : mNonSyntheticChildren) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (Element* el = bc->GetEmbedderElement();
+        fb_media_wct2_is_shadow_elem_skip(
+            el ? 1 : 0, (el && el->IsInShadowTree()) ? 1 : 0)) {
+#else
     if (Element* el = bc->GetEmbedderElement(); el && el->IsInShadowTree()) {
+#endif
       continue;
     }
     mNonSyntheticLightDOMChildren->AppendElement(bc);
@@ -234,7 +250,12 @@ bool WindowContext::CheckOnlyOwningProcessCanSet(ContentParent* aSource) {
     return true;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_check_owning_parent(XRE_IsParentProcess() ? 1 : 0,
+                                           aSource ? 1 : 0)) {
+#else
   if (XRE_IsParentProcess() && aSource) {
+#endif
     return Canonical()->GetContentParent() == aSource;
   }
 
@@ -267,7 +288,12 @@ void WindowContext::RecomputeCanExecuteScripts(bool aApplyChanges) {
     mCanExecuteScripts = mBrowsingContext->CanExecuteScripts();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_recompute_scripts(aApplyChanges ? 1 : 0, old ? 1 : 0,
+                                         mCanExecuteScripts ? 1 : 0)) {
+#else
   if (aApplyChanges && old != mCanExecuteScripts) {
+#endif
     // Inform our active DOM window.
     if (nsGlobalWindowInner* window = GetInnerWindow()) {
       // Only update scriptability if the window is current. Windows will have
@@ -293,10 +319,19 @@ void WindowContext::DidSet(FieldIndex<IDX_SHEntryHasUserInteraction>,
       "SHEntryHasUserInteraction can only be set on the top window context");
   // This field is set when the child notifies us of new user interaction, so we
   // also set the currently active shentry in the parent as having interaction.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_parent_shentry(XRE_IsParentProcess() ? 1 : 0,
+                                      mBrowsingContext ? 1 : 0)) {
+    SessionHistoryEntry* activeEntry =
+        mBrowsingContext->Canonical()->GetActiveSessionHistoryEntry();
+    if (fb_media_wct2_is_active_entry_ui(
+            activeEntry ? 1 : 0, GetSHEntryHasUserInteraction() ? 1 : 0)) {
+#else
   if (XRE_IsParentProcess() && mBrowsingContext) {
     SessionHistoryEntry* activeEntry =
         mBrowsingContext->Canonical()->GetActiveSessionHistoryEntry();
     if (activeEntry && GetSHEntryHasUserInteraction()) {
+#endif
       activeEntry->SetHasUserInteraction(true);
     }
   }
@@ -314,7 +349,13 @@ void WindowContext::DidSet(FieldIndex<IDX_HasActivePeerConnections>,
     WindowContext* windowContext = aBrowsingContext->GetCurrentWindowContext();
     if (windowContext) {
       auto* win{windowContext->GetInnerWindow()};
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_wct2_is_peer_conn_changed(
+              win ? 1 : 0, aOldValue ? 1 : 0,
+              (win && win->HasActivePeerConnections()) ? 1 : 0)) {
+#else
       if (win && (aOldValue != win->HasActivePeerConnections())) {
+#endif
         dom::UpdateWorkersPeerConnections(*win,
                                           win->HasActivePeerConnections());
       }
@@ -342,7 +383,13 @@ void WindowContext::DidSet(FieldIndex<IDX_UserActivationStateAndModifiers>) {
 
 void WindowContext::DidSet(FieldIndex<IDX_HasReportedShadowDOMUsage>,
                            bool aOldValue) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_shadow_dom_report(
+          aOldValue ? 1 : 0, GetHasReportedShadowDOMUsage() ? 1 : 0,
+          IsInProcess() ? 1 : 0)) {
+#else
   if (!aOldValue && GetHasReportedShadowDOMUsage() && IsInProcess()) {
+#endif
     MOZ_ASSERT(TopWindowContext() == this);
     if (mBrowsingContext) {
       Document* topLevelDoc = mBrowsingContext->GetDocument();
@@ -415,12 +462,23 @@ void WindowContext::Discard() {
 }
 
 void WindowContext::AddSecurityState(uint32_t aStateFlags) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_ASSERT(fb_media_wct2_is_sec_flags_valid(aStateFlags,
+                                              kValidSecurityStateFlags) != 0,
+             "Invalid flags specified!");
+#else
   MOZ_ASSERT((aStateFlags & kValidSecurityStateFlags) == aStateFlags,
              "Invalid flags specified!");
+#endif
 
   if (XRE_IsParentProcess()) {
     TopWindowContext()->Canonical()->ApplySecurityStateToTop(aStateFlags);
+#ifdef MOZ_FIREBLOOD_GECKO
+  } else if (WindowGlobalChild* child = GetWindowGlobalChild();
+             fb_media_wct2_is_has_gwc(child ? 1 : 0)) {
+#else
   } else if (WindowGlobalChild* child = GetWindowGlobalChild()) {
+#endif
     child->SendAddSecurityState(aStateFlags);
   }
 }
@@ -462,7 +520,13 @@ const TimeStamp& WindowContext::GetUserGestureStart() const {
 bool WindowContext::HasValidTransientUserGestureActivation() {
   MOZ_ASSERT(IsInProcess());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_not_full_activated(
+          static_cast<uint32_t>(GetUserActivationState()),
+          static_cast<uint32_t>(UserActivation::State::FullActivated))) {
+#else
   if (GetUserActivationState() != UserActivation::State::FullActivated) {
+#endif
     // mLastActivationTimestamp should be null if the document hasn't ever been
     // activated by user gesture
     MOZ_ASSERT_IF(GetUserActivationState() == UserActivation::State::None,
@@ -541,8 +605,17 @@ bool WindowContext::ConsumeTransientUserGestureActivation() {
     // 5. For each window in windows, if window's last activation timestamp is
     // not positive infinity, then set window's last activation timestamp to
     // negative infinity.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_wct2_is_consume_ctx_match(
+            windowContext ? 1 : 0,
+            windowContext
+                ? static_cast<uint32_t>(windowContext->GetUserActivationState())
+                : 0u,
+            static_cast<uint32_t>(UserActivation::State::FullActivated))) {
+#else
     if (windowContext && windowContext->GetUserActivationState() ==
                              UserActivation::State::FullActivated) {
+#endif
       auto stateAndModifiers = UserActivation::StateAndModifiers(
           GetUserActivationStateAndModifiers());
       // Setting UserActivationStateAndModifiers will trigger
@@ -612,6 +685,17 @@ bool WindowContext::GetTransientUserGestureActivationModifiers(
 
 bool WindowContext::CanShowPopup() {
   uint32_t permit = GetPopupPermission();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_perm_allow(permit, nsIPermissionManager::ALLOW_ACTION)) {
+    return true;
+  }
+  if (fb_media_wct2_is_perm_deny(permit, nsIPermissionManager::DENY_ACTION)) {
+    return false;
+  }
+
+  return fb_media_wct2_is_disable_open_inv(
+             StaticPrefs::dom_disable_open_during_load() ? 1 : 0) != 0;
+#else
   if (permit == nsIPermissionManager::ALLOW_ACTION) {
     return true;
   }
@@ -620,6 +704,7 @@ bool WindowContext::CanShowPopup() {
   }
 
   return !StaticPrefs::dom_disable_open_during_load();
+#endif
 }
 
 bool WindowContext::CanFramebust() {
@@ -631,7 +716,14 @@ bool WindowContext::CanFramebust() {
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_media_wct2_is_framebust_inv(
+             StaticPrefs::dom_security_framebusting_intervention_enabled()
+                 ? 1
+                 : 0) != 0;
+#else
   return !StaticPrefs::dom_security_framebusting_intervention_enabled();
+#endif
 }
 
 void WindowContext::TransientSetHasActivePeerConnections() {
@@ -725,7 +817,11 @@ bool ParamTraits<MaybeDiscarded<WindowContext>>::Read(
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_wct2_is_ipc_id_zero(id)) {
+#else
   if (id == 0) {
+#endif
     *aResult = nullptr;
   } else if (RefPtr<WindowContext> wc = WindowContext::GetById(id)) {
     if (!wc->Group()->IsKnownForMessageReader(aReader)) {

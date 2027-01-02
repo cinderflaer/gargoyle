@@ -69,6 +69,20 @@ static uint64_t sNextBrowsingContextGroupId = 1;
 
 // Generate the next ID with the given flags.
 static uint64_t GenerateBrowsingContextGroupId(uint64_t aFlags) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_RELEASE_ASSERT(
+      fb_media_bcg2_is_flags_lt_shift(aFlags, kBrowsingContextGroupIdFlagBits) !=
+      0);
+  uint64_t childId = XRE_IsContentProcess()
+                         ? ContentChild::GetSingleton()->GetID()
+                         : uint64_t(0);
+  MOZ_RELEASE_ASSERT(
+      fb_media_bcg2_is_id_lt_shift(childId,
+                                   kBrowsingContextGroupIdProcessBits) != 0);
+  uint64_t id = sNextBrowsingContextGroupId++;
+  MOZ_RELEASE_ASSERT(
+      fb_media_bcg2_is_id_lt_shift(id, kBrowsingContextGroupIdBits) != 0);
+#else
   MOZ_RELEASE_ASSERT(aFlags < (uint64_t(1) << kBrowsingContextGroupIdFlagBits));
   uint64_t childId = XRE_IsContentProcess()
                          ? ContentChild::GetSingleton()->GetID()
@@ -77,6 +91,7 @@ static uint64_t GenerateBrowsingContextGroupId(uint64_t aFlags) {
                      (uint64_t(1) << kBrowsingContextGroupIdProcessBits));
   uint64_t id = sNextBrowsingContextGroupId++;
   MOZ_RELEASE_ASSERT(id < (uint64_t(1) << kBrowsingContextGroupIdBits));
+#endif
 
 #ifdef MOZ_FIREBLOOD_GECKO
   return fb_media_bcg_pack_id(childId, id, aFlags);
@@ -183,7 +198,13 @@ void BrowsingContextGroup::RemoveHostProcess(ContentParent* aProcess) {
   MOZ_DIAGNOSTIC_ASSERT(aProcess);
   MOZ_DIAGNOSTIC_ASSERT(!aProcess->GetRemoteType().IsPrealloc());
   auto entry = mHosts.Lookup(aProcess->GetRemoteType());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_host_entry_match(entry ? 1 : 0,
+                                        (entry && entry.Data() == aProcess) ? 1
+                                                                            : 0)) {
+#else
   if (entry && entry.Data() == aProcess) {
+#endif
     entry.Remove();
   }
 }
@@ -285,7 +306,13 @@ bool BrowsingContextGroup::IsKnownForMessageReader(
       // subscribed, or if the BCG has been destroyed (and has therefore
       // stopped tracking subscribers).
       if (ContentParent* cp = ActorDynCast<ContentParent>(topActor);
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_media_bcg2_is_group_reader_bad(
+              cp ? 1 : 0, mDestroyed ? 1 : 0,
+              (cp && mSubscribers.Contains(cp)) ? 1 : 0)) {
+#else
           cp && !mDestroyed && !mSubscribers.Contains(cp)) {
+#endif
         aReader->FatalError(
             "Process is not subscribed to this BrowsingContextGroup");
         return false;
@@ -302,6 +329,27 @@ bool BrowsingContextGroup::IsKnownForMessageReader(
 
 bool BrowsingContextGroup::IsKnownForChildID(GeckoChildID aChildID) {
   // If the origin process is unknown, deny synced contexts from it.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_media_bcg2_is_known_child_id_invalid(
+          static_cast<uint64_t>(aChildID),
+          static_cast<uint64_t>(kInvalidGeckoChildID)) != 0)) {
+    MOZ_ASSERT_UNREACHABLE("Unknown ChildID for BrowsingContextGroup");
+    return false;
+  }
+
+  // Allow deserializing a synced context from the parent process (ID 0), or the
+  // current process by-default.
+  if (fb_media_bcg2_is_known_child_self(
+          static_cast<uint64_t>(aChildID),
+          static_cast<uint64_t>(XRE_GetChildID()))) {
+    return true;
+  }
+
+  // If we're not in the parent process, deny any other messages (we shouldn't
+  // be receiving a BrowsingContext directly from a peer process anyways).
+  if (NS_WARN_IF(fb_media_bcg2_is_not_parent_proc(XRE_IsParentProcess() ? 1 : 0) !=
+                 0)) {
+#else
   if (NS_WARN_IF(aChildID == kInvalidGeckoChildID)) {
     MOZ_ASSERT_UNREACHABLE("Unknown ChildID for BrowsingContextGroup");
     return false;
@@ -316,6 +364,7 @@ bool BrowsingContextGroup::IsKnownForChildID(GeckoChildID aChildID) {
   // If we're not in the parent process, deny any other messages (we shouldn't
   // be receiving a BrowsingContext directly from a peer process anyways).
   if (NS_WARN_IF(!XRE_IsParentProcess())) {
+#endif
     MOZ_ASSERT_UNREACHABLE("Unexpected peer ChildID for BrowsingContextGroup");
     return false;
   }
@@ -340,7 +389,13 @@ bool BrowsingContextGroup::IsKnownForChildID(GeckoChildID aChildID) {
 
   // The process should only be able to name this BCG if it is subscribed, or if
   // the BCG has been destroyed (and has therefore stopped tracking subscribers)
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_media_bcg2_is_bcg_unsubscribed(
+                     mDestroyed ? 1 : 0,
+                     mSubscribers.Contains(contentParent) ? 1 : 0) != 0)) {
+#else
   if (NS_WARN_IF(!mDestroyed && !mSubscribers.Contains(contentParent))) {
+#endif
     MOZ_ASSERT_UNREACHABLE(
         "Process is not subscribed to this BrowsingContextGroup");
     return false;
@@ -363,10 +418,21 @@ void BrowsingContextGroup::UpdateToplevelsSuspendedIfNeeded() {
     if (!inner) {
       continue;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_bcg2_is_should_suspend_inner(
+            mToplevelsSuspended ? 1 : 0,
+            inner->GetWasSuspendedByGroup() ? 1 : 0)) {
+      inner->Suspend();
+      inner->SetWasSuspendedByGroup(true);
+    } else if (fb_media_bcg2_is_should_resume_inner(
+                   mToplevelsSuspended ? 1 : 0,
+                   inner->GetWasSuspendedByGroup() ? 1 : 0)) {
+#else
     if (mToplevelsSuspended && !inner->GetWasSuspendedByGroup()) {
       inner->Suspend();
       inner->SetWasSuspendedByGroup(true);
     } else if (!mToplevelsSuspended && inner->GetWasSuspendedByGroup()) {
+#endif
       inner->Resume();
       inner->SetWasSuspendedByGroup(false);
     }
@@ -420,7 +486,13 @@ void BrowsingContextGroup::AddKeepAlive() {
 
 void BrowsingContextGroup::RemoveKeepAlive() {
   MOZ_DIAGNOSTIC_ASSERT(!mDestroyed);
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_DIAGNOSTIC_ASSERT(
+      fb_media_bcg2_is_keep_alive_pos(static_cast<uint64_t>(mKeepAliveCount)) !=
+      0);
+#else
   MOZ_DIAGNOSTIC_ASSERT(mKeepAliveCount > 0);
+#endif
   MOZ_DIAGNOSTIC_ASSERT(XRE_IsParentProcess());
   mKeepAliveCount--;
 
@@ -436,8 +508,15 @@ void BrowsingContextGroup::MaybeDestroy() {
   // Once there are no synced contexts referencing a `BrowsingContextGroup`, we
   // can clear subscribers and destroy this group. We only do this in the parent
   // process, as it will orchestrate destruction of BCGs in content processes.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_maybe_destroy(
+          XRE_IsParentProcess() ? 1 : 0, mContexts.IsEmpty() ? 1 : 0,
+          static_cast<uint64_t>(mKeepAliveCount),
+          this != sChromeGroup ? 1 : 0)) {
+#else
   if (XRE_IsParentProcess() && mContexts.IsEmpty() && mKeepAliveCount == 0 &&
       this != sChromeGroup) {
+#endif
     Destroy();
 
     // We may have been deleted here, as `Destroy()` will clear references. Do
@@ -505,7 +584,13 @@ bool BrowsingContextGroup::HasActiveBC() {
 
 void BrowsingContextGroup::IncInputEventSuspensionLevel() {
   MOZ_ASSERT(StaticPrefs::dom_input_events_canSuspendInBCG_enabled());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_inc_input_susp(
+          mHasIncreasedInputTaskManagerSuspensionLevel ? 1 : 0,
+          HasActiveBC() ? 1 : 0)) {
+#else
   if (!mHasIncreasedInputTaskManagerSuspensionLevel && HasActiveBC()) {
+#endif
     IncInputTaskManagerSuspensionLevel();
   }
   ++mInputEventSuspensionLevel;
@@ -514,8 +599,14 @@ void BrowsingContextGroup::IncInputEventSuspensionLevel() {
 void BrowsingContextGroup::DecInputEventSuspensionLevel() {
   MOZ_ASSERT(StaticPrefs::dom_input_events_canSuspendInBCG_enabled());
   --mInputEventSuspensionLevel;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_dec_input_susp(
+          static_cast<uint32_t>(mInputEventSuspensionLevel),
+          mHasIncreasedInputTaskManagerSuspensionLevel ? 1 : 0)) {
+#else
   if (!mInputEventSuspensionLevel &&
       mHasIncreasedInputTaskManagerSuspensionLevel) {
+#endif
     DecInputTaskManagerSuspensionLevel();
   }
 }
@@ -547,8 +638,14 @@ void BrowsingContextGroup::UpdateInputTaskManagerIfNeeded(bool aIsActive) {
       }
     }
   } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_bcg2_is_update_task_inc(
+            static_cast<uint32_t>(mInputEventSuspensionLevel),
+            mHasIncreasedInputTaskManagerSuspensionLevel ? 1 : 0)) {
+#else
     if (mInputEventSuspensionLevel &&
         !mHasIncreasedInputTaskManagerSuspensionLevel) {
+#endif
       IncInputTaskManagerSuspensionLevel();
     }
   }
@@ -557,7 +654,12 @@ void BrowsingContextGroup::UpdateInputTaskManagerIfNeeded(bool aIsActive) {
 /* static */
 BrowsingContextGroup* BrowsingContextGroup::GetChromeGroup() {
   MOZ_DIAGNOSTIC_ASSERT(XRE_IsParentProcess());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_get_chrome_group(sChromeGroup ? 1 : 0,
+                                        XRE_IsParentProcess() ? 1 : 0)) {
+#else
   if (!sChromeGroup && XRE_IsParentProcess()) {
+#endif
     sChromeGroup = BrowsingContextGroup::Create();
     ClearOnShutdown(&sChromeGroup);
   }
@@ -649,7 +751,13 @@ void BrowsingContextGroup::ResetDialogAbuseState() {
 }
 
 bool BrowsingContextGroup::DialogsAreBeingAbused() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_dialog_abuse_skip(mLastDialogQuitTime.IsNull() ? 1 : 0,
+                                         nsContentUtils::IsCallerChrome() ? 1
+                                                                          : 0)) {
+#else
   if (mLastDialogQuitTime.IsNull() || nsContentUtils::IsCallerChrome()) {
+#endif
     return false;
   }
 
@@ -659,8 +767,16 @@ bool BrowsingContextGroup::DialogsAreBeingAbused() {
                           DEFAULT_SUCCESSIVE_DIALOG_TIME_LIMIT)) {
     mDialogAbuseCount++;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_media_bcg2_is_dialog_abused(
+               PopupBlocker::GetPopupControlState() > PopupBlocker::openAllowed
+                   ? 1
+                   : 0,
+               mDialogAbuseCount, MAX_SUCCESSIVE_DIALOG_COUNT) != 0;
+#else
     return PopupBlocker::GetPopupControlState() > PopupBlocker::openAllowed ||
            mDialogAbuseCount > MAX_SUCCESSIVE_DIALOG_COUNT;
+#endif
   }
 
   // Reset the abuse counter
@@ -687,6 +803,18 @@ void BrowsingContextGroup::NotifyFocusedOrActiveBrowsingContextToProcess(
   // tell the newly subscribed process.
   if (nsFocusManager* fm = nsFocusManager::GetFocusManager()) {
     BrowsingContext* focused = fm->GetFocusedBrowsingContextInChrome();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_bcg2_is_diff_group_ptr(
+            focused ? 1 : 0, (focused && focused->Group() != this) ? 1 : 0)) {
+      focused = nullptr;
+    }
+    BrowsingContext* active = fm->GetActiveBrowsingContextInChrome();
+    if (active && active->Group() != this) {
+      active = nullptr;
+    }
+
+    if (fb_media_bcg2_is_focused_or_active(focused ? 1 : 0, active ? 1 : 0)) {
+#else
     if (focused && focused->Group() != this) {
       focused = nullptr;
     }
@@ -696,6 +824,7 @@ void BrowsingContextGroup::NotifyFocusedOrActiveBrowsingContextToProcess(
     }
 
     if (focused || active) {
+#endif
       (void)aProcess->SendSetupFocusedAndActive(
           focused, fm->GetActionIdForFocusedBrowsingContextInChrome(), active,
           fm->GetActionIdForActiveBrowsingContextInChrome());
@@ -705,8 +834,14 @@ void BrowsingContextGroup::NotifyFocusedOrActiveBrowsingContextToProcess(
 
 // Non-http(s) principals always use origin agent clusters.
 static bool AlwaysUseOriginAgentCluster(nsIPrincipal* aPrincipal) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_media_bcg2_is_always_origin_agent(
+             aPrincipal->GetIsContentPrincipal() ? 1 : 0,
+             net::SchemeIsHttpOrHttps(aPrincipal) ? 1 : 0) != 0;
+#else
   return !aPrincipal->GetIsContentPrincipal() ||
          !net::SchemeIsHttpOrHttps(aPrincipal);
+#endif
 }
 
 void BrowsingContextGroup::SetUseOriginAgentClusterFromNetwork(
@@ -715,8 +850,14 @@ void BrowsingContextGroup::SetUseOriginAgentClusterFromNetwork(
   // Ignore this set call if it will have no effect on loads in this BCG (e.g.
   // because the BCG is cross-origin isolated or the origin will always be
   // origin-keyed).
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_bcg2_is_oac_skip(
+          AlwaysUseOriginAgentCluster(aPrincipal) ? 1 : 0,
+          IsPotentiallyCrossOriginIsolated() ? 1 : 0)) {
+#else
   if (AlwaysUseOriginAgentCluster(aPrincipal) ||
       IsPotentiallyCrossOriginIsolated()) {
+#endif
     return;
   }
 
