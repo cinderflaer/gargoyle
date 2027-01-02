@@ -2866,7 +2866,11 @@ bool nsHtml5StreamParser::ProcessLookingForMetaCharset(bool aEof) {
               for (size_t i = 0; i < span.Length(); ++i) {
                 if (span[i] == uint8_t('>')) {
                   --gtsLeftToFind;
+#ifdef MOZ_FIREBLOOD_GECKO
+                  if (fb_xpcom_ssd3_no_file(gtsLeftToFind ? 1 : 0)) {
+#else
                   if (!gtsLeftToFind) {
+#endif
                     if (bytesSeen < UNCONDITIONAL_META_SCAN_BOUNDARY) {
                       break;
                     }

@@ -290,7 +290,11 @@ void PLDHashTable::ClearAndRetainStorage() {
   AutoWriteOp op(mChecker);
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_pld2_unalloc_1(mEntryStore.IsAllocated() ? 1 : 0)) {
+#else
   if (!mEntryStore.IsAllocated()) {
+#endif
     return;
   }
 
@@ -517,7 +521,11 @@ bool PLDHashTable::ChangeTable(int32_t aDeltaLog2) {
   }
 
   char* newEntryStore = (char*)calloc(1, nbytes);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_pld2_no_new_store(newEntryStore ? 1 : 0)) {
+#else
   if (!newEntryStore) {
+#endif
     return false;
   }
 
@@ -741,13 +749,21 @@ mozilla::Maybe<PLDHashTable::EntryHandle> PLDHashTable::MakeEntryHandle(
 #endif
 
   // Allocate the entry storage if it hasn't already been allocated.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_pld2_unalloc_2(mEntryStore.IsAllocated() ? 1 : 0)) {
+#else
   if (!mEntryStore.IsAllocated()) {
+#endif
     uint32_t nbytes;
     // We already checked this in the constructor, so it must still be true.
     MOZ_RELEASE_ASSERT(
         SizeOfEntryStore(CapacityFromHashShift(), mEntrySize, &nbytes));
     mEntryStore.Set((char*)calloc(1, nbytes), &mGeneration);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_pld2_unalloc_3(mEntryStore.IsAllocated() ? 1 : 0)) {
+#else
     if (!mEntryStore.IsAllocated()) {
+#endif
       return Nothing();
     }
   }
@@ -834,7 +850,11 @@ PLDHashTable::EntryHandle::EntryHandle(EntryHandle&& aOther) noexcept
 
 #ifdef MOZ_HASH_TABLE_CHECKS_ENABLED
 PLDHashTable::EntryHandle::~EntryHandle() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_pld2_no_table(mTable ? 1 : 0)) {
+#else
   if (!mTable) {
+#endif
     return;
   }
 

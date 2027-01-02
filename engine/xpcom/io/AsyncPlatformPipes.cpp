@@ -303,13 +303,21 @@ void PlatformPipeLink::AdvanceIOLocked() {
 #ifdef XP_WIN
   // On Windows, we need to register the IO handler the first time we're on the
   // I/O thread.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_app3_no_handler(mIOContext.handler ? 1 : 0)) {
+#else
   if (!mIOContext.handler) {
+#endif
     MessageLoopForIO::current()->RegisterIOHandler(mHandle.get(), this);
     mIOContext.handler = this;
   }
   BOOL ok = ReadFile(mHandle.get(), mBuffer.get(), mBufferSize, nullptr,
                      &mIOContext.overlapped);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_app3_not_ok(ok ? 1 : 0)) {
+#else
   if (!ok) {
+#endif
     DWORD error = GetLastError();
     if (error == ERROR_IO_PENDING) {
       mPending = this;
@@ -329,7 +337,11 @@ void PlatformPipeLink::AdvanceIOLocked() {
   if (rv > 0) {
     mOffset = 0;
     mAvailable = static_cast<uint32_t>(rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_app3_no_closure_1(mCallbackClosureOnly ? 1 : 0)) {
+#else
     if (!mCallbackClosureOnly) {
+#endif
       DispatchNotify();
     }
     return;
@@ -368,7 +380,11 @@ void PlatformPipeLink::OnIOCompleted(MessageLoopForIO::IOContext* aContext,
   }
 
   pending = TakePending();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_app3_no_pending(pending ? 1 : 0)) {
+#else
   if (!pending) {
+#endif
     return;
   }
 
@@ -400,7 +416,11 @@ void PlatformPipeLink::OnIOCompleted(MessageLoopForIO::IOContext* aContext,
 
   mOffset = 0;
   mAvailable = aBytesTransferred;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_app3_no_closure_2(mCallbackClosureOnly ? 1 : 0)) {
+#else
   if (!mCallbackClosureOnly) {
+#endif
     DispatchNotify();
   }
 }
@@ -479,7 +499,11 @@ NS_IMETHODIMP PlatformPipeReader::ReadSegments(nsWriteSegmentFun aWriter,
   }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_app3_no_avail(mLink->mAvailable ? 1 : 0)) {
+#else
   if (!mLink->mAvailable) {
+#endif
     return NS_BASE_STREAM_WOULD_BLOCK;
   }
 
@@ -546,7 +570,11 @@ NS_IMETHODIMP PlatformPipeReader::AsyncWait(nsIInputStreamCallback* aCallback,
                                             nsIEventTarget* aTarget) {
   MutexAutoLock lock(mLink->mMutex);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_app3_no_cb(aCallback ? 1 : 0)) {
+#else
   if (!aCallback) {
+#endif
     mLink->mCallback = nullptr;
     mLink->mCallbackTarget = nullptr;
     return NS_OK;

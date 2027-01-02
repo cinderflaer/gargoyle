@@ -76,7 +76,11 @@ nsresult nsHtml5StringParser::ParseFragment(
   mTreeBuilder->SetCustomElementRegistry(std::move(aCustomElementRegistry));
 
 #ifdef DEBUG
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_no_prevent(aPreventScriptExecution ? 1 : 0)) {
+#else
   if (!aPreventScriptExecution) {
+#endif
     NS_ASSERTION(!aTargetNode->IsInUncomposedDoc(),
                  "If script execution isn't prevented, "
                  "the target node must not be in doc.");
@@ -185,7 +189,11 @@ nsresult nsHtml5StringParser::StartStream(
 }
 
 nsresult nsHtml5StringParser::WriteStream(const nsAString& aChunk) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_not_stream_1(mStreaming ? 1 : 0)) {
+#else
   if (!mStreaming) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -219,13 +227,21 @@ nsresult nsHtml5StringParser::WriteStream(const nsAString& aChunk) {
 }
 
 nsresult nsHtml5StringParser::FinishStream() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_not_stream_2(mStreaming ? 1 : 0)) {
+#else
   if (!mStreaming) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
   mStreaming = false;
   mBuilder->Start();
   nsresult rv = mBuilder->IsBroken();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_rv_ok_1(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     mTokenizer->eof();
     rv = mBuilder->IsBroken();
   }
@@ -238,7 +254,11 @@ nsresult nsHtml5StringParser::FinishStream() {
 }
 
 void nsHtml5StringParser::CancelStream() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_not_stream_3(mStreaming ? 1 : 0)) {
+#else
   if (!mStreaming) {
+#endif
     return;
   }
   mStreaming = false;
@@ -267,7 +287,11 @@ void nsHtml5StringParser::TryCache() {
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_no_clearer(mCacheClearer ? 1 : 0)) {
+#else
   if (!mCacheClearer) {
+#endif
     mCacheClearer = new CacheClearer(this);
     nsCOMPtr<nsIRunnable> runnable = mCacheClearer.get();
     NS_DispatchToMainThreadQueue(runnable.forget(),
@@ -294,7 +318,11 @@ nsresult nsHtml5StringParser::Tokenize(const nsAString& aSourceBuffer,
   mTreeBuilder->setAllowDeclarativeShadowRoots(aDeclarativeShadowRootsAllowed);
   mBuilder->Start();
   mTokenizer->start();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5stp_src_nonempty(aSourceBuffer.IsEmpty() ? 1 : 0)) {
+#else
   if (!aSourceBuffer.IsEmpty()) {
+#endif
     bool lastWasCR = false;
     nsHtml5DependentUTF16Buffer buffer(aSourceBuffer);
     mTreeBuilder->StartBorrowingText(buffer.getBuffer(),

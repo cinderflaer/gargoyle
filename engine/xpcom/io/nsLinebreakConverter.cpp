@@ -140,7 +140,11 @@ static T* ConvertBreaks(const T* aInSrc, int32_t& aIoLen, const char* aSrcBreak,
   // handle the no conversion case
   if (nsCRT::strcmp(aSrcBreak, aDestBreak) == 0) {
     resultString = (T*)malloc(sizeof(T) * aIoLen);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lbc2_no_res_1(resultString ? 1 : 0)) {
+#else
     if (!resultString) {
+#endif
       return nullptr;
     }
     memcpy(resultString, aInSrc,
@@ -159,7 +163,11 @@ static T* ConvertBreaks(const T* aInSrc, int32_t& aIoLen, const char* aSrcBreak,
   if (srcBreakLen == destBreakLen && srcBreakLen == 1) {
 #endif
     resultString = (T*)malloc(sizeof(T) * aIoLen);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lbc2_no_res_2(resultString ? 1 : 0)) {
+#else
     if (!resultString) {
+#endif
       return nullptr;
     }
 
@@ -195,7 +203,11 @@ static T* ConvertBreaks(const T* aInSrc, int32_t& aIoLen, const char* aSrcBreak,
         aIoLen - (numLinebreaks * srcBreakLen) + (numLinebreaks * destBreakLen);
 #endif
     resultString = (T*)malloc(sizeof(T) * newBufLen);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lbc2_no_res_3(resultString ? 1 : 0)) {
+#else
     if (!resultString) {
+#endif
       return nullptr;
     }
 
@@ -363,7 +375,11 @@ static T* ConvertUnknownBreaks(const T* aInSrc, int32_t& aIoLen,
   }
 
   T* resultString = (T*)malloc(sizeof(T) * finalLen);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lbc2_no_res_4(resultString ? 1 : 0)) {
+#else
   if (!resultString) {
+#endif
     return nullptr;
   }
 
@@ -494,7 +510,11 @@ nsresult nsLinebreakConverter::ConvertLineBreaksInSitu(
       destBuffer = ConvertBreaks(*aIoBuffer, sourceLen, srcBreaks, dstBreaks);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lbc2_no_dst_1(destBuffer ? 1 : 0)) {
+#else
     if (!destBuffer) {
+#endif
       return NS_ERROR_OUT_OF_MEMORY;
     }
     *aIoBuffer = destBuffer;
@@ -515,7 +535,11 @@ char16_t* nsLinebreakConverter::ConvertUnicharLineBreaks(
     int32_t aSrcLen, int32_t* aOutLen) {
   NS_ASSERTION(aDestBreaks != eLinebreakAny && aSrcBreaks != eLinebreakSpace,
                "Invalid parameter");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lbc2_no_src(aSrc ? 1 : 0)) {
+#else
   if (!aSrc) {
+#endif
     return nullptr;
   }
 
@@ -571,7 +595,11 @@ nsresult nsLinebreakConverter::ConvertUnicharLineBreaksInSitu(
       destBuffer = ConvertBreaks(*aIoBuffer, sourceLen, srcBreaks, dstBreaks);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lbc2_no_dst_2(destBuffer ? 1 : 0)) {
+#else
     if (!destBuffer) {
+#endif
       return NS_ERROR_OUT_OF_MEMORY;
     }
     *aIoBuffer = destBuffer;
@@ -603,7 +631,11 @@ nsresult nsLinebreakConverter::ConvertStringLineBreaks(
   // remember the old buffer in case
   // we blow it away later
   char16_t* stringBuf = aIoString.BeginWriting(mozilla::fallible);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lbc2_no_sbuf(stringBuf ? 1 : 0)) {
+#else
   if (!stringBuf) {
+#endif
     return NS_ERROR_OUT_OF_MEMORY;
   }
 

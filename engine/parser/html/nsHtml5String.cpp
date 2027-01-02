@@ -153,12 +153,20 @@ nsHtml5String nsHtml5String::FromBuffer(char16_t* aBuffer, int32_t aLength,
   if (MOZ_LIKELY(value)) {
     return value;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_no_tb(aTreeBuilder ? 1 : 0)) {
+#else
   if (!aTreeBuilder) {
+#endif
     MOZ_CRASH("Out of memory.");
   }
   aTreeBuilder->MarkAsBroken(NS_ERROR_OUT_OF_MEMORY);
   RefPtr<StringBuffer> buffer = StringBuffer::Alloc(2 * sizeof(char16_t));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_no_buf_1(buffer ? 1 : 0)) {
+#else
   if (!buffer) {
+#endif
     MOZ_CRASH(
         "Out of memory so badly that couldn't even allocate placeholder.");
   }
@@ -173,7 +181,11 @@ nsHtml5String nsHtml5String::FromBuffer(char16_t* aBuffer, int32_t aLength,
 nsHtml5String nsHtml5String::FromBuffer(const char16_t* aBuffer,
                                         int32_t aLength,
                                         const mozilla::fallible_t&) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_zero_len_1(aLength ? 1 : 0)) {
+#else
   if (!aLength) {
+#endif
     return nsHtml5String(eEmpty);
   }
   // Work with StringBuffer directly to make sure that storage is actually
@@ -191,7 +203,11 @@ nsHtml5String nsHtml5String::FromBuffer(const char16_t* aBuffer,
 // static
 nsHtml5String nsHtml5String::FromLiteral(const char* aLiteral) {
   size_t length = std::strlen(aLiteral);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_zero_len_2(length ? 1 : 0)) {
+#else
   if (!length) {
+#endif
     return nsHtml5String(eEmpty);
   }
   // Work with StringBuffer directly to make sure that storage is actually
@@ -200,7 +216,11 @@ nsHtml5String nsHtml5String::FromLiteral(const char* aLiteral) {
   // copy.
   RefPtr<StringBuffer> buffer(
       StringBuffer::Alloc((length + 1) * sizeof(char16_t)));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_no_buf_2(buffer ? 1 : 0)) {
+#else
   if (!buffer) {
+#endif
     MOZ_CRASH("Out of memory.");
   }
   char16_t* data = reinterpret_cast<char16_t*>(buffer->Data());
@@ -214,7 +234,11 @@ nsHtml5String nsHtml5String::FromLiteral(const char* aLiteral) {
 // static
 nsHtml5String nsHtml5String::FromString(const nsAString& aString) {
   auto length = aString.Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_zero_len_3(length ? 1 : 0)) {
+#else
   if (!length) {
+#endif
     return nsHtml5String(eEmpty);
   }
   if (StringBuffer* buffer = aString.GetStringBuffer()) {
@@ -225,7 +249,11 @@ nsHtml5String nsHtml5String::FromString(const nsAString& aString) {
   }
   RefPtr<StringBuffer> buffer =
       StringBuffer::Alloc((length + 1) * sizeof(char16_t));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5str_no_buf_3(buffer ? 1 : 0)) {
+#else
   if (!buffer) {
+#endif
     MOZ_CRASH("Out of memory.");
   }
   char16_t* data = reinterpret_cast<char16_t*>(buffer->Data());

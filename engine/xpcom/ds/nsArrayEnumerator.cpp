@@ -38,18 +38,30 @@ class nsSimpleArrayEnumerator final : public nsSimpleEnumerator {
 NS_IMETHODIMP
 nsSimpleArrayEnumerator::HasMoreElements(bool* aResult) {
   MOZ_ASSERT(aResult != nullptr, "null ptr");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_no_res_1(aResult ? 1 : 0)) {
+#else
   if (!aResult) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_no_val_1(mValueArray ? 1 : 0)) {
+#else
   if (!mValueArray) {
+#endif
     *aResult = false;
     return NS_OK;
   }
 
   uint32_t cnt;
   nsresult rv = mValueArray->GetLength(&cnt);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_rv_fail_1(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -63,18 +75,30 @@ nsSimpleArrayEnumerator::HasMoreElements(bool* aResult) {
 NS_IMETHODIMP
 nsSimpleArrayEnumerator::GetNext(nsISupports** aResult) {
   MOZ_ASSERT(aResult != nullptr, "null ptr");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_no_res_2(aResult ? 1 : 0)) {
+#else
   if (!aResult) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_no_val_2(mValueArray ? 1 : 0)) {
+#else
   if (!mValueArray) {
+#endif
     *aResult = nullptr;
     return NS_OK;
   }
 
   uint32_t cnt;
   nsresult rv = mValueArray->GetLength(&cnt);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_rv_fail_2(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -152,7 +176,11 @@ nsCOMArrayEnumerator::~nsCOMArrayEnumerator() {
 NS_IMETHODIMP
 nsCOMArrayEnumerator::HasMoreElements(bool* aResult) {
   MOZ_ASSERT(aResult != nullptr, "null ptr");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_no_res_3(aResult ? 1 : 0)) {
+#else
   if (!aResult) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
 
@@ -163,7 +191,11 @@ nsCOMArrayEnumerator::HasMoreElements(bool* aResult) {
 NS_IMETHODIMP
 nsCOMArrayEnumerator::GetNext(nsISupports** aResult) {
   MOZ_ASSERT(aResult != nullptr, "null ptr");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ae2_no_res_4(aResult ? 1 : 0)) {
+#else
   if (!aResult) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
 

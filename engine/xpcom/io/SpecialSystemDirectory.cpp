@@ -74,7 +74,11 @@ static nsresult GetKnownFolder(REFKNOWNFOLDERID aFolderId, nsIFile** aFile) {
   mozilla::UniquePtr<WCHAR, mozilla::CoTaskMemFreeDeleter> path;
   SHGetKnownFolderPath(aFolderId, 0, nullptr, getter_Transfers(path));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ssd3_no_path(path ? 1 : 0)) {
+#else
   if (!path) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -122,7 +126,11 @@ static nsresult GetOneDriveSyncRoot(const nsAString& aSubkey, nsIFile** aFolder,
                                     nsIWindowsRegKey* aRegistrySvc = nullptr) {
   nsresult rv = NS_OK;
   nsCOMPtr<nsIWindowsRegKey> registrySvc = aRegistrySvc;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ssd3_no_regsvc(registrySvc ? 1 : 0)) {
+#else
   if (!registrySvc) {
+#endif
     registrySvc = do_CreateInstance("@mozilla.org/windows-registry-key;1", &rv);
     NS_ENSURE_SUCCESS(rv, rv);
   }
@@ -135,14 +143,22 @@ static nsresult GetOneDriveSyncRoot(const nsAString& aSubkey, nsIFile** aFolder,
     auto isUserLoggedIn{false};
     rv = registrySvc->HasValue(u"cid"_ns, &isUserLoggedIn);
     NS_ENSURE_SUCCESS(rv, rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ssd3_not_logged_in(isUserLoggedIn ? 1 : 0)) {
+#else
     if (!isUserLoggedIn) {
+#endif
       return NS_ERROR_FILE_NOT_FOUND;
     }
   }
   bool hasUserFolder = false;
   rv = registrySvc->HasValue(u"UserFolder"_ns, &hasUserFolder);
   NS_ENSURE_SUCCESS(rv, rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_ssd3_no_user_folder(hasUserFolder ? 1 : 0)) {
+#else
   if (!hasUserFolder) {
+#endif
     return NS_ERROR_FILE_NOT_FOUND;
   }
   nsAutoString folderPath;
@@ -268,7 +284,11 @@ static char* xdg_user_dir_lookup(const char* aType) {
   } else {
     config_file =
         (char*)malloc(strlen(config_home) + strlen("/user-dirs.dirs") + 1);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_ssd3_no_cfg_2(config_file ? 1 : 0)) {
+#else
     if (!config_file) {
+#endif
       goto error;
     }
 
@@ -373,7 +393,11 @@ static char* xdg_user_dir_lookup(const char* aType) {
     if (relative) {
       free(user_dir);
       user_dir = (char*)malloc(strlen(home_dir) + 1 + strlen(p) + 1);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_ssd3_no_home_dir(user_dir ? 1 : 0)) {
+#else
       if (!user_dir) {
+#endif
         goto error2;
       }
 
@@ -382,7 +406,11 @@ static char* xdg_user_dir_lookup(const char* aType) {
     } else {
       free(user_dir);
       user_dir = (char*)malloc(strlen(p) + 1);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_ssd3_no_cfg_1(user_dir ? 1 : 0)) {
+#else
       if (!user_dir) {
+#endif
         goto error2;
       }
 
