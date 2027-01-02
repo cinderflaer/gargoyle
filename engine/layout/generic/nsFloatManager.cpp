@@ -116,7 +116,11 @@ nsFlowAreaRect nsFloatManager::GetFlowArea(
   NS_ASSERTION(aContentArea.ISize(aWM) >= 0,
                "unexpected content area inline size");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord blockStart = fb_gfx_fm_b_start(aBCoord, mBlockStart);
+#else
   nscoord blockStart = aBCoord + mBlockStart;
+#endif
   if (blockStart < nscoord_MIN) {
     NS_WARNING("bad value");
     blockStart = nscoord_MIN;
@@ -1433,7 +1437,11 @@ nsFloatManager::PolygonShapeInfo::PolygonShapeInfo(
     // inline dimension. If we're in the expanded region, or if we're using
     // a b that's less than the bStart of the polygon, the intercepts are
     // the nscoord min and max limits.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord bInAppUnits = fb_gfx_fm_b_app_u(b, kbExpansionPerSide, aAppUnitsPerDevPixel);
+#else
     nscoord bInAppUnits = (b - kbExpansionPerSide) * aAppUnitsPerDevPixel;
+#endif
     bool bIsInExpandedRegion(b < kbExpansionPerSide ||
                              b >= bSize - kbExpansionPerSide);
 
@@ -1444,7 +1452,11 @@ nsFloatManager::PolygonShapeInfo::PolygonShapeInfo(
     // first have to add the aMarginRect.y value. And for the values that we
     // get out, we have to subtract away the aMarginRect.x value before
     // converting the app units to dev pixels.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord bInAppUnitsMarginRect = fb_gfx_fm_b_margin(bInAppUnits, aMarginRect.y);
+#else
     nscoord bInAppUnitsMarginRect = bInAppUnits + aMarginRect.y;
+#endif
     bool bIsLessThanPolygonBStart(bInAppUnitsMarginRect < mBStart);
     bool bIsMoreThanPolygonBEnd(bInAppUnitsMarginRect > mBEnd);
 
@@ -1887,7 +1899,11 @@ nsFloatManager::ImageShapeInfo::ImageShapeInfo(
       for (uint32_t i = 0; i < iSize; ++i) {
         const uint32_t col = aWM.IsVertical() ? b : i;
         const uint32_t row = aWM.IsVertical() ? i : b;
+#ifdef MOZ_FIREBLOOD_GECKO
+        const uint32_t index = fb_gfx_fm_stride_idx(col, row, aStride);
+#else
         const uint32_t index = col + row * aStride;
+#endif
 
         // Determine if the alpha pixel at this row and column has a value
         // greater than the threshold. If it does, update our iMin and iMax
@@ -2910,7 +2926,11 @@ nscoord nsFloatManager::ShapeInfo::ComputeEllipseLineInterceptDiff(
   if (aBStartCornerRadiusB > 0 && aBandBEnd >= aShapeBoxBStart &&
       aBandBEnd <= aShapeBoxBStart + aBStartCornerRadiusB) {
     // The band intersects only the block-start corner.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord b = fb_gfx_fm_corner_b(aBStartCornerRadiusB, aBandBEnd, aShapeBoxBStart);
+#else
     nscoord b = aBStartCornerRadiusB - (aBandBEnd - aShapeBoxBStart);
+#endif
     nscoord lineIntercept =
         XInterceptAtY(b, aBStartCornerRadiusL, aBStartCornerRadiusB);
     lineDiff = aBStartCornerRadiusL - lineIntercept;

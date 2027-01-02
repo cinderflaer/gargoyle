@@ -1811,7 +1811,11 @@ nsEventStatus AsyncPanZoomController::OnScale(const PinchGestureInput& aEvent) {
       ScheduleCompositeAndMaybeRepaint();
       return nsEventStatus_eConsumeNoDefault;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    float spanRatio = fb_gfx_apzc_span_ratio(aEvent.mCurrentSpan, aEvent.mPreviousSpan);
+#else
     float spanRatio = aEvent.mCurrentSpan / aEvent.mPreviousSpan;
+#endif
 
     // When we zoom in with focus, we can zoom too much towards the boundaries
     // that we actually go over them. These are the needed displacements along
@@ -4724,7 +4728,11 @@ CSSSize AsyncPanZoomController::CalculateDisplayPortSize(
     // and should be avoided, but if a zoom is in progress the displayport
     // is likely going to be fully repainted anyway due to changes in resolution
     // so there should be no marginal cost to also changing the shape of it.
+#ifdef MOZ_FIREBLOOD_GECKO
+    float areaMultiplier = fb_gfx_apzc_area_mult(xMultiplier, yMultiplier);
+#else
     float areaMultiplier = xMultiplier * yMultiplier;
+#endif
     xMultiplier = sqrt(areaMultiplier);
     yMultiplier = xMultiplier;
   }
@@ -7233,7 +7241,11 @@ AsyncPanZoomController::MaybeSplitTouchMoveEvent(
   ExternalPoint destination = aExtPoint;
   ExternalPoint thresholdPosition;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const float ratio = fb_gfx_apzc_pan_ratio(aPanThreshold, aVectorLength);
+#else
   const float ratio = aPanThreshold / aVectorLength;
+#endif
   thresholdPosition.x = mStartTouch.x + ratio * (destination.x - mStartTouch.x);
   thresholdPosition.y = mStartTouch.y + ratio * (destination.y - mStartTouch.y);
 

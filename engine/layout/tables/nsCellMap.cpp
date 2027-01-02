@@ -1180,7 +1180,11 @@ int32_t nsCellMap::GetIndexByRowAndColumn(int32_t aColCount, int32_t aRow,
   }
 
   int32_t index = -1;
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t lastColsIdx = fb_gfx_cmap_last_col(aColCount);
+#else
   int32_t lastColsIdx = aColCount - 1;
+#endif
 
   // Find row index of the cell where row span is started.
   const CellDataArray& row = mRows[aRow];
@@ -1190,7 +1194,11 @@ int32_t nsCellMap::GetIndexByRowAndColumn(int32_t aColCount, int32_t aRow,
   // Calculate cell index.
   for (int32_t rowIdx = 0; rowIdx <= origRow; rowIdx++) {
     const CellDataArray& row = mRows[rowIdx];
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t colCount = fb_gfx_cmap_row_cols(rowIdx == origRow ? 1 : 0, aColumn, lastColsIdx);
+#else
     int32_t colCount = (rowIdx == origRow) ? aColumn : lastColsIdx;
+#endif
 
     for (int32_t colIdx = 0; colIdx <= colCount; colIdx++) {
       data = row.SafeElementAt(colIdx);
@@ -1330,7 +1338,11 @@ void nsCellMap::RemoveRows(nsTableCellMap& aMap, int32_t aFirstRowIndex,
                       aDamageArea);
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endRowIndex = fb_gfx_cmap_end_row_rm(aFirstRowIndex, aNumRowsToRemove);
+#else
   int32_t endRowIndex = aFirstRowIndex + aNumRowsToRemove - 1;
+#endif
   if (endRowIndex >= numRows) {
     NS_ERROR("nsCellMap::RemoveRows tried to remove too many rows");
     endRowIndex = numRows - 1;
@@ -1360,7 +1372,11 @@ CellData* nsCellMap::AppendCell(nsTableCellMap& aMap,
       (aCellFrame) ? GetRowSpanForNewCell(aCellFrame, aRowIndex, zeroRowSpan)
                    : 1;
   // add new rows if necessary
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endRowIndex = fb_gfx_cmap_end_span(aRowIndex, rowSpan);
+#else
   int32_t endRowIndex = aRowIndex + rowSpan - 1;
+#endif
   if (endRowIndex >= origNumMapRows) {
     // XXXbz handle allocation failures?
     Grow(aMap, 1 + endRowIndex - origNumMapRows);
@@ -1660,7 +1676,11 @@ void nsCellMap::ExpandWithRows(nsTableCellMap& aMap,
                                int32_t aStartRowIndexIn,
                                int32_t aRgFirstRowIndex,
                                TableArea& aDamageArea) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t startRowIndex = fb_gfx_cmap_start_row(aStartRowIndexIn);
+#else
   int32_t startRowIndex = (aStartRowIndexIn >= 0) ? aStartRowIndexIn : 0;
+#endif
   NS_ASSERTION(uint32_t(startRowIndex) <= mRows.Length(),
                "caller should have grown cellmap before");
 
@@ -1689,7 +1709,11 @@ void nsCellMap::ExpandWithRows(nsTableCellMap& aMap,
   }
   // mark all following rows damaged, they might contain a previously set
   // damage area which we can not shift.
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t firstDamagedRow = fb_gfx_cmap_first_dmg(aRgFirstRowIndex, startRowIndex);
+#else
   int32_t firstDamagedRow = aRgFirstRowIndex + startRowIndex;
+#endif
   SetDamageArea(0, firstDamagedRow, aMap.GetColCount(),
                 aMap.GetRowCount() - firstDamagedRow, aDamageArea);
 }

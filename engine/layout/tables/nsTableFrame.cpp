@@ -705,7 +705,11 @@ void nsTableFrame::MatchCellMapToColCache(nsTableCellMap* aCellMap) {
   }
   int32_t numColsInMap = GetColCount();
   int32_t numColsInCache = mColFrames.Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t numColsToAdd = fb_gfx_tbl_cols_add(numColsInMap, numColsInCache);
+#else
   int32_t numColsToAdd = numColsInMap - numColsInCache;
+#endif
   if (numColsToAdd > 0) {
     // this sets the child list, updates the col cache and cell map
     AppendAnonymousColFrames(numColsToAdd);
@@ -2992,7 +2996,11 @@ void nsTableFrame::DistributeBSizeToRows(const ReflowInput& aReflowInput,
     }
   }
   // allocate the extra bsize to the unstyled row groups and rows
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord bSizeToDistribute = fb_gfx_tbl_b_dist(aAmount, amountUsed);
+#else
   nscoord bSizeToDistribute = aAmount - amountUsed;
+#endif
   bOriginRG = borderPadding.BStart(wm) + GetRowSpacing(-1);
   bEndRG = bOriginRG;
   for (rgIdx = 0; rgIdx < rowGroups.Length(); rgIdx++) {
@@ -4021,7 +4029,11 @@ bool BCMapCellIterator::SetNewRowGroup(bool aFindFirstDamagedRow) {
           // the damage area starts in the row group
 
           // find the correct first damaged row
+#ifdef MOZ_FIREBLOOD_GECKO
+          int32_t numRows = fb_gfx_tbl_rg_num_rows(mAreaStart.y, mRowGroupStart);
+#else
           int32_t numRows = mAreaStart.y - mRowGroupStart;
+#endif
           for (int32_t i = 0; i < numRows; i++) {
             firstRow = firstRow->GetNextRow();
             if (!firstRow) ABORT1(false);
@@ -4068,7 +4080,11 @@ void BCMapCellIterator::Next(BCMapCellInfo& aMapInfo) {
   mColIndex++;
   while ((mRowIndex <= mAreaEnd.y) && !mAtEnd) {
     for (; mColIndex <= mAreaEnd.x; mColIndex++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t rgRowIndex = fb_gfx_tbl_rg_row_idx(mRowIndex, mRowGroupStart);
+#else
       int32_t rgRowIndex = mRowIndex - mRowGroupStart;
+#endif
       BCCellData* cellData =
           static_cast<BCCellData*>(mCellMap->GetDataAt(rgRowIndex, mColIndex));
       if (!cellData) {  // add a dead cell data
@@ -6472,7 +6488,11 @@ Maybe<BCBorderParameters> BCBlockDirSeg::BuildBorderParameters(
   DivideBCBorderSize(mWidth, smallHalf, largeHalf);
   LogicalRect segRect(aIter.mTableWM, mOffsetI - largeHalf, mOffsetB, mWidth,
                       mLength);
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord bEndBevelOffset = fb_gfx_tbl_bevel_off(mIsBEndBevel ? 1 : 0, mBEndInlineSegBSize);
+#else
   nscoord bEndBevelOffset = mIsBEndBevel ? mBEndInlineSegBSize : 0;
+#endif
   LogicalSide bEndBevelSide =
       (aInlineSegBSize > 0) ? LogicalSide::IEnd : LogicalSide::IStart;
 

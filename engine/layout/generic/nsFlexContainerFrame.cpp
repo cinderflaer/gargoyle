@@ -3911,7 +3911,11 @@ CrossAxisPositionTracker::CrossAxisPositionTracker(
         // Our share is the amount of space remaining, divided by the number
         // of lines remainig.
         MOZ_ASSERT(numLinesLeft > 0, "miscalculated num lines");
+#ifdef MOZ_FIREBLOOD_GECKO
+        nscoord shareOfExtraSpace = fb_gfx_flex_extra_share(mPackingSpaceRemaining, numLinesLeft);
+#else
         nscoord shareOfExtraSpace = mPackingSpaceRemaining / numLinesLeft;
+#endif
         nscoord newSize = line.LineCrossSize() + shareOfExtraSpace;
         line.SetLineCrossSize(newSize);
 
@@ -4148,7 +4152,11 @@ void SingleLineCrossAxisPositionTracker::ResolveAutoMarginsInCrossAxis(
 
       // NOTE: integer divison is fine here; numAutoMargins is either 1 or 2.
       // If it's 2 & spaceForAutoMargins is odd, 1st margin gets smaller half.
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord curAutoMarginSize = fb_gfx_flex_auto_margin(spaceForAutoMargins, numAutoMargins);
+#else
       nscoord curAutoMarginSize = spaceForAutoMargins / numAutoMargins;
+#endif
       aItem.SetMarginComponentForSide(side, curAutoMarginSize);
       numAutoMargins--;
       spaceForAutoMargins -= curAutoMarginSize;
@@ -4244,7 +4252,11 @@ void SingleLineCrossAxisPositionTracker::EnterAlignPackingSpace(
     // (3) The difference between the above offsets, which tells us how far we
     //     need to shift the item away from the FlexLine's alignSide edge so
     //     that its baseline is at the proper position for its group.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord itemOffsetFromLineEdge = fb_gfx_flex_bl_off(lineBaselineOffset, itemBaselineOffset);
+#else
     nscoord itemOffsetFromLineEdge = lineBaselineOffset - itemBaselineOffset;
+#endif
 
     if (isFirstBaselineSharingGroup) {
       // alignSide is the line's cross-start edge. mPosition is already there.
@@ -5222,7 +5234,11 @@ void nsFlexContainerFrame::CalculatePackingSpace(
       *aPackingSpaceRemaining /
       (*aNumPackingSpacesRemaining + numPackingSpacesForEdges);
   // How much packing-space are we allocating to the edges:
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord totalEdgePackingSpace = fb_gfx_flex_edge_pack(numPackingSpacesForEdges, packingSpaceSize);
+#else
   nscoord totalEdgePackingSpace = numPackingSpacesForEdges * packingSpaceSize;
+#endif
 
   // Use half of that edge packing space right now:
   *aFirstSubjectOffset += totalEdgePackingSpace / 2;

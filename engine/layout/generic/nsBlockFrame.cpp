@@ -2310,7 +2310,11 @@ void nsBlockFrame::Reflow(nsPresContext* aPresContext, ReflowOutput& aMetrics,
   // physical origins.
   if (aReflowInput.GetWritingMode().IsVerticalRL()) {
     nsSize containerSize = aMetrics.PhysicalSize();
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord deltaX = fb_gfx_blk_dx(containerSize.width, trialState.mContainerWidth);
+#else
     nscoord deltaX = containerSize.width - trialState.mContainerWidth;
+#endif
     if (deltaX != 0) {
       // We compute our lines and markers' overflow areas later in
       // ComputeOverflowAreas(), so we don't need to adjust their overflow areas
@@ -3054,7 +3058,11 @@ nscoord nsBlockFrame::ComputeFinalSize(const ReflowInput& aReflowInput,
     aMetrics.mCarriedOutBEndMargin.Zero();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord blockEndEdgeOfChildren = fb_gfx_blk_end_edge(aState.mBCoord, nonCarriedOutBDirMargin);
+#else
   nscoord blockEndEdgeOfChildren = aState.mBCoord + nonCarriedOutBDirMargin;
+#endif
   // Shrink wrap our height around our contents.
   if (aState.mFlags.mIsBEndMarginRoot ||
       NS_UNCONSTRAINEDSIZE != aReflowInput.ComputedBSize()) {
@@ -3159,7 +3167,11 @@ nscoord nsBlockFrame::ComputeFinalSize(const ReflowInput& aReflowInput,
     finalSize.BSize(wm) = aReflowInput.AvailableBSize();
   } else if (aState.mReflowStatus.IsComplete()) {
     const nscoord bpBStart = borderPadding.BStart(wm);
+#ifdef MOZ_FIREBLOOD_GECKO
+    const nscoord contentBSize = fb_gfx_blk_content_b(blockEndEdgeOfChildren, bpBStart);
+#else
     const nscoord contentBSize = blockEndEdgeOfChildren - bpBStart;
+#endif
     nscoord autoBSize =
         aReflowInput.ApplyMinMaxBSize(contentBSize, aState.mConsumedBSize);
     aState.mFlags.mDoApplyLineClamp =
@@ -3327,7 +3339,11 @@ void nsBlockFrame::AlignContent(BlockReflowState& aState,
   }
   // else: zero shift if start-aligned or if fragmented
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord delta = fb_gfx_blk_shift_delta(shift, aState.mAlignContentShift);
+#else
   nscoord delta = shift - aState.mAlignContentShift;
+#endif
   if (delta) {
     // Shift children
     LogicalPoint translation(wm, 0, delta);
@@ -4677,7 +4693,11 @@ bool nsBlockFrame::ReflowDirtyLines(BlockReflowState& aState) {
 
       nscoord minAscent = nsLayoutUtils::GetCenteredFontBaseline(
           fm, aState.mMinLineHeight, wm.IsLineInverted());
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord minDescent = fb_gfx_blk_min_descent(aState.mMinLineHeight, minAscent);
+#else
       nscoord minDescent = aState.mMinLineHeight - minAscent;
+#endif
 
       aState.mBCoord +=
           std::max(minAscent, metrics.BlockStartAscent()) +

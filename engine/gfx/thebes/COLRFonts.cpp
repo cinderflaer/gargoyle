@@ -1086,7 +1086,11 @@ struct PaintRadialGradient : public PaintPatternBase {
       if (i && aStops[i].offset > aStart) {
         auto& prev = aStops[i - 1];
         auto& curr = aStops[i];
+#ifdef MOZ_FIREBLOOD_GECKO
+        float ratio = fb_gfx_colr_start_ratio(aStart, prev.offset, curr.offset);
+#else
         float ratio = (aStart - prev.offset) / (curr.offset - prev.offset);
+#endif
         prev.color = interpolateColor(prev.color, curr.color, ratio);
         prev.offset = aStart;
         --i;  // We don't want to remove this stop, as we adjusted it.
@@ -1094,7 +1098,11 @@ struct PaintRadialGradient : public PaintPatternBase {
       aStops.RemoveElementsAt(0, i);
       // Re-normalize the remaining stops to the [0, 1] range.
       if (aStart < 1.0f) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        float r = fb_gfx_colr_start_r(aStart);
+#else
         float r = 1.0f / (1.0f - aStart);
+#endif
         for (auto& gs : aStops) {
           gs.offset = r * (gs.offset - aStart);
         }
@@ -1113,7 +1121,11 @@ struct PaintRadialGradient : public PaintPatternBase {
       if (i + 1 < count && aStops[i].offset < aEnd) {
         auto& next = aStops[i + 1];
         auto& curr = aStops[i];
+#ifdef MOZ_FIREBLOOD_GECKO
+        float ratio = fb_gfx_colr_end_ratio(aEnd, curr.offset, next.offset);
+#else
         float ratio = (aEnd - curr.offset) / (next.offset - curr.offset);
+#endif
         next.color = interpolateColor(curr.color, next.color, ratio);
         next.offset = aEnd;
         ++i;
@@ -1121,7 +1133,11 @@ struct PaintRadialGradient : public PaintPatternBase {
       aStops.RemoveElementsAt(i + 1, count - i - 1);
       // Re-normalize the remaining stops to the [0, 1] range.
       if (aEnd > 0.0f) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        float r = fb_gfx_colr_end_r(aEnd);
+#else
         float r = 1.0f / aEnd;
+#endif
         for (auto& gs : aStops) {
           gs.offset = r * gs.offset;
         }
@@ -1198,12 +1214,20 @@ struct PaintRadialGradient : public PaintPatternBase {
         // Truncate the gradient at the tip of the visible cone: find the color
         // stops closest to that point and interpolate between them.
         if (r1 < r2) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          float start = fb_gfx_colr_grad_start(r1, r2);
+#else
           float start = r1 / (r1 - r2);
+#endif
           TruncateGradientStops(stopArray, start, 1.0f);
           r1 = 0.0f;
           c1 = c1 * (1.0f - start) + c2 * start;
         } else if (r2 < r1) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          float end = fb_gfx_colr_grad_end(r1, r2);
+#else
           float end = 1.0f - r2 / (r2 - r1);
+#endif
           TruncateGradientStops(stopArray, 0.0f, end);
           r2 = 0.0f;
           c2 = c1 * (1.0f - end) + c2 * end;
@@ -1294,7 +1318,11 @@ struct PaintSweepGradient : public PaintPatternBase {
     }
     const auto* colorLine =
         reinterpret_cast<const ColorLine*>(aState.COLRv1BaseAddr() + clOffset);
+#ifdef MOZ_FIREBLOOD_GECKO
+    float start = fb_gfx_colr_angle_p1(float(startAngle));
+#else
     float start = float(startAngle) + 1.0f;
+#endif
     float end = float(endAngle) + 1.0f;
     Point center(aState.F2P(int16_t(centerX)), aState.F2P(int16_t(centerY)));
     return NormalizeAndMakeGradient(aState, colorLine, center, start, end);

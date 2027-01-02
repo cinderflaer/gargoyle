@@ -375,7 +375,11 @@ void nsTextFrame::TabWidthStore::ApplySpacing(
     mozilla::BinarySearch(TabwidthAdaptor(mWidths), 0, len, aOffset, &i);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t limit = fb_gfx_txtf_limit(aOffset, aLength);
+#else
   uint32_t limit = aOffset + aLength;
+#endif
   while (i < len) {
     const TabWidth& tw = mWidths[i];
     if (tw.mOffset >= limit) {
@@ -775,7 +779,11 @@ static void UnhookTextRunFromFrames(gfxTextRun* aTextRun,
   } else {
     auto userData = static_cast<TextRunUserData*>(aTextRun->GetUserData());
     TextRunMappedFlow* userMappedFlows = GetMappedFlows(aTextRun);
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t destroyFromIndex = fb_gfx_txtf_destroy_idx(aStartContinuation ? 1 : 0);
+#else
     int32_t destroyFromIndex = aStartContinuation ? -1 : 0;
+#endif
     for (uint32_t i = 0; i < userData->mMappedFlowCount; ++i) {
       nsTextFrame* userDataFrame = userMappedFlows[i].mStartFrame;
       nsFrameState whichTextRunState =
@@ -1592,7 +1600,11 @@ BuildTextRunsScanner::FindBoundaryResult BuildTextRunsScanner::FindBoundaries(
       return FB_CONTINUE;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t length = fb_gfx_txtf_seg_len(end, start);
+#else
     int32_t length = end - start;
+#endif
     const void* text;
     const nsAtom* language = textFrame->StyleFont()->GetLangAtom();
     if (characterDataBuffer.Is2b()) {
@@ -1938,7 +1950,11 @@ void BuildTextRunsScanner::FlushFrames(bool aFlushLineBreaks,
         }
       } else {
         AutoTArray<uint8_t, BIG_TEXT_NODE_SIZE> buffer;
+#ifdef MOZ_FIREBLOOD_GECKO
+        uint32_t bufferSize = fb_gfx_txtf_buf_sz(mMaxTextLength, mDoubleByteText ? 1 : 0);
+#else
         uint32_t bufferSize = mMaxTextLength * (mDoubleByteText ? 2 : 1);
+#endif
         if (bufferSize < mMaxTextLength || bufferSize == UINT32_MAX ||
             !buffer.AppendElements(bufferSize, fallible)) {
           break;
@@ -4046,7 +4062,11 @@ JustificationInfo nsTextFrame::PropertyProvider::ComputeJustification(
 
     gfxSkipCharsIterator iter = run.GetPos();
     for (uint32_t i = 0; i < length; ++i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t offset = fb_gfx_txtf_off_add(originalOffset, i);
+#else
       uint32_t offset = originalOffset + i;
+#endif
       if (!IsJustifiableCharacter(mTextStyle, mCharacterDataBuffer, offset,
                                   isCJ) ||
           (lastTab >= 0 && offset <= uint32_t(lastTab))) {
@@ -4565,7 +4585,11 @@ bool nsTextFrame::PropertyProvider::GetSpacingInternal(Range aRange,
     for (auto i = aRange.start; i < end; i++) {
       const auto& spacing =
           mJustificationSpacings[i - mJustificationArrayStart];
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t offset = fb_gfx_txtf_off_sub(i, aRange.start);
+#else
       uint32_t offset = i - aRange.start;
+#endif
       aSpacing[offset].mBefore += spacing.mBefore;
       aSpacing[offset].mAfter += spacing.mAfter;
     }

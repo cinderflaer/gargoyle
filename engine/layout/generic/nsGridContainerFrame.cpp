@@ -1839,7 +1839,11 @@ struct nsGridContainerFrame::TrackSizingFunctions {
       return getImplicitSize(int32_t(aTrackIndex) -
                              int32_t(mExplicitGridOffset));
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t index = fb_gfx_grid_idx_off(aTrackIndex, mExplicitGridOffset);
+#else
     uint32_t index = aTrackIndex - mExplicitGridOffset;
+#endif
     MOZ_ASSERT(mRepeatAutoStart <= mRepeatAutoEnd);
 
     if (index >= mRepeatAutoStart) {
@@ -1854,7 +1858,11 @@ struct nsGridContainerFrame::TrackSizingFunctions {
         const auto& repeatTracks = value.AsTrackRepeat().track_sizes.AsSpan();
 
         // Find the repeat track to use, skipping over any collapsed tracks.
+#ifdef MOZ_FIREBLOOD_GECKO
+        const uint32_t finalRepeatIndex = fb_gfx_grid_final_rep(index, mRepeatAutoStart);
+#else
         const uint32_t finalRepeatIndex = (index - mRepeatAutoStart);
+#endif
         uint32_t repeatWithCollapsed = 0;
         // NOTE: We need SizingFor before the final collapsed tracks are known.
         // We know that it's invalid to have empty mRemovedRepeatTracks when
@@ -2192,7 +2200,13 @@ class MOZ_STACK_CLASS nsGridContainerFrame::LineNameMap {
 
       // Note: Expand 'auto-fill' names for subgrid for now since
       // HasNameAt() only deals with auto-repeat **tracks** currently.
+#ifdef MOZ_FIREBLOOD_GECKO
+      const size_t len = static_cast<size_t>(
+          fb_gfx_grid_rep_len(static_cast<uint64_t>(possibleRepeatLength),
+                              static_cast<uint64_t>(repeatRemainder)));
+#else
       const size_t len = possibleRepeatLength - repeatRemainder;
+#endif
       for (size_t j = 0; j < len; ++j) {
         names.AppendElement(&repeatLineNames[j % fillLen]);
         if (!AppendExpandedNames()) {
@@ -2964,7 +2978,11 @@ struct nsGridContainerFrame::Tracks {
           if (sz.mBase == sz.mLimit) {
             continue;
           }
+#ifdef MOZ_FIREBLOOD_GECKO
+          nscoord newBase = fb_gfx_grid_new_base(sz.mBase, spacePerTrack);
+#else
           nscoord newBase = sz.mBase + spacePerTrack;
+#endif
           if (newBase >= sz.mLimit) {
             space -= sz.mLimit - sz.mBase;
             sz.mBase = sz.mLimit;
@@ -3105,7 +3123,11 @@ struct nsGridContainerFrame::Tracks {
       prevRowEndPos = prevSz.mPosition + prevSz.mBase;
     }
     auto& sz = mSizes[aRow];
+#ifdef MOZ_FIREBLOOD_GECKO
+    const nscoord gap = fb_gfx_grid_gap(sz.mPosition, prevRowEndPos);
+#else
     const nscoord gap = sz.mPosition - prevRowEndPos;
+#endif
     sz.mState |= TrackSize::eBreakBefore;
     if (gap != 0) {
       for (uint32_t i = aRow, len = mSizes.Length(); i < len; ++i) {
@@ -3122,7 +3144,11 @@ struct nsGridContainerFrame::Tracks {
                "Should only be fragmenting in the block axis (between rows)");
     MOZ_ASSERT(aNewSize >= 0);
     auto& sz = mSizes[aRow];
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord delta = fb_gfx_grid_delta(aNewSize, sz.mBase);
+#else
     nscoord delta = aNewSize - sz.mBase;
+#endif
     NS_WARNING_ASSERTION(delta != nscoord(0), "Useless call to ResizeRow");
     sz.mBase = aNewSize;
     const uint32_t numRows = mSizes.Length();

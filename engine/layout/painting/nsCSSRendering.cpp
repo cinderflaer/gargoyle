@@ -3815,7 +3815,11 @@ void nsCSSRendering::GetTableBorderSolidSegments(
                                         {aEndBevelSide, endBevel}});
 
           // draw the botom line or rect
+#ifdef MOZ_FIREBLOOD_GECKO
+          nscoord heightOffset = fb_gfx_cssr_h_off(aBorder.height, thirdHeight);
+#else
           nscoord heightOffset = aBorder.height - thirdHeight;
+#endif
           nsRect bottomRect(aBorder.x, aBorder.y + heightOffset, aBorder.width,
                             aBorder.height - heightOffset);
           if (eSideBottom == aStartBevelSide) {
@@ -3849,7 +3853,11 @@ void nsCSSRendering::GetTableBorderSolidSegments(
                                         {aStartBevelSide, startBevel},
                                         {aEndBevelSide, endBevel}});
 
+#ifdef MOZ_FIREBLOOD_GECKO
+          nscoord widthOffset = fb_gfx_cssr_w_off(aBorder.width, thirdWidth);
+#else
           nscoord widthOffset = aBorder.width - thirdWidth;
+#endif
           nsRect rightRect(aBorder.x + widthOffset, aBorder.y,
                            aBorder.width - widthOffset, aBorder.height);
           if (eSideRight == aStartBevelSide) {
@@ -4107,7 +4115,11 @@ static sk_sp<const SkTextBlob> CreateTextBlob(
   // currIndex will be advanced by |step| until it reaches |limit|, which is the
   // final index to be handled (NOT one beyond the final index)
   int step = isRTL ? -1 : 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t limit = fb_gfx_cssr_rtl_limit(isRTL ? 1 : 0, aStringStart, aStringEnd);
+#else
   uint32_t limit = isRTL ? aStringStart : aStringEnd - 1;
+#endif
 
   uint32_t i = 0;  // index into the SkTextBlob we're building
   while (true) {
