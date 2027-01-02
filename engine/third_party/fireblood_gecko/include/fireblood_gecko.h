@@ -32294,6 +32294,62 @@ int32_t fb_sec_nssio_brotli_failed(int32_t result, int32_t ok_val);
 int32_t fb_sec_nssio_disable_initial_sec(uint32_t for_starttls, uint32_t have_proxy);
 int32_t fb_sec_nssio_enable_kyber(uint32_t pref_enabled, uint32_t is_tls13);
 
+/* ---------- GARGO Wave 128: Http2Session, nsHttpConnection, SSLTokensCache, nsProtocolProxyService, NetlinkService ---------- */
+int32_t fb_net_h2s2_track_0rtt_stream(uint32_t attempting, uint32_t already_contains);
+int32_t fb_net_h2s2_has_write_queue(uint64_t q_size);
+int32_t fb_net_h2s2_has_count_read(uint32_t count_read);
+int32_t fb_net_h2s2_data_frame_zero_id(uint32_t frame_id);
+int32_t fb_net_h2s2_rst_closed_stream(uint32_t recvd_fin, uint32_t recvd_reset);
+int32_t fb_net_h2s2_ws_closed(uint32_t closed);
+int32_t fb_net_h2s2_hdr_incomplete(uint32_t used, uint32_t hdr_bytes);
+int32_t fb_net_h2s2_pp_cont_mismatch(uint32_t expected_id, uint32_t frame_type, uint32_t cont_type, uint32_t frame_id);
+int32_t fb_net_h2s2_opening_not_settings(uint32_t state, uint32_t opening_state, uint32_t frame_type, uint32_t settings_type);
+int32_t fb_net_h2s2_stream_closed_ok(uint32_t closed, uint32_t succeeded);
+
+int32_t fb_net_hcon2_0rtt_hard_fail(uint32_t failed, uint32_t rv, uint32_t would_block);
+int32_t fb_net_hcon2_w_is_would_block(uint32_t rv, uint32_t would_block);
+int32_t fb_net_hcon2_out_cond_wb(uint32_t cond, uint32_t would_block);
+int32_t fb_net_hcon2_write_seg_zero(uint32_t count);
+int32_t fb_net_hcon2_read_zero_eof(uint32_t written);
+int32_t fb_net_hcon2_connect_only_bad(uint32_t caps, uint32_t connect_only_flag, uint32_t using_connect);
+int32_t fb_net_hcon2_early_or_tls_layer(uint32_t early_avail, uint32_t has_tls_layer);
+int32_t fb_net_hcon2_r_no_tx(uint32_t has_tx);
+int32_t fb_net_hcon2_in_cond_wb(uint32_t cond, uint32_t would_block);
+int32_t fb_net_hcon2_short_ka_skip_spdy(uint32_t spdy_ver, uint32_t none_ver);
+
+int32_t fb_net_ssltc_no_more_rows(uint32_t has_result);
+int32_t fb_net_ssltc_put_no_ctrl(uint32_t has_ctrl);
+int32_t fb_net_ssltc_put_no_cert(uint32_t has_cert);
+int32_t fb_net_ssltc_has_succeeded_certs(uint32_t is_empty);
+int32_t fb_net_ssltc_has_hs_certs(uint32_t is_empty);
+int32_t fb_net_ssltc_entry_empty_pre(uint64_t count);
+int32_t fb_net_ssltc_entry_empty_post(uint64_t count);
+int32_t fb_net_ssltc_rm_rec_missing(uint32_t has_rec);
+int32_t fb_net_ssltc_rm_all_no_inst(uint32_t has_inst);
+int32_t fb_net_ssltc_nss_ready_clear(uint32_t initialized);
+
+int32_t fb_net_pps6_pac_socks5_pref(int32_t socks_ver);
+int32_t fb_net_pps6_url_host_nonempty(uint32_t is_empty);
+int32_t fb_net_pps6_uri_has_explicit_port(uint32_t get_ok, int32_t port);
+int32_t fb_net_pps6_key_has_host(uint32_t is_empty);
+int32_t fb_net_pps6_reset_no_pacman(uint32_t has_pacman);
+int32_t fb_net_pps6_pac_str_empty(uint32_t is_empty);
+int32_t fb_net_pps6_reload_is_pac(int32_t proxy_type, int32_t pac_type);
+int32_t fb_net_pps6_check_sys_proxy(int32_t cfg, int32_t sys_cfg, uint32_t sys_wpad);
+int32_t fb_net_pps6_sys_proxy_changed(uint32_t same_ptr);
+int32_t fb_net_pps6_failover_no_next(uint32_t has_next);
+
+int32_t fb_net_nlsvc_neigh_init_failed(uint32_t ok);
+int32_t fb_net_nlsvc_link_not_ether(uint32_t is_ether);
+int32_t fb_net_nlsvc_need_recalc_mac(uint32_t recalc, uint32_t has_mac);
+int32_t fb_net_nlsvc_old_neigh_no_mac(uint32_t has_old, uint32_t old_has_mac);
+int32_t fb_net_nlsvc_route_not_global(uint32_t is_unicast, uint32_t is_universe);
+int32_t fb_net_nlsvc_outgoing_empty(uint64_t len);
+int32_t fb_net_nlsvc_sock_open_failed(int32_t fd);
+int32_t fb_net_nlsvc_pipe_failed(int32_t rc);
+int32_t fb_net_nlsvc_already_recalc(uint32_t recalc);
+int32_t fb_net_nlsvc_coalesce_elapsed(double period_ms, double threshold_ms);
+
 /* ---------- GARGO Wave 4: PLDHashTable / nsTArray / Props / WildCard ---------- */
 
 

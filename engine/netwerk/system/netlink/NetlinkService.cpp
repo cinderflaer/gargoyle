@@ -1151,7 +1151,11 @@ void NetlinkService::OnNeighborMessage(struct nlmsghdr* aNlh) {
        aNlh->nlmsg_type == RTM_NEWNEIGH ? "new" : "del"));
 
   auto neigh = std::make_unique<NetlinkNeighbor>();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_neigh_init_failed(neigh->Init(aNlh) ? 1u : 0u) != 0) {
+#else
   if (!neigh->Init(aNlh)) {
+#endif
     return;
   }
 
@@ -1167,7 +1171,12 @@ void NetlinkService::OnNeighborMessage(struct nlmsghdr* aNlh) {
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_link_not_ether(
+          linkInfo->mLink->IsTypeEther() ? 1u : 0u) != 0) {
+#else
   if (!linkInfo->mLink->IsTypeEther()) {
+#endif
     if (LOG_ENABLED()) {
       nsAutoCString neighDbgStr;
       neigh->GetAsString(neighDbgStr);
@@ -1180,11 +1189,22 @@ void NetlinkService::OnNeighborMessage(struct nlmsghdr* aNlh) {
   GetAddrStr(neigh->GetAddrPtr(), neigh->Family(), key);
 
   if (aNlh->nlmsg_type == RTM_NEWNEIGH) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_nlsvc_need_recalc_mac(mRecalculateNetworkId ? 1u : 0u,
+                                     neigh->HasMAC() ? 1u : 0u) != 0) {
+#else
     if (!mRecalculateNetworkId && neigh->HasMAC()) {
+#endif
       NetlinkNeighbor* oldNeigh = nullptr;
       linkInfo->mNeighbors.Get(key, &oldNeigh);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_nlsvc_old_neigh_no_mac(
+              oldNeigh ? 1u : 0u,
+              (oldNeigh && oldNeigh->HasMAC()) ? 1u : 0u) != 0) {
+#else
       if (!oldNeigh || !oldNeigh->HasMAC()) {
+#endif
         // The MAC address was added, if it's a host from some of the saved
         // routing tables we should recalculate network ID
         for (uint32_t i = 0; i < linkInfo->mDefaultRoutes.Length(); ++i) {
@@ -1227,7 +1247,14 @@ void NetlinkService::OnRouteCheckResult(struct nlmsghdr* aNlh) {
     if (!route->Init(aNlh)) {
       route = nullptr;
     } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+      const bool fbUnicast = route->IsUnicast();
+      if (fb_net_nlsvc_route_not_global(
+              fbUnicast ? 1u : 0u,
+              (fbUnicast && route->ScopeIsUniverse()) ? 1u : 0u) != 0) {
+#else
       if (!route->IsUnicast() || !route->ScopeIsUniverse()) {
+#endif
         if (LOG_ENABLED()) {
           nsAutoCString routeDbgStr;
           route->GetAsString(routeDbgStr);
@@ -1282,7 +1309,12 @@ void NetlinkService::RemovePendingMsg() {
       (mOutgoingMessages[0]->MsgType() == NetlinkMsg::kRtMsg);
 
   mOutgoingMessages.RemoveElementAt(0);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_outgoing_empty(
+          static_cast<uint64_t>(mOutgoingMessages.Length())) != 0) {
+#else
   if (!mOutgoingMessages.Length()) {
+#endif
     if (!mInitialScanFinished) {
       // Now we've received all initial data from the kernel. Perform a link
       // check and trigger network ID calculation even if it wasn't triggered
@@ -1311,7 +1343,11 @@ void NetlinkService::RemovePendingMsg() {
 NS_IMETHODIMP
 NetlinkService::Run() {
   int netlinkSocket = socket(AF_NETLINK, SOCK_RAW, NETLINK_ROUTE);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_sock_open_failed(netlinkSocket) != 0) {
+#else
   if (netlinkSocket < 0) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1401,7 +1437,11 @@ nsresult NetlinkService::Init(NetlinkServiceListener* aListener) {
     return NS_ERROR_UNEXPECTED;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_pipe_failed(pipe(mShutdownPipe)) != 0) {
+#else
   if (pipe(mShutdownPipe) == -1) {
+#endif
     LOG(("Cannot create pipe"));
     return NS_ERROR_FAILURE;
   }
@@ -1444,7 +1484,11 @@ nsresult NetlinkService::Shutdown() {
 void NetlinkService::TriggerNetworkIDCalculation() {
   LOG(("NetlinkService::TriggerNetworkIDCalculation"));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_already_recalc(mRecalculateNetworkId ? 1u : 0u) != 0) {
+#else
   if (mRecalculateNetworkId) {
+#endif
     return;
   }
 
@@ -1467,7 +1511,12 @@ int NetlinkService::GetPollWait() {
   MOZ_ASSERT(mInitialScanFinished);
 
   double period = (TimeStamp::Now() - mTriggerTime).ToMilliseconds();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc_coalesce_elapsed(
+          period, static_cast<double>(kNetworkChangeCoalescingPeriod)) != 0) {
+#else
   if (period >= kNetworkChangeCoalescingPeriod) {
+#endif
     // Coalescing time has elapsed, send route check messages to find out
     // where IPv4 and IPv6 traffic is routed and calculate network ID after
     // the response is received.

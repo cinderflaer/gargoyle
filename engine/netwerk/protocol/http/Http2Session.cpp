@@ -3207,7 +3207,15 @@ nsresult Http2Session::ReadSegmentsAgain(nsAHttpSegmentReader* reader,
     *countRead += earlyDataUsed;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s2_track_0rtt_stream(
+          mAttemptingEarlyData ? 1u : 0u,
+          (mAttemptingEarlyData && m0RTTStreams.Contains(stream)) ? 1u
+                                                                 : 0u) !=
+      0) {
+#else
   if (mAttemptingEarlyData && !m0RTTStreams.Contains(stream)) {
+#endif
     LOG3(("Http2Session::ReadSegmentsAgain adding stream %d to m0RTTStreams\n",
           stream->StreamID()));
     m0RTTStreams.AppendElement(stream);
@@ -3232,7 +3240,12 @@ nsresult Http2Session::ReadSegmentsAgain(nsAHttpSegmentReader* reader,
 
     // call readsegments again if there are other streams ready
     // to run in this session
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s2_has_write_queue(
+            static_cast<uint64_t>(GetWriteQueueSize())) != 0) {
+#else
     if (GetWriteQueueSize()) {
+#endif
       rv = NS_OK;
     } else {
       rv = NS_BASE_STREAM_WOULD_BLOCK;
@@ -3258,7 +3271,11 @@ nsresult Http2Session::ReadSegmentsAgain(nsAHttpSegmentReader* reader,
     return rv;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s2_has_count_read(*countRead) != 0) {
+#else
   if (*countRead > 0) {
+#endif
     LOG3(("Http2Session::ReadSegments %p stream=%p countread=%d", this,
           stream.get(), *countRead));
     mQueueManager.AddStreamToQueue(Http2StreamQueueType::ReadyForWrite, stream);
@@ -3296,7 +3313,11 @@ nsresult Http2Session::ReadyToProcessDataFrame(
 
   mLastDataReadEpoch = mLastReadEpoch;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s2_data_frame_zero_id(mInputFrameID) != 0) {
+#else
   if (!mInputFrameID) {
+#endif
     LOG3(("Http2Session::ReadyToProcessDataFrame %p data frame stream 0\n",
           this));
     return SessionError(PROTOCOL_ERROR);
@@ -3337,8 +3358,14 @@ nsresult Http2Session::ReadyToProcessDataFrame(
         ("Http2Session::ReadyToProcessDataFrame %p streamID 0x%X "
          "Data arrived for already server closed stream.\n",
          this, mInputFrameID));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s2_rst_closed_stream(
+            mInputFrameDataStream->RecvdFin() ? 1u : 0u,
+            mInputFrameDataStream->RecvdReset() ? 1u : 0u) != 0) {
+#else
     if (mInputFrameDataStream->RecvdFin() ||
         mInputFrameDataStream->RecvdReset()) {
+#endif
       GenerateRstStream(STREAM_CLOSED_ERROR, mInputFrameID);
     }
     ChangeDownstreamState(DISCARDING_DATA_FRAME);
@@ -3409,7 +3436,11 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
 
   *countWritten = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s2_ws_closed(mClosed ? 1u : 0u) != 0) {
+#else
   if (mClosed) {
+#endif
     LOG(("Http2Session::WriteSegments %p already closed", this));
     // We return NS_ERROR_ABORT (a "soft" error) here, so when this error is
     // propagated to another Http2Session, the Http2Session will not be closed
@@ -3466,7 +3497,12 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
 
     mInputFrameBufferUsed += *countWritten;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s2_hdr_incomplete(mInputFrameBufferUsed,
+                                   kFrameHeaderBytes) != 0) {
+#else
     if (mInputFrameBufferUsed < kFrameHeaderBytes) {
+#endif
       LOG3(
           ("Http2Session::WriteSegments %p "
            "BUFFERING FRAME HEADER incomplete size=%d",
@@ -3537,16 +3573,31 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
 
     // if mExpectedPushPromiseID is non 0, it means this frame must be a
     // CONTINUATION of a PUSH_PROMISE with a matching ID (section 6.2)
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s2_pp_cont_mismatch(
+            mExpectedPushPromiseID, static_cast<uint32_t>(mInputFrameType),
+            static_cast<uint32_t>(FRAME_TYPE_CONTINUATION),
+            mInputFrameID) != 0) {
+#else
     if (mExpectedPushPromiseID &&
         ((mInputFrameType != FRAME_TYPE_CONTINUATION) ||
          (mExpectedPushPromiseID != mInputFrameID))) {
+#endif
       LOG3(("Expected CONTINUATION of PUSH PROMISE for ID 0x%X\n",
             mExpectedPushPromiseID));
       return SessionError(PROTOCOL_ERROR);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s2_opening_not_settings(
+            static_cast<uint32_t>(mDownstreamState),
+            static_cast<uint32_t>(BUFFERING_OPENING_SETTINGS),
+            static_cast<uint32_t>(mInputFrameType),
+            static_cast<uint32_t>(FRAME_TYPE_SETTINGS)) != 0) {
+#else
     if (mDownstreamState == BUFFERING_OPENING_SETTINGS &&
         mInputFrameType != FRAME_TYPE_SETTINGS) {
+#endif
       LOG3(("First Frame Type Must Be Settings\n"));
       mPeerFailedHandshake = true;
 
@@ -3733,7 +3784,12 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
     uint32_t streamID = refStream->StreamID();
     mSegmentWriter = writer;
     rv = refStream->WriteSegments(this, count, countWritten);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s2_stream_closed_ok(refStream->Closed() ? 1u : 0u,
+                                     NS_SUCCEEDED(rv) ? 1u : 0u) != 0) {
+#else
     if (refStream->Closed() && NS_SUCCEEDED(rv)) {
+#endif
       rv = NS_BASE_STREAM_CLOSED;
     }
     mSegmentWriter = nullptr;

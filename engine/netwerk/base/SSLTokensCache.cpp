@@ -1502,7 +1502,11 @@ uint32_t SSLTokensCache::LoadValidRecordsFrom(mozIStorageConnection* aConn,
       }
       break;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_ssltc_no_more_rows(hasResult ? 1u : 0u) != 0) {
+#else
     if (!hasResult) {
+#endif
       break;
     }
     SSLTokensCacheRecordInfo rec{};
@@ -1594,7 +1598,11 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, const uint8_t* aToken,
   LOG(("SSLTokensCache::Put [key=%s, tokenLen=%u]",
        PromiseFlatCString(aKey).get(), aTokenLen));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_put_no_ctrl(aSocketControl ? 1u : 0u) != 0) {
+#else
   if (!aSocketControl) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1606,7 +1614,11 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, const uint8_t* aToken,
 
   nsCOMPtr<nsIX509Cert> cert;
   securityInfo->GetServerCert(getter_AddRefs(cert));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_put_no_cert(cert ? 1u : 0u) != 0) {
+#else
   if (!cert) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1637,7 +1649,12 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, const uint8_t* aToken,
   };
 
   Maybe<bool> isBuiltCertChainRootBuiltInRoot;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_has_succeeded_certs(
+          succeededCertArray.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!succeededCertArray.IsEmpty()) {
+#endif
     auto result = getRawDerAll(succeededCertArray);
     if (result.isErr()) return result.unwrapErr();
     succeededCertChainBytes.emplace(result.unwrap());
@@ -1675,7 +1692,12 @@ nsresult SSLTokensCache::Put(const nsACString& aKey, const uint8_t* aToken,
   if (NS_FAILED(rv)) {
     return rv;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_has_hs_certs(
+          handshakeCertificates.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!handshakeCertificates.IsEmpty()) {
+#endif
     auto result = getRawDerAll(handshakeCertificates);
     if (result.isErr()) return result.unwrapErr();
     handshakeCertificatesBytes.emplace(result.unwrap());
@@ -1828,7 +1850,12 @@ UniquePtr<SSLTokensCache::TokenCacheRecord> SSLTokensCache::GetRecordLocked(
   TokenCacheEntry* cacheEntry = nullptr;
 
   if (mTokenCacheRecords.Get(aKey, &cacheEntry)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_ssltc_entry_empty_pre(
+            static_cast<uint64_t>(cacheEntry->RecordCount())) != 0) {
+#else
     if (cacheEntry->RecordCount() == 0) {
+#endif
       MOZ_ASSERT(false, "Found a cacheEntry with no records");
       mTokenCacheRecords.Remove(aKey);
       return nullptr;
@@ -1853,7 +1880,12 @@ UniquePtr<SSLTokensCache::TokenCacheRecord> SSLTokensCache::GetRecordLocked(
           *aTokenId = id;
         }
         mCacheSize -= size;
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_ssltc_entry_empty_post(
+                static_cast<uint64_t>(cacheEntry->RecordCount())) != 0) {
+#else
         if (cacheEntry->RecordCount() == 0) {
+#endif
           mTokenCacheRecords.Remove(aKey);
         }
         LOG(("SSLTokensCache::GetRecordLocked: hit [key=%s, load_complete=%s]",
@@ -1903,7 +1935,11 @@ nsresult SSLTokensCache::RemoveLocked(const nsACString& aKey, uint64_t aId) {
   }
 
   UniquePtr<TokenCacheRecord> rec = cacheEntry->RemoveWithId(aId);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_rm_rec_missing(rec ? 1u : 0u) != 0) {
+#else
   if (!rec) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -1926,7 +1962,11 @@ nsresult SSLTokensCache::RemoveAll(const nsACString& aKey) {
 
   LOG(("SSLTokensCache::RemoveAll [key=%s]", PromiseFlatCString(aKey).get()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_rm_all_no_inst(gInstance ? 1u : 0u) != 0) {
+#else
   if (!gInstance) {
+#endif
     LOG(("  service not initialized"));
     return NS_ERROR_NOT_INITIALIZED;
   }
@@ -2082,7 +2122,11 @@ void SSLTokensCache::ClearPrivateBrowsing() {
 }
 
 static void MaybeClearNSSSessionCache() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc_nss_ready_clear(NSS_IsInitialized() ? 1u : 0u) != 0) {
+#else
   if (NSS_IsInitialized()) {
+#endif
     SSL_ClearSessionCache();
   }
 }

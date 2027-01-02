@@ -2337,7 +2337,13 @@ nsresult nsHttpConnection::OnSocketWritable() {
                                               &transactionBytes, &again);
           if (mTlsHandshaker->EarlyDataUsed()) {
             mContentBytesWritten0RTT += transactionBytes;
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_net_hcon2_0rtt_hard_fail(
+                    NS_FAILED(rv) ? 1u : 0u, static_cast<uint32_t>(rv),
+                    static_cast<uint32_t>(NS_BASE_STREAM_WOULD_BLOCK)) != 0) {
+#else
             if (NS_FAILED(rv) && rv != NS_BASE_STREAM_WOULD_BLOCK) {
+#endif
               // If an error happens while writting 0RTT data, restart
               // the transactiions without 0RTT.
               mTlsHandshaker->FinishNPNSetup(false, true);
@@ -2372,12 +2378,24 @@ nsresult nsHttpConnection::OnSocketWritable() {
     if (NS_FAILED(rv)) {
       // if the transaction didn't want to write any more data, then
       // wait for the transaction to call ResumeSend.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_hcon2_w_is_would_block(
+              static_cast<uint32_t>(rv),
+              static_cast<uint32_t>(NS_BASE_STREAM_WOULD_BLOCK)) != 0) {
+#else
       if (rv == NS_BASE_STREAM_WOULD_BLOCK) {
+#endif
         rv = NS_OK;
       }
       again = false;
     } else if (NS_FAILED(mSocketOutCondition)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_hcon2_out_cond_wb(
+              static_cast<uint32_t>(mSocketOutCondition),
+              static_cast<uint32_t>(NS_BASE_STREAM_WOULD_BLOCK)) != 0) {
+#else
       if (mSocketOutCondition == NS_BASE_STREAM_WOULD_BLOCK) {
+#endif
         if (mTlsHandshaker->EarlyDataLimitReached()) {
           // Polling for write would busy wait until the handshake completes;
           // reading drives the handshake instead.
@@ -2428,7 +2446,11 @@ nsresult nsHttpConnection::OnSocketWritable() {
 
 nsresult nsHttpConnection::OnWriteSegment(char* buf, uint32_t count,
                                           uint32_t* countWritten) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon2_write_seg_zero(count) != 0) {
+#else
   if (count == 0) {
+#endif
     // some WriteSegments implementations will erroneously call the reader
     // to provide 0 bytes worth of data.  we must protect against this case
     // or else we'd end up closing the socket prematurely.
@@ -2445,7 +2467,11 @@ nsresult nsHttpConnection::OnWriteSegment(char* buf, uint32_t count,
   nsresult rv = mSocketIn->Read(buf, count, countWritten);
   if (NS_FAILED(rv)) {
     mSocketInCondition = rv;
+#ifdef MOZ_FIREBLOOD_GECKO
+  } else if (fb_net_hcon2_read_zero_eof(*countWritten) != 0) {
+#else
   } else if (*countWritten == 0) {
+#endif
     mSocketInCondition = NS_BASE_STREAM_CLOSED;
   } else {
     mSocketInCondition = NS_OK;  // reset condition
@@ -2464,7 +2490,14 @@ nsresult nsHttpConnection::OnSocketReadable() {
   // Reset mResponseTimeoutEnabled to stop response timeout checks.
   mResponseTimeoutEnabled = false;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon2_connect_only_bad(
+          static_cast<uint32_t>(mTransactionCaps),
+          static_cast<uint32_t>(NS_HTTP_CONNECT_ONLY),
+          mConnInfo->UsingConnect() ? 1u : 0u) != 0) {
+#else
   if ((mTransactionCaps & NS_HTTP_CONNECT_ONLY) && !mConnInfo->UsingConnect()) {
+#endif
     // A CONNECT has been requested for this connection but will never
     // be performed. This should never happen.
     MOZ_ASSERT(false, "proxy connect will never happen");
@@ -2511,7 +2544,13 @@ nsresult nsHttpConnection::OnSocketReadable() {
           ("nsHttpConnection::OnSocketReadable %p return due to inactive "
            "tunnel setup but incomplete NPN state\n",
            this));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_hcon2_early_or_tls_layer(
+              mTlsHandshaker->EarlyDataAvailable() ? 1u : 0u,
+              mHasTLSTransportLayer ? 1u : 0u) != 0) {
+#else
       if (mTlsHandshaker->EarlyDataAvailable() || mHasTLSTransportLayer) {
+#endif
         rv = ResumeRecv();
       }
       break;
@@ -2519,7 +2558,11 @@ nsresult nsHttpConnection::OnSocketReadable() {
 
     mSocketInCondition = NS_OK;
     uint32_t n = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_hcon2_r_no_tx(mTransaction ? 1u : 0u) != 0) {
+#else
     if (!mTransaction) {
+#endif
       // See the matching case in OnSocketWritable.
       rv = (mTransactionCaps & NS_HTTP_CONNECT_ONLY)
                ? NS_BASE_STREAM_WOULD_BLOCK
@@ -2551,7 +2594,13 @@ nsresult nsHttpConnection::OnSocketReadable() {
       mTotalBytesRead += n;
       if (NS_FAILED(mSocketInCondition)) {
         // continue waiting for the socket if necessary...
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_hcon2_in_cond_wb(
+                static_cast<uint32_t>(mSocketInCondition),
+                static_cast<uint32_t>(NS_BASE_STREAM_WOULD_BLOCK)) != 0) {
+#else
         if (mSocketInCondition == NS_BASE_STREAM_WOULD_BLOCK) {
+#endif
           rv = ResumeRecv();
         } else {
           rv = mSocketInCondition;
@@ -2715,7 +2764,13 @@ nsresult nsHttpConnection::MakeConnectString(nsAHttpTransaction* trans,
 }
 
 nsresult nsHttpConnection::StartShortLivedTCPKeepalives() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon2_short_ka_skip_spdy(
+          static_cast<uint32_t>(mUsingSpdyVersion),
+          static_cast<uint32_t>(SpdyVersion::NONE)) != 0) {
+#else
   if (mUsingSpdyVersion != SpdyVersion::NONE) {
+#endif
     return NS_OK;
   }
   MOZ_ASSERT(mSocketTransport);

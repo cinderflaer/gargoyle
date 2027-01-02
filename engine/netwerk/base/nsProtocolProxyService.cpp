@@ -1497,8 +1497,14 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
         type = kProxyType_HTTP;
       } else if (nsCRT::strncasecmp(start, kProxyType_SOCKS, 5) == 0) {
         type = kProxyType_SOCKS4;  // assume v4 for 4x compat
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_pps6_pac_socks5_pref(
+                StaticPrefs::network_proxy_default_pac_script_socks_version()) !=
+            0) {
+#else
         if (StaticPrefs::network_proxy_default_pac_script_socks_version() ==
             5) {
+#endif
           type = kProxyType_SOCKS;
         }
       } else if (nsCRT::strncasecmp(start, kProxyType_HTTPS, 5) == 0) {
@@ -1573,11 +1579,20 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
       }
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_pps6_url_host_nonempty(urlHost.IsEmpty() ? 1u : 0u) != 0) {
+#else
     if (!urlHost.IsEmpty()) {
+#endif
       pi->mHost = std::move(urlHost);
 
       int32_t tPort;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_pps6_uri_has_explicit_port(
+              NS_SUCCEEDED(pacURI->GetPort(&tPort)) ? 1u : 0u, tPort) != 0) {
+#else
       if (NS_SUCCEEDED(pacURI->GetPort(&tPort)) && tPort != -1) {
+#endif
         port = tPort;
       }
       pi->mPort = port;
@@ -1592,7 +1607,11 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
 
 void nsProtocolProxyService::GetProxyKey(nsProxyInfo* pi, nsCString& key) {
   key.AssignASCII(pi->mType);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps6_key_has_host(pi->mHost.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!pi->mHost.IsEmpty()) {
+#endif
     key.Append(' ');
     key.Append(pi->mHost);
     key.Append(':');
@@ -1713,7 +1732,11 @@ nsresult nsProtocolProxyService::SetupPACThread(
 
 nsresult nsProtocolProxyService::ResetPACThread() {
   LOG(("nsProtocolProxyService::ResetPACThread"));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps6_reset_no_pacman(mPACMan ? 1u : 0u) != 0) return NS_OK;
+#else
   if (!mPACMan) return NS_OK;
+#endif
 
   mPACMan->Shutdown();
   mPACMan = nullptr;
@@ -1747,7 +1770,11 @@ nsresult nsProtocolProxyService::ConfigureFromPAC(const nsCString& spec,
 void nsProtocolProxyService::ProcessPACString(const nsCString& pacString,
                                               uint32_t aResolveFlags,
                                               nsIProxyInfo** result) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps6_pac_str_empty(pacString.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (pacString.IsEmpty()) {
+#endif
     *result = nullptr;
     return;
   }
@@ -1793,7 +1820,11 @@ nsProtocolProxyService::ReloadPAC() {
   if (NS_FAILED(rv)) return NS_OK;
 
   nsAutoCString pacSpec;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps6_reload_is_pac(type, PROXYCONFIG_PAC) != 0) {
+#else
   if (type == PROXYCONFIG_PAC) {
+#endif
     prefs->GetCharPref(PROXY_PREF("autoconfig_url"), pacSpec);
   } else if (type == PROXYCONFIG_SYSTEM) {
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -1845,11 +1876,22 @@ nsresult nsProtocolProxyService::AsyncResolveInternal(
   bool usePACThread;
 
   // adapt to realtime changes in the system proxy service
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps6_check_sys_proxy(
+          mProxyConfig, PROXYCONFIG_SYSTEM,
+          StaticPrefs::network_proxy_system_wpad() ? 1u : 0u) != 0) {
+#else
   if (mProxyConfig == PROXYCONFIG_SYSTEM &&
       !StaticPrefs::network_proxy_system_wpad()) {
+#endif
     nsCOMPtr<nsISystemProxySettings> sp2 =
         do_GetService(NS_SYSTEMPROXYSETTINGS_CONTRACTID);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_pps6_sys_proxy_changed(
+            (sp2 == mSystemProxySettings) ? 1u : 0u) != 0) {
+#else
     if (sp2 != mSystemProxySettings) {
+#endif
       mSystemProxySettings = std::move(sp2);
       ResetPACThread();
     }
@@ -2032,7 +2074,12 @@ nsProtocolProxyService::GetFailoverForProxy(nsIProxyInfo* aProxy, nsIURI* aURI,
   //       not already tried going DIRECT.  This is something that the
   //       classic codebase supported; however, IE6 does not prompt.
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps6_failover_no_next(pi->mNext ? 1u : 0u) != 0)
+    return NS_ERROR_NOT_AVAILABLE;
+#else
   if (!pi->mNext) return NS_ERROR_NOT_AVAILABLE;
+#endif
 
   LOG(("PAC failover from %s %s:%d to %s %s:%d\n", pi->mType, pi->mHost.get(),
        pi->mPort, pi->mNext->mType, pi->mNext->mHost.get(), pi->mNext->mPort));
