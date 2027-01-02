@@ -1200,7 +1200,11 @@ bool WebGLProgram::ValidateAfterTentativeLink(
       auto& totalComponentsForIndex = *(componentsPerVert.rbegin());
       totalComponentsForIndex += varyingComponents;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w92_11_webglpro_1(static_cast<int64_t>(totalComponentsForIndex), static_cast<int64_t>(maxComponentsPerIndex)) != 0u) {
+#else
       if (totalComponentsForIndex > maxComponentsPerIndex) {
+#endif
         *out_linkLog = nsPrintfCString(
                            "Transform feedback varying \"%s\""
                            " pushed `componentsForIndex` over the"

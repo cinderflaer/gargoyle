@@ -4646,7 +4646,11 @@ static bool WriteRecordingToDisk(const FrameRecording& aRecording,
 
   for (const auto& frame : aRecording.frames()) {
     const uint32_t frameBufferLength = frame.length();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_05_nsdomwin_1(static_cast<int64_t>(frameBufferLength), static_cast<int64_t>(byteSpan.Length())) != 0u) {
+#else
     if (frameBufferLength > byteSpan.Length()) {
+#endif
       return false;
     }
 
@@ -4692,7 +4696,11 @@ static Maybe<DOMCollectedFrames> ConvertCompositionRecordingFramesToDom(
 
   for (const auto& recordedFrame : aRecording.frames()) {
     const uint32_t frameBufferLength = recordedFrame.length();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_05_nsdomwin_2(static_cast<int64_t>(frameBufferLength), static_cast<int64_t>(byteSpan.Length())) != 0u) {
+#else
     if (frameBufferLength > byteSpan.Length()) {
+#endif
       return Nothing();
     }
 

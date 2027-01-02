@@ -913,7 +913,11 @@ void ContentEventHandler::AppendFontRanges(FontRangeArray& aFontRanges,
         break;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w92_15_contente_1(static_cast<int64_t>(startXPOffset), static_cast<int64_t>(lastXPEndOffset)) != 0u) {
+#else
       if (startXPOffset > lastXPEndOffset) {
+#endif
         // Create range for skipped leading chars.
         AppendFontRange(aFontRanges, baseOffset);
         baseOffset += startXPOffset - lastXPEndOffset;
@@ -3261,7 +3265,11 @@ Result<uint32_t, nsresult> ContentEventHandler::GetFlatTextLengthInRange(
     return Err(NS_ERROR_INVALID_ARG);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_15_contente_2(static_cast<int64_t>(aStartPosition), static_cast<int64_t>(aEndPosition)) != 0u) {
+#else
   if (aStartPosition == aEndPosition) {
+#endif
     return 0u;
   }
 

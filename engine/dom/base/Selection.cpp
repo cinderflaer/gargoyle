@@ -1649,7 +1649,11 @@ void Selection::Clear(nsPresContext* aPresContext, IsUnlinking aIsUnlinking) {
 
 bool Selection::StyledRanges::HasEqualRangeBoundariesAt(
     const AbstractRange& aRange, size_t aRangeIndex) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_02_selectio_1(static_cast<int64_t>(aRangeIndex), static_cast<int64_t>(mRanges.Length())) != 0u) {
+#else
   if (aRangeIndex < mRanges.Length()) {
+#endif
     const AbstractRange* range = GetAbstractRangeAt(aRangeIndex);
     return range->HasEqualBoundaries(aRange);
   }
@@ -1897,7 +1901,11 @@ nsresult Selection::StyledRanges::GetIndicesForInterval(
                                              : RangeBoundaryFor::Start,
                          &CompareToRangeEnd);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_02_selectio_2(static_cast<int64_t>(beginsAfterIndex), static_cast<int64_t>(mRanges.Length())) != 0u) {
+#else
   if (beginsAfterIndex == mRanges.Length()) {
+#endif
     return NS_OK;  // optimization: all ranges are strictly before us
   }
 

@@ -15803,7 +15803,11 @@ nsresult FactoryOp::SendVersionChangeMessages(
 
   const uint32_t expectedCount = mDeleting ? 0 : 1;
   const uint32_t liveCount = aDatabaseActorInfo->mLiveDatabases.length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_24_actorspa_1(static_cast<int64_t>(liveCount), static_cast<int64_t>(expectedCount)) != 0u) {
+#else
   if (liveCount > expectedCount) {
+#endif
     nsTArray<MaybeBlockedDatabaseInfo> maybeBlockedDatabases;
     for (Database* const database : aDatabaseActorInfo->mLiveDatabases) {
       if ((!aOpeningDatabase || database != &aOpeningDatabase.ref()) &&
@@ -19585,7 +19589,11 @@ TransactionOpResult NormalTransactionOp::SendSuccessResult() {
     // accurately reflects the actual IPC message size.
     // See also bug 1945040.
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_24_actorspa_2(static_cast<int64_t>(responseSize), static_cast<int64_t>(kMaxMessageSize)) != 0u) {
+#else
     if (responseSize >= kMaxMessageSize) {
+#endif
       nsPrintfCString warning(
           "The serialized value is too large"
           " (size=%zu bytes, max=%zu bytes).",

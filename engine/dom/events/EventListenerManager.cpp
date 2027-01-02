@@ -1732,7 +1732,11 @@ bool EventListenerManager::HandleEventWithListenerArray(
         return entry.mListeners->IsEmpty();
       });
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_17_eventlis_1(static_cast<int64_t>(newLength), static_cast<int64_t>(oldLength)) != 0u) {
+#else
     if (newLength < oldLength) {
+#endif
       // Call NotifyEventListenerRemoved once for every removed listener.
       size_t removedCount = oldLength - newLength;
       for (size_t i = 0; i < removedCount; i++) {

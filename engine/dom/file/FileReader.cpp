@@ -732,7 +732,11 @@ void FileReader::OnLoadEnd(nsresult aStatus) {
 
   // In case we read a different number of bytes, we can assume that the
   // underlying storage has changed. We should not continue.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_19_fileread_1(static_cast<int64_t>(mDataLen), static_cast<int64_t>(mTotal)) != 0u) {
+#else
   if (mDataLen != mTotal) {
+#endif
     FreeDataAndDispatchError(NS_ERROR_FAILURE);
     return;
   }

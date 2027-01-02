@@ -2425,7 +2425,11 @@ void HTMLSelectElement::InitListBoxSelectionRange(int32_t aClickedIndex) {
       }
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_23_htmlsele_1(static_cast<int64_t>(aClickedIndex), static_cast<int64_t>(firstSelectedIndex)) != 0u) {
+#else
     if (aClickedIndex < firstSelectedIndex) {
+#endif
       // User clicked before selection, so start selection at end of
       // contiguous selection
       mListBoxSelection.mStart = Item(i - 1);
@@ -2496,7 +2500,11 @@ bool HTMLSelectElement::PerformListBoxSelection(int32_t aClickedIndex,
       endIndex = aClickedIndex;
     } else {
       int32_t anchorIndex = mListBoxSelection.mStart->Index();
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w92_23_htmlsele_2(static_cast<int64_t>(anchorIndex), static_cast<int64_t>(aClickedIndex)) != 0u) {
+#else
       if (anchorIndex <= aClickedIndex) {
+#endif
         startIndex = anchorIndex;
         endIndex = aClickedIndex;
       } else {

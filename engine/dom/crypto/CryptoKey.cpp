@@ -1507,7 +1507,11 @@ UniqueSECKEYPublicKey CryptoKey::PublicOKPKeyFromRaw(
 
 UniqueSECKEYPublicKey CryptoKey::PublicMLKEMKeyFromRaw(
     CryptoBuffer& aKeyData, const MLKEMParams& aMLKEMParams) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_14_cryptoke_1(static_cast<int64_t>(aKeyData.Length()), static_cast<int64_t>(aMLKEMParams.mPublicKeyLength)) != 0u) {
+#else
   if (aKeyData.Length() != aMLKEMParams.mPublicKeyLength) {
+#endif
     return nullptr;
   }
 
@@ -1600,7 +1604,11 @@ nsresult CryptoKey::PrivateMLKEMKeyToSeed(SECKEYPrivateKey* aPrivKey,
 
 UniqueSECKEYPublicKey CryptoKey::PublicMLDSAKeyFromRaw(
     CryptoBuffer& aKeyData, const MLDSAParams& aMLDSAParams) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_14_cryptoke_2(static_cast<int64_t>(aKeyData.Length()), static_cast<int64_t>(aMLDSAParams.mPublicKeyLength)) != 0u) {
+#else
   if (aKeyData.Length() != aMLDSAParams.mPublicKeyLength) {
+#endif
     return nullptr;
   }
 

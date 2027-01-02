@@ -301,7 +301,11 @@ RangeBasedTextDirectiveCreator::CollectContextTerms() {
       mStartContent = Substring(mStartContent, 0, wordEnd);
     }
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_03_textdire_1(static_cast<int64_t>(mStartContent.Length()), static_cast<int64_t>(kMaxContextTermLength)) != 0u) {
+#else
   if (mStartContent.Length() > kMaxContextTermLength) {
+#endif
     TEXT_FRAGMENT_LOG(
         "Start term seems very long ({} chars), "
         "only considering the first {} chars.",
@@ -313,7 +317,11 @@ RangeBasedTextDirectiveCreator::CollectContextTerms() {
   ToFoldedCase(mStartFoldCaseContent);
   TEXT_FRAGMENT_LOG("Maximum possible start term:\n{}",
                     NS_ConvertUTF16toUTF8(mStartContent));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_03_textdire_2(static_cast<int64_t>(mEndContent.Length()), static_cast<int64_t>(kMaxContextTermLength)) != 0u) {
+#else
   if (mEndContent.Length() > kMaxContextTermLength) {
+#endif
     TEXT_FRAGMENT_LOG(
         "End term seems very long ({} chars), "
         "only considering the last {} chars.",

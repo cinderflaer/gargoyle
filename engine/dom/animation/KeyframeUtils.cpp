@@ -182,7 +182,11 @@ class ComputedOffsetComparator {
   }
 
   static bool LessThan(const Keyframe& aLhs, const Keyframe& aRhs) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_dom_w92_01_keyframe_1(static_cast<int64_t>(aLhs.mComputedOffset), static_cast<int64_t>(aRhs.mComputedOffset)) != 0u;
+#else
     return aLhs.mComputedOffset < aRhs.mComputedOffset;
+#endif
   }
 };
 

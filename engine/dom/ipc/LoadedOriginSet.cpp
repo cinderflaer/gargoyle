@@ -113,7 +113,11 @@ bool LoadedOriginSet::AddInternal(nsIPrincipal* aPrincipal, bool aTentative) {
   OriginEntry& originEntry = found->mOrigins.LookupOrInsert(originNoSuffix);
 
   Level newLevel = aTentative ? Level::Tentative : Level::Full;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_26_loadedor_1(static_cast<int64_t>(originEntry.mLevel), static_cast<int64_t>(newLevel)) != 0u) {
+#else
   if (originEntry.mLevel < newLevel) {
+#endif
     originEntry.mLevel = newLevel;
     return true;
   }

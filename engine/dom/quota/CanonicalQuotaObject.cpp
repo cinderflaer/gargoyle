@@ -73,7 +73,11 @@ NS_IMETHODIMP_(MozExternalRefCountType) CanonicalQuotaObject::Release() {
 
     --mRefCnt;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_31_canonica_1(static_cast<int64_t>(mRefCnt), static_cast<int64_t>(0)) != 0u) {
+#else
     if (mRefCnt > 0) {
+#endif
       return mRefCnt;
     }
 
@@ -105,7 +109,11 @@ bool CanonicalQuotaObject::MaybeSetReservation(int64_t aSize) {
     return true;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_31_canonica_2(static_cast<int64_t>(aSize), static_cast<int64_t>(mReservedSize)) != 0u) {
+#else
   if (aSize <= mReservedSize) {
+#endif
     lock.GetOriginInfo()->LockedUnreserve(mReservedSize - aSize);
     mReservedSize = aSize;
     return true;

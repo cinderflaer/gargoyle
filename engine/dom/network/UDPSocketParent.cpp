@@ -182,7 +182,11 @@ nsresult UDPSocketParent::BindInternal(const nsCString& aHost,
     }
   }
   // TODO: once bug 1252759 is fixed query buffer first and only increase
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_28_udpsocke_1(static_cast<int64_t>(recvBufferSize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (recvBufferSize != 0) {
+#endif
     rv = sock->SetRecvBufferSize(recvBufferSize);
     if (NS_WARN_IF(NS_FAILED(rv))) {
       UDPSOCKET_LOG(
@@ -190,7 +194,11 @@ nsresult UDPSocketParent::BindInternal(const nsCString& aHost,
            __FUNCTION__, this, nsCString(aHost).get(), aPort, recvBufferSize));
     }
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_28_udpsocke_2(static_cast<int64_t>(sendBufferSize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (sendBufferSize != 0) {
+#endif
     rv = sock->SetSendBufferSize(sendBufferSize);
     if (NS_WARN_IF(NS_FAILED(rv))) {
       UDPSOCKET_LOG(

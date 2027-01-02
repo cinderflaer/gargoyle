@@ -4100,12 +4100,20 @@ Maybe<int32_t> nsContentUtils::CompareChildNodes(
         for (nsINode* node : slot->AssignedNodes()) {
           if (node == aChild1) {
             child1Index = index;
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_dom_w92_04_nsconten_1(static_cast<int64_t>(child2Index), static_cast<int64_t>(NoIndex)) != 0u) {
+#else
             if (child2Index != NoIndex) {
+#endif
               break;
             }
           } else if (node == aChild2) {
             child2Index = index;
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_dom_w92_04_nsconten_2(static_cast<int64_t>(child1Index), static_cast<int64_t>(NoIndex)) != 0u) {
+#else
             if (child1Index != NoIndex) {
+#endif
               break;
             }
           }

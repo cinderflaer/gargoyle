@@ -547,7 +547,11 @@ void PerformanceMainThread::InsertEventTimingEntry(
 
 void PerformanceMainThread::BufferEventTimingEntryIfNeeded(
     PerformanceEventTiming* aEventEntry) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_30_performa_1(static_cast<int64_t>(mEventTimingEntries.Length()), static_cast<int64_t>(kDefaultEventTimingBufferSize)) != 0u) {
+#else
   if (mEventTimingEntries.Length() < kDefaultEventTimingBufferSize) {
+#endif
     mEventTimingEntries.AppendElement(aEventEntry);
   } else {
     IncrementDroppedEntriesCount(kEventTimingName);
@@ -590,7 +594,11 @@ void PerformanceMainThread::QueueContainerTimingEntry(
     PerformanceContainerTiming* aEntry) {
   MOZ_ASSERT(StaticPrefs::dom_enable_container_timing());
   // Buffer the entry for potential later retrieval with buffered: true
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_30_performa_2(static_cast<int64_t>(mContainerTimingEntries.Length()), static_cast<int64_t>(kMaxContainerTimingBufferSize)) != 0u) {
+#else
   if (mContainerTimingEntries.Length() < kMaxContainerTimingBufferSize) {
+#endif
     mContainerTimingEntries.AppendElement(aEntry);
   } else {
     IncrementDroppedEntriesCount(kContainerTimingName);

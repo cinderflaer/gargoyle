@@ -128,7 +128,11 @@ bool WebGLFBAttachPoint::IsComplete(WebGLContext* webgl,
       if (!texCompleteness->levels) return false;
 
       const auto baseLevel = tex->Es3_level_base();
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w92_10_webglfra_1(static_cast<int64_t>(attachedMipLevel), static_cast<int64_t>(baseLevel)) != 0u) return true;
+#else
       if (attachedMipLevel == baseLevel) return true;
+#endif
 
       // If not base level, must be mip-complete and within mips.
       if (!texCompleteness->mipmapComplete) return false;
@@ -1400,7 +1404,11 @@ void WebGLFramebuffer::BlitFramebuffer(WebGLContext* webgl, GLint _srcX0,
 
   if (srcFB) {
     const auto& info = *srcFB->GetCompletenessInfo();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_10_webglfra_2(static_cast<int64_t>(info.zLayerCount), static_cast<int64_t>(1)) != 0u) {
+#else
     if (info.zLayerCount != 1) {
+#endif
       webgl->GenerateError(
           LOCAL_GL_INVALID_FRAMEBUFFER_OPERATION,
           "Source framebuffer cannot have more than one multiview layer.");

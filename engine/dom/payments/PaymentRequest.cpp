@@ -207,7 +207,11 @@ void PaymentRequest::IsValidPaymentMethodIdentifier(
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_29_paymentr_1(static_cast<int64_t>(schemeLen), static_cast<int64_t>(-1)) != 0u) {
+#else
   if (schemeLen == -1) {
+#endif
     // The PMI is not a URL-based PMI, check if it is a standardized PMI
     IsValidStandardizedPMI(aIdentifier, aRv);
     return;

@@ -168,7 +168,11 @@ class WindowGlobalChild::DocumentLanguageMetadataRequest final {
           }
 
           if (!request->mCompleted) {
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_dom_w92_27_windowgl_1(static_cast<int64_t>(request->mRetryCount), static_cast<int64_t>(0)) != 0u) {
+#else
             if (request->mRetryCount == 0) {
+#endif
               request->mLoadTimedOut = true;
             }
             request->CancelTimer();

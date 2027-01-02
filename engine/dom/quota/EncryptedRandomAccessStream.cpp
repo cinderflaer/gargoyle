@@ -250,7 +250,11 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::WriteSegments(
 
   // Fill any gap left by a seek past the end once, before the write loop, so
   // the loop below only ever loads/switches blocks and never deals with gaps.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_32_encrypte_1(static_cast<int64_t>(mLogicalPosition), static_cast<int64_t>(mLogicalSize)) != 0u) {
+#else
   if (mLogicalPosition > mLogicalSize) {
+#endif
     const auto rv = ZeroExtendTo(mLogicalPosition);
     if (NS_FAILED(rv)) {
       return rv;
@@ -419,7 +423,11 @@ EncryptedRandomAccessStreamBase::BuildAad(
  */
 nsresult EncryptedRandomAccessStreamBase::ZeroExtendTo(
     uint64_t aNewLogicalSize) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_32_encrypte_2(static_cast<int64_t>(mLogicalSize), static_cast<int64_t>(aNewLogicalSize)) != 0u) {
+#else
   if (mLogicalSize >= aNewLogicalSize) {
+#endif
     return NS_OK;
   }
 

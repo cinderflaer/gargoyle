@@ -1460,7 +1460,11 @@ already_AddRefed<nsITransferable> DataTransfer::GetTransferable(
         // When encountering the first custom format, append all of the stream
         // at this position. If totalCustomLength is 0 indicating a write error
         // occurred, or no data has been added to it, don't output anything,
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w92_16_datatran_1(static_cast<int64_t>(totalCustomLength), static_cast<int64_t>(baseLength)) != 0u) {
+#else
         if (totalCustomLength > baseLength) {
+#endif
           // Write out an end of data terminator.
           nsresult rv = stream->Write32(eCustomClipboardTypeId_None);
           if (NS_SUCCEEDED(rv)) {

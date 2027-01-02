@@ -76,7 +76,11 @@ static ShCompileOptions ChooseValidatorCompileOptions(
   if (resources.MaxExpressionComplexity > 0) {
     options.limitExpressionComplexity = true;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_12_webglsha_1(static_cast<int64_t>(resources.MaxCallStackDepth), static_cast<int64_t>(0)) != 0u) {
+#else
   if (resources.MaxCallStackDepth > 0) {
+#endif
     options.limitCallStackDepth = true;
   }
 
@@ -395,7 +399,11 @@ bool ShaderValidatorResults::CanLinkTo(const ShaderValidatorResults& vert,
   MOZ_ASSERT(mValid);
   MOZ_ASSERT(vert.mValid);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_12_webglsha_2(static_cast<int64_t>(vert.mShaderVersion), static_cast<int64_t>(mShaderVersion)) != 0u) {
+#else
   if (vert.mShaderVersion != mShaderVersion) {
+#endif
     nsPrintfCString error(
         "Vertex shader version %d does not match"
         " fragment shader version %d.",

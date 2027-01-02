@@ -1020,7 +1020,11 @@ RefPtr<IDBRequest> IDBObjectStore::AddOrPut(JSContext* aCx,
   const size_t messageSize = serializedStructuredCloneSize +
                              key.GetBuffer().Length() + indexUpdateInfoSize;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_25_idbobjec_1(static_cast<int64_t>(messageSize), static_cast<int64_t>(kMaxMessageSize)) != 0u) {
+#else
   if (messageSize > kMaxMessageSize) {
+#endif
     IDB_REPORT_INTERNAL_ERR();
     aRv.ThrowUnknownError(
         nsPrintfCString("The serialized value is too large"

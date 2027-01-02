@@ -169,7 +169,11 @@ bool WebGLContext::ValidateAttribArraySetter(uint32_t setterElemSize,
                                              uint32_t arrayLength) {
   if (IsContextLost()) return false;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_09_webglcon_1(static_cast<int64_t>(arrayLength), static_cast<int64_t>(setterElemSize)) != 0u) {
+#else
   if (arrayLength < setterElemSize) {
+#endif
     ErrorInvalidValue("Array must have >= %d elements.", setterElemSize);
     return false;
   }

@@ -487,7 +487,11 @@ class Dualshock4Remapper final : public GamepadRemapper {
 
   virtual void ProcessTouchData(GamepadHandle aHandle, const uint8_t* aInput,
                                 size_t aInputLen) override {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_21_gamepadr_1(static_cast<int64_t>(aInputLen), static_cast<int64_t>(kMinTouchReportLen)) != 0u) {
+#else
     if (aInputLen < kMinTouchReportLen) {
+#endif
       return;
     }
     nsTArray<GamepadTouchState> touches(TOUCH_EVENT_COUNT);
@@ -700,7 +704,11 @@ class DualSenseRemapper final : public GamepadRemapper {
 
   virtual void ProcessTouchData(GamepadHandle aHandle, const uint8_t* aInput,
                                 size_t aInputLen) override {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_21_gamepadr_2(static_cast<int64_t>(aInputLen), static_cast<int64_t>(kMinTouchReportLen)) != 0u) {
+#else
     if (aInputLen < kMinTouchReportLen) {
+#endif
       return;
     }
 

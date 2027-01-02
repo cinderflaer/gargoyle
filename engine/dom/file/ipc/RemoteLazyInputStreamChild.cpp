@@ -50,7 +50,11 @@ void RemoteLazyInputStreamChild::StreamConsumed() {
 }
 
 void RemoteLazyInputStreamChild::ActorDestroy(ActorDestroyReason aReason) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_20_remotela_1(static_cast<int64_t>(mStreamCount), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mStreamCount != 0) {
+#endif
     NS_WARNING(
         nsPrintfCString("RemoteLazyInputStreamChild disconnected unexpectedly "
                         "(%zu streams remaining)! %p %s",

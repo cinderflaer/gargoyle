@@ -454,7 +454,11 @@ const webgl::CachedDrawFetchLimits* ValidateDraw(WebGLContext* const webgl,
     }
 
     const auto availByteCount = binding->ByteCount();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_08_webglcon_1(static_cast<int64_t>(dataSize), static_cast<int64_t>(availByteCount)) != 0u) {
+#else
     if (dataSize > availByteCount) {
+#endif
       webgl->ErrorInvalidOperation(
           "Buffer for uniform block is smaller"
           " than UNIFORM_BLOCK_DATA_SIZE.");
@@ -517,7 +521,11 @@ const webgl::CachedDrawFetchLimits* ValidateDraw(WebGLContext* const webgl,
       drawBufferEnabled[0] = (webgl->mDefaultFB_DrawBuffer0 == LOCAL_GL_BACK);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_08_webglcon_2(static_cast<int64_t>(fbZLayerCount), static_cast<int64_t>(linkInfo->zLayerCount)) != 0u) {
+#else
     if (fbZLayerCount != linkInfo->zLayerCount) {
+#endif
       webgl->ErrorInvalidOperation(
           "Multiview count mismatch: shader: %u, framebuffer: %u",
           uint32_t{linkInfo->zLayerCount}, uint32_t{fbZLayerCount});

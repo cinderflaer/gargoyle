@@ -5854,10 +5854,18 @@ bool HTMLInputElement::ParseDateTimeLocal(const nsAString& aValue,
   }
 
   int32_t sepIndex = aValue.FindChar('T');
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_22_htmlinpu_1(static_cast<int64_t>(sepIndex), static_cast<int64_t>(-1)) != 0u) {
+#else
   if (sepIndex == -1) {
+#endif
     sepIndex = aValue.FindChar(' ');
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_22_htmlinpu_2(static_cast<int64_t>(sepIndex), static_cast<int64_t>(-1)) != 0u) {
+#else
     if (sepIndex == -1) {
+#endif
       return false;
     }
   }

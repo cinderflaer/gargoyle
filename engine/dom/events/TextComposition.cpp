@@ -1123,7 +1123,11 @@ TextCompositionArray::index_type TextCompositionArray::IndexOf(
 
 TextComposition* TextCompositionArray::GetCompositionFor(nsIWidget* aWidget) {
   index_type i = IndexOf(aWidget);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_18_textcomp_1(static_cast<int64_t>(i), static_cast<int64_t>(NoIndex)) != 0u) {
+#else
   if (i == NoIndex) {
+#endif
     return nullptr;
   }
   return ElementAt(i);
@@ -1132,7 +1136,11 @@ TextComposition* TextCompositionArray::GetCompositionFor(nsIWidget* aWidget) {
 TextComposition* TextCompositionArray::GetCompositionFor(
     const WidgetCompositionEvent* aCompositionEvent) {
   index_type i = IndexOf(aCompositionEvent->mNativeIMEContext);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_18_textcomp_2(static_cast<int64_t>(i), static_cast<int64_t>(NoIndex)) != 0u) {
+#else
   if (i == NoIndex) {
+#endif
     return nullptr;
   }
   return ElementAt(i);

@@ -3015,7 +3015,11 @@ nsString Console::GetDumpMessage(JSContext* aCx, MethodName aMethodName,
     if (v.isObject()) {
       Element* element = nullptr;
       if (NS_SUCCEEDED(UNWRAP_OBJECT(Element, &v, element))) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w92_13_console_1(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
+#else
         if (i != 0) {
+#endif
           message.AppendLiteral(" ");
         }
         StringifyElement(element, message);
@@ -3033,7 +3037,11 @@ nsString Console::GetDumpMessage(JSContext* aCx, MethodName aMethodName,
       return message;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_13_console_2(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
+#else
     if (i != 0) {
+#endif
       message.AppendLiteral(" ");
     }
 

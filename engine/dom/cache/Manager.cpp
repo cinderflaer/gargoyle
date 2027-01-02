@@ -1383,7 +1383,11 @@ class Manager::CacheDeleteAction final : public Manager::BaseAction {
 
     mManager->NoteOrphanedBodyIdList(mDeletionInfo.mDeletedBodyIdList);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w92_06_manager_1(static_cast<int64_t>(mDeletionInfo.mDeletedPaddingSize), static_cast<int64_t>(0)) != 0u) {
+#else
     if (mDeletionInfo.mDeletedPaddingSize > 0) {
+#endif
       DecreaseUsageForDirectoryMetadata(*mDirectoryMetadata,
                                         mDeletionInfo.mDeletedPaddingSize);
     }

@@ -5402,7 +5402,11 @@ void ClientWebGLContext::UniformBytes(
   // Error handling can GC, so all `return` statements need to `nogc.reset()`
   // up until the `nogc` is consumed by `RunWithGCData`.
   auto availCount = bytes.length() / sizeof(float);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_07_clientwe_1(static_cast<int64_t>(elemOffset), static_cast<int64_t>(availCount)) != 0u) {
+#else
   if (elemOffset > availCount) {
+#endif
     nogc.reset();
     EnqueueError(LOCAL_GL_INVALID_VALUE, "`elemOffset` too large for `data`.");
     return;
@@ -7626,7 +7630,11 @@ Maybe<Span<uint8_t>> ClientWebGLContext::ValidateArrayBufferView(
     const Span<uint8_t>& bytes, size_t elemSize, GLuint elemOffset,
     GLuint elemCountOverride, const GLenum errorEnum) const {
   size_t elemCount = bytes.Length() / elemSize;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w92_07_clientwe_2(static_cast<int64_t>(elemOffset), static_cast<int64_t>(elemCount)) != 0u) {
+#else
   if (elemOffset > elemCount) {
+#endif
     EnqueueError(errorEnum, "Invalid offset into ArrayBufferView.");
     return Nothing();
   }
