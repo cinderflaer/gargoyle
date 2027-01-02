@@ -464,7 +464,12 @@ static int32_t ApplyVariation(const PaintState& aState, int32_t aValue,
   uint16_t wordDeltaCount = variationData->wordDeltaCount;
   bool longWords = wordDeltaCount & ItemVariationData::LONG_WORDS;
   wordDeltaCount &= ItemVariationData::WORD_DELTA_COUNT_MASK;
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t deltaSetSize = fb_gfx_colr_delta_sz(
+      regionIndexCount, wordDeltaCount, longWords ? 1u : 0u);
+#else
   uint32_t deltaSetSize = (regionIndexCount + wordDeltaCount) << longWords;
+#endif
   const uint8_t* deltaData =
       reinterpret_cast<const uint8_t*>(deltaSets) + deltaSetSize * innerIndex;
   if (deltaData < reinterpret_cast<const uint8_t*>(deltaSets) ||
@@ -645,7 +650,11 @@ struct BaseGlyphRecord {
   bool Paint(const PaintState& aState, float aAlpha,
              const Point& aPoint) const {
     uint32_t layerIndex = uint16_t(firstLayerIndex);
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t end = fb_gfx_colr_layer_end(layerIndex, uint16_t(numLayers));
+#else
     uint32_t end = layerIndex + uint16_t(numLayers);
+#endif
     if (end > uint16_t(aState.mHeader.v0->numLayerRecords)) {
       MOZ_ASSERT_UNREACHABLE("bad COLRv0 table");
       return false;
@@ -905,7 +914,11 @@ struct PaintLinearGradient : public PaintPatternBase {
   UniquePtr<Pattern> MakePattern(const PaintState& aState,
                                  uint32_t aOffset) const {
     MOZ_ASSERT(format == kFormat);
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t clOffset = fb_gfx_colr_cl_off(aOffset, colorLineOffset);
+#else
     uint32_t clOffset = aOffset + colorLineOffset;
+#endif
     if (clOffset + sizeof(ColorLine) + sizeof(ColorStop) > aState.mCOLRLength) {
       return nullptr;
     }
@@ -970,8 +983,13 @@ struct PaintLinearGradient : public PaintPatternBase {
       float mInv = -1.0f / m;         // slope of desired perpendicular p0->p3
       float c1 = p0.y - mInv * p0.x;  // line p0->p3 is m * x - y + c1 = 0
       float c2 = p1.y - m * p1.x;     // line p1->p3 is mInv * x - y + c2 = 0
+#ifdef MOZ_FIREBLOOD_GECKO
+      float x3 = fb_gfx_colr_isect_x(c1, c2, m, mInv);
+      float y3 = fb_gfx_colr_isect_y(c1, c2, m, mInv);
+#else
       float x3 = (c1 - c2) / (m - mInv);
       float y3 = (c1 * m - c2 * mInv) / (m - mInv);
+#endif
       p3 = Point(x3, y3);
     }
     RefPtr stops = aColorLine->MakeGradientStops(aState, stopArray);

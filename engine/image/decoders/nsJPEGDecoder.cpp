@@ -422,7 +422,11 @@ LexerTransition<nsJPEGDecoder::State> nsJPEGDecoder::ReadJPEGData(
           StaticPrefs::image_jpeg_dct_scaling_enabled()) {
         UnorientedIntSize targetSize =
             GetOrientation().ToUnoriented(OutputSize());
+#ifdef MOZ_FIREBLOOD_GECKO
+        float widthRatio = fb_gfx_jpg_w_ratio(mInfo.image_width, targetSize.width);
+#else
         float widthRatio = float(mInfo.image_width) / float(targetSize.width);
+#endif
         float heightRatio =
             float(mInfo.image_height) / float(targetSize.height);
         float minRatio = std::min(widthRatio, heightRatio);
@@ -967,7 +971,12 @@ fill_input_buffer(j_decompress_ptr jd) {
     }
 
     // Round up to multiple of 256 bytes.
+#ifdef MOZ_FIREBLOOD_GECKO
+    const size_t roundup_buflen = static_cast<size_t>(
+        fb_gfx_jpg_align256(static_cast<uint64_t>(new_backtrack_buflen)));
+#else
     const size_t roundup_buflen = ((new_backtrack_buflen + 255) >> 8) << 8;
+#endif
     JOCTET* buf = (JOCTET*)realloc(decoder->mBackBuffer, roundup_buflen);
     // Check for OOM
     if (!buf) {

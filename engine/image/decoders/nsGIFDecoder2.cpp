@@ -610,7 +610,12 @@ LexerTransition<nsGIFDecoder2::State> nsGIFDecoder2::ReadScreenDescriptor(
 
     // We read the global color table in unbuffered mode since it can be quite
     // large and it'd be preferable to avoid unnecessary copies.
+#ifdef MOZ_FIREBLOOD_GECKO
+    const size_t globalColorTableSize = static_cast<size_t>(
+        fb_gfx_gif_gct_bytes(static_cast<uint64_t>(mGIFStruct.global_colormap_count)));
+#else
     const size_t globalColorTableSize = 3 * mGIFStruct.global_colormap_count;
+#endif
     return Transition::ToUnbuffered(State::FINISHED_GLOBAL_COLOR_TABLE,
                                     State::GLOBAL_COLOR_TABLE,
                                     globalColorTableSize);
@@ -965,7 +970,11 @@ LexerTransition<nsGIFDecoder2::State> nsGIFDecoder2::FinishImageDescriptor(
 
     MOZ_ASSERT(mColormap);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    const size_t size = static_cast<size_t>(fb_gfx_gif_depth_sz(static_cast<uint32_t>(depth)));
+#else
     const size_t size = 3 << depth;
+#endif
     if (mColormapSize > size) {
       // Clear the part of the colormap which will be unused with this palette.
       // If a GIF references an invalid palette entry, ensure the entry is

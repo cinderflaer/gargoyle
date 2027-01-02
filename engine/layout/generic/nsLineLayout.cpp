@@ -1648,8 +1648,13 @@ void nsLineLayout::ApplyBlockTextBoxTrim(PerSpanData* psd, WritingMode aLineWM,
   // Identify the current total height above and below the baseline,
   // to be compared against the target text-box-edge metrics to determine
   // how much to trim on each side.
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord totalOver = fb_gfx_ll_total_over(*aBaselineBCoord, mBStartEdge);
+  nscoord totalUnder = fb_gfx_ll_total_under(*aLineBSize, totalOver);
+#else
   nscoord totalOver = *aBaselineBCoord - mBStartEdge;
   nscoord totalUnder = *aLineBSize - totalOver;
+#endif
 
   // The line should be trimmed to the specified font metric from the block's
   // root inline box. Gecko doesn't construct an actual frame for the root
@@ -1770,7 +1775,11 @@ void nsLineLayout::VerticalAlignLine(nsFlowAreaRect* aFlowArea,
   // object.  We just let block end aligned objects win.
   if (lineBSize < mMaxEndBoxBSize) {
     // When the line is shorter than the maximum block start aligned box
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord extra = fb_gfx_ll_extra_b(mMaxEndBoxBSize, lineBSize);
+#else
     nscoord extra = mMaxEndBoxBSize - lineBSize;
+#endif
     baselineBCoord += extra;
     lineBSize = mMaxEndBoxBSize;
   }
@@ -1979,13 +1988,21 @@ void nsLineLayout::AdjustLeadings(nsIFrame* spanFrame, PerSpanData* psd,
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord requiredLeading = fb_gfx_ll_req_leading(requiredStartLeading, requiredEndLeading);
+#else
   nscoord requiredLeading = requiredStartLeading + requiredEndLeading;
+#endif
   // If we do not require any additional leadings, don't touch anything
   // here even if it is greater than the original leading, because the
   // latter could be negative.
   if (requiredLeading != 0) {
     nscoord leading = psd->mBStartLeading + psd->mBEndLeading;
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord deltaLeading = fb_gfx_ll_delta_leading(requiredLeading, leading);
+#else
     nscoord deltaLeading = requiredLeading - leading;
+#endif
     if (deltaLeading > 0) {
       // If the total leading is not wide enough for ruby annotations
       // and/or emphasis marks, extend the side which is not enough. If
@@ -2190,7 +2207,11 @@ void nsLineLayout::VerticalAlignFrames(PerSpanData* psd) {
       logicalBSize = spanFramePFD->mBounds.BSize(lineWM);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord leading = fb_gfx_ll_leading(logicalBSize, contentBSize);
+#else
     nscoord leading = logicalBSize - contentBSize;
+#endif
     psd->mBStartLeading = leading / 2;
     psd->mBEndLeading = leading - psd->mBStartLeading;
     psd->mLogicalBSize = logicalBSize;

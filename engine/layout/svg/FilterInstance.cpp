@@ -746,12 +746,21 @@ static WrFiltersStatus WrFilterOpSVGFEComponentTransfer(
     switch (f) {
       case SVGFEComponentTransferType::Discrete: {
         size_t length = (size_t)aAttributes.mValues[c].Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+        size_t length1 = static_cast<size_t>(fb_gfx_svgf_len_m1(static_cast<uint64_t>(length)));
+        float step = fb_gfx_svgf_step_len(static_cast<uint64_t>(length), kStops);
+#else
         size_t length1 = length - 1;
         float step = (float)length / (float)kStops;
+#endif
         for (size_t i = 0; i < kStops; i++) {
           // find the corresponding color in the table
           // this can not overflow due to the length check
+#ifdef MOZ_FIREBLOOD_GECKO
+          float kf = fb_gfx_svgf_kf(static_cast<uint64_t>(i), step);
+#else
           float kf = (float)i * step;
+#endif
           float floorkf = std::floor(kf);
           size_t k = std::min((size_t)floorkf, length1);
           float v = aAttributes.mValues[c][k];
@@ -760,7 +769,11 @@ static WrFiltersStatus WrFilterOpSVGFEComponentTransfer(
         break;
       }
       case SVGFEComponentTransferType::Gamma: {
+#ifdef MOZ_FIREBLOOD_GECKO
+        float step = fb_gfx_svgf_inv_stops(kStops);
+#else
         float step = 1.0f / (float)(kStops - 1);
+#endif
         float amplitude = aAttributes.mValues[c][0];
         float exponent = aAttributes.mValues[c][1];
         float offset = aAttributes.mValues[c][2];

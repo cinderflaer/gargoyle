@@ -4821,7 +4821,11 @@ WebRenderCommandsResult nsDisplayBoxShadowOuter::CreateWebRenderCommands(
       bounds.width = xmost - bounds.x;
     }
     if (skipSides.Right()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord overflow = fb_gfx_dl_over_x(bounds.XMost(), borderRect.XMost());
+#else
       nscoord overflow = bounds.XMost() - borderRect.XMost();
+#endif
       if (overflow > 0) {
         bounds.width -= overflow;
       }
@@ -4832,7 +4836,11 @@ WebRenderCommandsResult nsDisplayBoxShadowOuter::CreateWebRenderCommands(
       bounds.height = ymost - bounds.y;
     }
     if (skipSides.Bottom()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord overflow = fb_gfx_dl_over_y(bounds.YMost(), borderRect.YMost());
+#else
       nscoord overflow = bounds.YMost() - borderRect.YMost();
+#endif
       if (overflow > 0) {
         bounds.height -= overflow;
       }
@@ -4869,7 +4877,11 @@ WebRenderCommandsResult nsDisplayBoxShadowOuter::CreateWebRenderCommands(
     wr::LayoutRect deviceClipRect = wr::ToLayoutRect(clipRect);
 
     nscoord spread = shadow.spread.ToAppUnits();
+#ifdef MOZ_FIREBLOOD_GECKO
+    float spreadRadius = fb_gfx_dl_spread_px(spread, appUnitsPerDevPixel);
+#else
     float spreadRadius = float(spread) / float(appUnitsPerDevPixel);
+#endif
 
     wr::BorderRadius borderRadius = wr::EmptyBorderRadius();
     wr::BorderRadius shadowRadius = wr::EmptyBorderRadius();

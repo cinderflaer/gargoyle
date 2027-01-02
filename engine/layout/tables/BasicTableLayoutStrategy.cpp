@@ -777,7 +777,11 @@ void BasicTableLayoutStrategy::DistributeISizeToColumns(
     if (colFrame->GetPrefPercent() != 0.0f) {
       float pct = colFrame->GetPrefPercent();
       total_pct += pct;
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord val = fb_gfx_btls_pct_val(aISize, pct);
+#else
       nscoord val = nscoord(float(aISize) * pct);
+#endif
       if (val < min_iSize) {
         val = min_iSize;
       }
@@ -906,7 +910,11 @@ void BasicTableLayoutStrategy::DistributeISizeToColumns(
       case FLEX_PCT_SMALL:
         col_iSize = col_iSize_before_adjust = colFrame->GetMinCoord();
         if (pct != 0.0f) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          nscoord pct_minus_min = fb_gfx_btls_pct_diff(aISize, pct, col_iSize);
+#else
           nscoord pct_minus_min = nscoord(float(aISize) * pct) - col_iSize;
+#endif
           if (pct_minus_min > 0) {
             float c = float(space) / float(basis.c);
             basis.c -= pct_minus_min;
@@ -921,7 +929,11 @@ void BasicTableLayoutStrategy::DistributeISizeToColumns(
                        "wrong inline-size assigned");
           if (colFrame->GetHasSpecifiedCoord()) {
             nscoord col_min = colFrame->GetMinCoord();
+#ifdef MOZ_FIREBLOOD_GECKO
+            nscoord pref_minus_min = fb_gfx_btls_pref_diff(col_iSize, col_min);
+#else
             nscoord pref_minus_min = col_iSize - col_min;
+#endif
             col_iSize = col_iSize_before_adjust = col_min;
             if (pref_minus_min != 0) {
               float c = float(space) / float(basis.c);

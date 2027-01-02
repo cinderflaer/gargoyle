@@ -878,7 +878,11 @@ nsFloatManager::EllipseShapeInfo::EllipseShapeInfo(const nsPoint& aCenter,
 
   for (uint32_t b = 0; b < bSize; ++b) {
     bool bIsInExpandedRegion(b < bExpand);
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord bInAppUnits = fb_gfx_fm_app_u(b, bExpand, aAppUnitsPerDevPixel);
+#else
     nscoord bInAppUnits = (b - bExpand) * aAppUnitsPerDevPixel;
+#endif
     bool bIsMoreThanEllipseBEnd(bInAppUnits > mRadii.height);
 
     // Find the i intercept of the ellipse edge for this block row, and
@@ -903,7 +907,11 @@ nsFloatManager::EllipseShapeInfo::EllipseShapeInfo(const nsPoint& aCenter,
     int32_t iMax = iIntercept;
 
     for (uint32_t i = 0; i < iSize; ++i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      const uint32_t index = fb_gfx_fm_grid_idx(i, b, iSize);
+#else
       const uint32_t index = i + b * iSize;
+#endif
       MOZ_ASSERT(index < (iSize * bSize),
                  "Our distance field index should be in-bounds.");
 

@@ -833,9 +833,15 @@ void nsJXLDecoder::BuildCMSTransform() {
 // TODO: No native support for 16 bit float type yet; C++23 (bug 1880762) adds
 // optional support for float16_t.
 static float F16ToF32(uint16_t h) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t sign = fb_gfx_jxl_f16_sign(h);
+  uint32_t exp = fb_gfx_jxl_f16_exp(h);
+  uint32_t mantissa = fb_gfx_jxl_f16_mant(h);
+#else
   uint32_t sign = (h >> 15) & 1u;
   uint32_t exp = (h >> 10) & 0x1fu;
   uint32_t mantissa = h & 0x3ffu;
+#endif
   uint32_t f;
   if (exp == 0) {
     f = sign << 31;  // zero (subnormals treated as zero)

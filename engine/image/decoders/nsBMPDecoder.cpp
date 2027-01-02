@@ -367,7 +367,11 @@ void BitFields::Value::Set(uint32_t aMask) {
 
 MOZ_ALWAYS_INLINE uint8_t BitFields::Value::Get(uint32_t aValue) const {
   // Extract the unscaled value.
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t v = fb_gfx_bmp_mask_shift(aValue, mMask, mRightShift);
+#else
   uint32_t v = (aValue & mMask) >> mRightShift;
+#endif
 
   // Idea: to upscale v precisely we need to duplicate its bits, possibly
   // repeatedly, possibly partially in the last case, from bit 7 down to bit 0
@@ -451,7 +455,11 @@ bool BitFields::IsR8G8B8() const {
 uint32_t* nsBMPDecoder::RowBuffer() { return mRowBuffer.get() + mCurrentPos; }
 
 void nsBMPDecoder::ClearRowBufferRemainder() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t len = fb_gfx_bmp_rem_len(mH.mWidth, mCurrentPos);
+#else
   int32_t len = mH.mWidth - mCurrentPos;
+#endif
   memset(RowBuffer(), mMayHaveTransparency ? 0 : 0xFF, len * sizeof(uint32_t));
 }
 

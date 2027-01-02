@@ -894,7 +894,11 @@ void nsCSSGradientRenderer::Paint(gfxContext& aContext, const nsRect& aDest,
     }
 
     // Adjust gradient stop positions for the new gradient line.
+#ifdef MOZ_FIREBLOOD_GECKO
+    double scale = fb_gfx_grad_line_scale(lineLength, rectLen);
+#else
     double scale = lineLength / rectLen;
+#endif
     for (size_t i = 0; i < mStops.Length(); i++) {
       mStops[i].mPosition = (mStops[i].mPosition - offset) * fabs(scale);
     }
@@ -912,7 +916,11 @@ void nsCSSGradientRenderer::Paint(gfxContext& aContext, const nsRect& aDest,
       // Choose an instance of the repeated pattern that gives us all positive
       // stop-offsets.
       double lastStop = mStops[mStops.Length() - 1].mPosition;
+#ifdef MOZ_FIREBLOOD_GECKO
+      double stopDelta = fb_gfx_grad_stop_span(lastStop, firstStop);
+#else
       double stopDelta = lastStop - firstStop;
+#endif
       // If all the stops are in approximately the same place then logic below
       // will kick in that makes us draw just the last stop color, so don't
       // try to do anything in that case. We certainly need to avoid
@@ -921,7 +929,11 @@ void nsCSSGradientRenderer::Paint(gfxContext& aContext, const nsRect& aDest,
         double instanceCount = ceil(-firstStop / stopDelta);
         // Advance stops by instanceCount multiples of the period of the
         // repeating gradient.
+#ifdef MOZ_FIREBLOOD_GECKO
+        double offset = fb_gfx_grad_inst_off(instanceCount, stopDelta);
+#else
         double offset = instanceCount * stopDelta;
+#endif
         for (uint32_t i = 0; i < mStops.Length(); i++) {
           mStops[i].mPosition += offset;
         }

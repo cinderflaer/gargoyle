@@ -221,7 +221,11 @@ void nsHTMLFramesetFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
   static_assert(
       NS_MAX_FRAMESET_SPEC_COUNT < INT32_MAX / NS_MAX_FRAMESET_SPEC_COUNT,
       "Should not overflow numCells");
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t numCells = fb_gfx_fsf_num_cells(NumRows(), NumCols());
+#else
   int32_t numCells = NumRows() * NumCols();
+#endif
 
   static_assert(NS_MAX_FRAMESET_SPEC_COUNT <
                     UINT_MAX / sizeof(nsHTMLFramesetBorderFrame*),
@@ -372,7 +376,11 @@ void nsHTMLFramesetFrame::Scale(nscoord aDesired, int32_t aNumIndicies,
   }
 
   if (actual > 0) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    float factor = fb_gfx_fsf_factor(aDesired, actual);
+#else
     float factor = (float)aDesired / (float)actual;
+#endif
     actual = 0;
     // scale the items up or down
     for (int32_t i = 0; i < aNumIndicies; i++) {
@@ -391,7 +399,11 @@ void nsHTMLFramesetFrame::Scale(nscoord aDesired, int32_t aNumIndicies,
   }
 
   if (aNumIndicies > 0 && aDesired != actual) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t unit = fb_gfx_fsf_unit(aDesired, actual);
+#else
     int32_t unit = (aDesired > actual) ? 1 : -1;
+#endif
     for (int32_t i = 0; (i < aNumIndicies) && (aDesired != actual); i++) {
       int32_t j = aIndicies[i];
       if (CheckedInt<size_t>(j).value() < aItems.Length()) {
@@ -459,7 +471,11 @@ void nsHTMLFramesetFrame::CalculateRowCol(
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t percentMax = fb_gfx_fsf_pct_max(aSize, fixedTotal);
+#else
   int32_t percentMax = aSize - fixedTotal;
+#endif
   int32_t percentTotal = 0;
   // allocate the percentage sizes from what is left over from the fixed
   // allocation
@@ -478,7 +494,11 @@ void nsHTMLFramesetFrame::CalculateRowCol(
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t relativeMax = fb_gfx_fsf_rel_max(percentMax, percentTotal);
+#else
   int32_t relativeMax = percentMax - percentTotal;
+#endif
   int32_t relativeTotal = 0;
   // allocate the relative sizes from what is left over from the percent
   // allocation

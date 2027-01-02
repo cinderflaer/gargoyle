@@ -20,8 +20,13 @@ void FilterProcessing::ExtractAlpha_Scalar(const IntSize& size,
                                            int32_t alphaStride) {
   for (int32_t y = 0; y < size.height; y++) {
     for (int32_t x = 0; x < size.width; x++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t sourceIndex = fb_gfx_fps_src_idx(y, sourceStride, x);
+      int32_t targetIndex = fb_gfx_fps_dst_idx(y, alphaStride, x);
+#else
       int32_t sourceIndex = y * sourceStride + 4 * x;
       int32_t targetIndex = y * alphaStride + x;
+#endif
       alphaData[targetIndex] =
           sourceData[sourceIndex + B8G8R8A8_COMPONENT_BYTEOFFSET_A];
     }
@@ -42,8 +47,13 @@ static void ApplyMorphologyHorizontal_Scalar(
                 "unexpected morphology operator");
 
   for (int32_t y = aDestRect.Y(); y < aDestRect.YMost(); y++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t startX = fb_gfx_fps_span_lo(aDestRect.X(), aRadius);
+    int32_t endX = fb_gfx_fps_span_hi(aDestRect.X(), aRadius);
+#else
     int32_t startX = aDestRect.X() - aRadius;
     int32_t endX = aDestRect.X() + aRadius;
+#endif
     for (int32_t x = aDestRect.X(); x < aDestRect.XMost();
          x++, startX++, endX++) {
       int32_t sourceIndex = y * aSourceStride + 4 * startX;
@@ -99,7 +109,11 @@ static void ApplyMorphologyVertical_Scalar(
                     Operator == MORPHOLOGY_OPERATOR_DILATE,
                 "unexpected morphology operator");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t startY = fb_gfx_fps_start_y(aDestRect.Y(), aRadius);
+#else
   int32_t startY = aDestRect.Y() - aRadius;
+#endif
   int32_t endY = aDestRect.Y() + aRadius;
   for (int32_t y = aDestRect.Y(); y < aDestRect.YMost();
        y++, startY++, endY++) {

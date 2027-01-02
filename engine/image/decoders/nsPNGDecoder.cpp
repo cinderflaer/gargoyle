@@ -962,7 +962,13 @@ void nsPNGDecoder::DoYield(png_structp aPNGStruct) {
                                                    /* save = */ false);
 
   MOZ_ASSERT(pendingBytes < mLastChunkLength);
+#ifdef MOZ_FIREBLOOD_GECKO
+  size_t consumedBytes = static_cast<size_t>(
+      fb_gfx_png_consumed(static_cast<uint64_t>(mLastChunkLength),
+                          static_cast<uint64_t>(pendingBytes)));
+#else
   size_t consumedBytes = mLastChunkLength - min(pendingBytes, mLastChunkLength);
+#endif
 
   mNextTransition =
       Transition::ContinueUnbufferedAfterYield(State::PNG_DATA, consumedBytes);

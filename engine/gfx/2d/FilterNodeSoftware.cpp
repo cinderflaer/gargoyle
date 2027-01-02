@@ -2397,7 +2397,11 @@ static inline uint8_t ColorComponentAtPoint(
   const uint32_t f = 256;
   const int32_t lx = floor(x);
   const int32_t ly = floor(y);
+#ifdef MOZ_FIREBLOOD_GECKO
+  const int32_t tux = fb_gfx_fns_frac_q(x, lx, f);
+#else
   const int32_t tux = uint32_t((x - lx) * f);
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
   const int32_t tlx = fb_gfx_fns_lerp_inv(f, tux);
 #else
@@ -2441,8 +2445,13 @@ static void ConvolvePixel(const uint8_t* aSourceData, uint8_t* aTargetData,
   int32_t offsets[4] = {
       B8G8R8A8_COMPONENT_BYTEOFFSET_R, B8G8R8A8_COMPONENT_BYTEOFFSET_G,
       B8G8R8A8_COMPONENT_BYTEOFFSET_B, B8G8R8A8_COMPONENT_BYTEOFFSET_A};
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t channels = fb_gfx_fns_channels(aPreserveAlpha ? 1 : 0);
+  int32_t roundingAddition = fb_gfx_fns_round_add(shiftL);
+#else
   int32_t channels = aPreserveAlpha ? 3 : 4;
   int32_t roundingAddition = shiftL == 0 ? 0 : 1 << (shiftL - 1);
+#endif
 
   for (int32_t y = 0; y < aOrderY; y++) {
     CoordType sampleY = aY + (y - aTargetY) * aKernelUnitLengthY;
@@ -2590,7 +2599,11 @@ already_AddRefed<DataSourceSurface> FilterNodeConvolveMatrixSoftware::DoRender(
              "badly chosen float-to-int scale");
   int32_t shiftL, shiftR;
   TranslateDoubleToShifts(idealFactor, shiftL, shiftR);
+#ifdef MOZ_FIREBLOOD_GECKO
+  double factorFromShifts = fb_gfx_fns_shift_factor(shiftL, shiftR);
+#else
   double factorFromShifts = Float(1 << shiftL) / Float(1 << shiftR);
+#endif
   MOZ_ASSERT(255.0 * maxResultAbs * factorFromShifts <= INT32_MAX / 2.0,
              "badly chosen float-to-int scale");
 
