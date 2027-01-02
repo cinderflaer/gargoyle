@@ -1236,9 +1236,15 @@ gfxFloat gfxFontEntry::TrackingForCSSPx(gfxFloat aSize) const {
     return int16_t(mTrakValues[sizeIndex]);
   }
   // Requested size falls between two entries: interpolate value.
+#ifdef MOZ_FIREBLOOD_GECKO
+  double s0 = fb_gfx_fent_trak_s1(static_cast<int32_t>(mTrakSizeTable[sizeIndex - 1]));
+  double s1 = fb_gfx_fent_trak_s1(static_cast<int32_t>(mTrakSizeTable[sizeIndex]));
+  double t = fb_gfx_fent_trak_t(aSize, s0, s1);
+#else
   double s0 = mTrakSizeTable[sizeIndex - 1] / 65536.0;  // 16.16 -> float
   double s1 = mTrakSizeTable[sizeIndex] / 65536.0;
   double t = (aSize - s0) / (s1 - s0);
+#endif
   return (1.0 - t) * int16_t(mTrakValues[sizeIndex - 1]) +
          t * int16_t(mTrakValues[sizeIndex]);
 }

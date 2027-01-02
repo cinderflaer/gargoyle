@@ -979,7 +979,11 @@ struct nsGridContainerFrame::LineRange {
   void ReverseDirection(uint32_t aGridEnd) {
     MOZ_ASSERT(IsDefinite());
     MOZ_ASSERT(aGridEnd >= mEnd);
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t newStart = fb_gfx_grid_new_start(aGridEnd, mEnd);
+#else
     uint32_t newStart = aGridEnd - mEnd;
+#endif
     mEnd = aGridEnd - mStart;
     mStart = newStart;
   }
@@ -1783,8 +1787,13 @@ struct nsGridContainerFrame::TrackSizingFunctions {
     // Clamp the number of repeat tracks so that the last line <= kMaxLine.
     // (note that |numTracks| already includes one repeat() track)
     MOZ_ASSERT(numTracks >= NumRepeatTracks());
+#ifdef MOZ_FIREBLOOD_GECKO
+    const uint32_t maxRepeatTrackCount = fb_gfx_grid_max_rep_tracks(kMaxLine, numTracks);
+    const uint32_t maxRepetitions = fb_gfx_grid_max_reps(maxRepeatTrackCount, NumRepeatTracks());
+#else
     const uint32_t maxRepeatTrackCount = kMaxLine - numTracks;
     const uint32_t maxRepetitions = maxRepeatTrackCount / NumRepeatTracks();
+#endif
     return std::min(numRepeatTracks, maxRepetitions);
   }
 

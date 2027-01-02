@@ -51,6 +51,10 @@
 #include "nsExceptionHandler.h"
 #include "nsXULAppAPI.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 #ifdef XP_WIN
 #  include "mozilla/gfx/DeviceManagerDx.h"
 #  include "mozilla/widget/WinCompositorWidget.h"
@@ -2176,7 +2180,11 @@ void WebRenderBridgeParent::UpdateBoolParameters() {
   // be called again by FinishInitialization().
   if (mLateInit) {
     uint32_t bits = gfxVars::WebRenderBoolParameters();
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t changedBits = fb_gfx_wrbp_changed_bits(mBoolParameterBits, bits);
+#else
     uint32_t changedBits = mBoolParameterBits ^ bits;
+#endif
 
     for (auto paramName : MakeEnumeratedRange(wr::BoolParameter::Sentinel)) {
       uint32_t i = (uint32_t)paramName;
@@ -3098,7 +3106,11 @@ static void RecordPaintPhaseTelemetry(wr::RendererStats* aStats) {
   const double wrDL = aStats->wr_display_list_time;
   const double sceneBuild = aStats->scene_build_time;
   const double frameBuild = aStats->frame_build_time;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const double totalMs = fb_gfx_wrbp_total_ms(geckoDL, wrDL, sceneBuild, frameBuild);
+#else
   const double totalMs = geckoDL + wrDL + sceneBuild + frameBuild;
+#endif
 
   // If the total time was >= 16ms, then it's likely we missed a frame due to
   // painting. We bucket these metrics separately.
@@ -3109,7 +3121,11 @@ static void RecordPaintPhaseTelemetry(wr::RendererStats* aStats) {
 
   auto AsPercentage = [&](const double aTimeMs) -> double {
     MOZ_ASSERT(aTimeMs <= totalMs);
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_wrbp_pct_ms(aTimeMs, totalMs);
+#else
     return (aTimeMs / totalMs) * 100.0;
+#endif
   };
 
   auto RecordKey = [&](const nsCString& aKey, const double aTimeMs) -> void {

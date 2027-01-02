@@ -658,7 +658,11 @@ void nsTableFrame::AppendAnonymousColFrames(
   nsFrameList newColFrames;
 
   int32_t startIndex = mColFrames.Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t lastIndex = fb_gfx_tbl_last_idx(startIndex, aNumColsToAdd);
+#else
   int32_t lastIndex = startIndex + aNumColsToAdd - 1;
+#endif
 
   for (int32_t childX = startIndex; childX <= lastIndex; childX++) {
     // all anonymous cols that we create here use a pseudo ComputedStyle of the
@@ -757,7 +761,11 @@ void nsTableFrame::InsertCells(nsTArray<nsTableCellFrame*>& aCellFrames,
 int32_t nsTableFrame::DestroyAnonymousColFrames(int32_t aNumFrames) {
   // only remove cols that are of type eTypeAnonymous cell (they are at the end)
   int32_t endIndex = mColFrames.Length() - 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t startIndex = fb_gfx_tbl_start_idx(endIndex, aNumFrames);
+#else
   int32_t startIndex = (endIndex - aNumFrames) + 1;
+#endif
   int32_t numColsRemoved = 0;
   DestroyContext context(PresShell());
   for (int32_t colIdx = endIndex; colIdx >= startIndex; colIdx--) {

@@ -3019,8 +3019,13 @@ static nscoord ClampAndAlignWithPixels(nscoord aDesired, nscoord aBoundLower,
     return desired;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  double currentLayerVal = fb_gfx_scf_layer_val(aRes, aCurrent, aAppUnitsPerPixel);
+  double desiredLayerVal = fb_gfx_scf_layer_val(aRes, desired, aAppUnitsPerPixel);
+#else
   double currentLayerVal = (aRes * aCurrent) / aAppUnitsPerPixel;
   double desiredLayerVal = (aRes * desired) / aAppUnitsPerPixel;
+#endif
   double delta = desiredLayerVal - currentLayerVal;
   double nearestLayerVal = NS_round(delta) + currentLayerVal;
 
@@ -8145,7 +8150,11 @@ static void AppendScrollPositionsForSnap(
       nscoord targetCenter = (logicalTargetRect.BStart(writingMode) +
                               logicalTargetRect.BEnd(writingMode)) /
                              2;
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord halfSnapportSize = fb_gfx_scf_half_snap(containerBSize);
+#else
       nscoord halfSnapportSize = containerBSize / 2;
+#endif
       // Get the center of the target to align with the center of the snapport
       // depending on direction.
       nscoord candidate = std::clamp(targetCenter - halfSnapportSize,

@@ -274,10 +274,18 @@ static void PremultiplyChunkFallback(const uint8_t*& aSrc, uint8_t*& aDst,
     // Load and process 1 entire pixel at a time.
     uint32_t color = *reinterpret_cast<const uint32_t*>(aSrc);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t a = fb_gfx_swiz_src_a(color, aSrcAShift);
+#else
     uint32_t a = aSrcAShift ? color >> aSrcAShift : color & 0xFF;
+#endif
 
     // Isolate the R and B components.
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t rb = fb_gfx_swiz_src_rb(color, aSrcRGBShift);
+#else
     uint32_t rb = (color >> aSrcRGBShift) & 0x00FF00FF;
+#endif
     // Swap the order of R and B if necessary.
     if (aSwapRB) {
       rb = (rb >> 16) | (rb << 16);
@@ -292,7 +300,11 @@ static void PremultiplyChunkFallback(const uint8_t*& aSrc, uint8_t*& aDst,
 
     // Use same approximation as above, but G is shifted 8 bits left.
     // Alpha is left out and handled separately.
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t g = fb_gfx_swiz_src_g(color, aSrcRGBShift);
+#else
     uint32_t g = color & (0xFF00 << aSrcRGBShift);
+#endif
     g = g * a + (0x8000 << aSrcRGBShift);
     g = (g + (g >> 8)) & (0xFF0000 << aSrcRGBShift);
 
@@ -798,7 +810,11 @@ static void SwizzleChunkFallback(const uint8_t*& aSrc, uint8_t*& aDst,
       // Handle R and B swaps by exchanging words and masking.
       uint32_t rb =
           ((rgba << 16) | (rgba >> 16)) & (0x00FF00FF << aSrcRGBShift);
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t ga = fb_gfx_swiz_ga_mask(rgba, aSrcAShift, aSrcRGBShift);
+#else
       uint32_t ga = rgba & ((0xFF << aSrcAShift) | (0xFF00 << aSrcRGBShift));
+#endif
       rgba = rb | ga;
     }
 
@@ -1233,10 +1249,18 @@ static void SwizzleCmykRowFallback(const uint8_t* aSrc, uint8_t* aDst,
       color = ~color;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t ik = fb_gfx_swiz_ik(color);
+#else
     uint32_t ik = color >> 24;
+#endif
 
     // Isolate the iC and iY components (the even lanes).
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t icy = fb_gfx_swiz_icy(color);
+#else
     uint32_t icy = color & 0x00FF00FF;
+#endif
     // Swap the order of iC and iY if necessary.
     if constexpr (aSwapRB) {
       icy = (icy >> 16) | (icy << 16);
@@ -1250,7 +1274,11 @@ static void SwizzleCmykRowFallback(const uint8_t* aSrc, uint8_t* aDst,
     icy = (icy + ((icy >> 8) & 0x00FF00FF) + 0x00010001) & 0xFF00FF00;
 
     // Do the same for the M and K channels.
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t imk = fb_gfx_swiz_imk(color);
+#else
     uint32_t imk = (color >> 8) & 0x00FF00FF;
+#endif
     imk = imk * ik;
     imk = (imk + ((imk >> 8) & 0x00FF00FF) + 0x00010001) & 0xFF00FF00;
 

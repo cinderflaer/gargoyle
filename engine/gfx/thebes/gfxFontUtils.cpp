@@ -690,7 +690,11 @@ uint32_t gfxFontUtils::MapCharToGlyphFormat4(const uint8_t* aBuf,
   // of the table, provided that doesn't put us beyond the target
   // value from the outset.
   uint32_t powerOf2 = mozilla::FindHighestBit(segCount);
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t segOffset = fb_gfx_futil_seg_off(segCount, powerOf2);
+#else
   uint32_t segOffset = segCount - powerOf2;
+#endif
   uint32_t idx = 0;
 
   if (uint16_t(startCodes[segOffset]) <= aCh) {
@@ -772,7 +776,11 @@ uint32_t gfxFontUtils::MapCharToGlyphFormat12or13(const uint8_t* aBuf,
   // of the table, provided that doesn't put us beyond the target
   // value from the outset.
   uint32_t powerOf2 = mozilla::FindHighestBit(numGroups);
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t rangeOffset = fb_gfx_futil_range_off(numGroups, powerOf2);
+#else
   uint32_t rangeOffset = numGroups - powerOf2;
+#endif
   uint32_t range = 0;
   uint32_t startCharCode;
 
@@ -1154,8 +1162,13 @@ nsresult gfxFontUtils::RenameFont(const nsAString& aName,
   if (dataLength + nameTableSize > UINT32_MAX) return NS_ERROR_FAILURE;
 
   // bug 505386 - need to handle unpadded font length
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t paddedFontDataSize = fb_gfx_futil_pad4(aFontDataLength);
+  uint32_t adjFontDataSize = fb_gfx_futil_adj_size(paddedFontDataSize, nameTableSize);
+#else
   uint32_t paddedFontDataSize = (aFontDataLength + 3) & ~3;
   uint32_t adjFontDataSize = paddedFontDataSize + nameTableSize;
+#endif
 
   // create new buffer: old font data plus new name table
   if (!aNewFont->AppendElements(adjFontDataSize, fallible))

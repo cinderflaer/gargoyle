@@ -7,6 +7,10 @@
 #include "mozilla/PresShell.h"
 #include "nsRefreshDriver.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla::layers {
 
 NS_IMETHODIMP
@@ -133,7 +137,11 @@ bool APZTaskRunnable::IsRegisteredWithCurrentPresShell() const {
   if (PresShell* presShell = mController->GetTopLevelPresShell()) {
     current = presShell->GetPresShellId();
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_apztr_shell_eq(mRegisteredPresShellId, current) != 0;
+#else
   return mRegisteredPresShellId == current;
+#endif
 }
 
 void APZTaskRunnable::EnsureRegisterAsEarlyRunner() {

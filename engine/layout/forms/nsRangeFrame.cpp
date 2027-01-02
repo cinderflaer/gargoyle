@@ -367,7 +367,11 @@ Decimal nsRangeFrame::GetValueAtEventPoint(WidgetGUIEvent* aEvent) {
     if (traversableDistance <= 0) {
       return minimum;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord posAtStart = fb_gfx_rng_pos_start(rangeRect.y, thumbSize.height);
+#else
     nscoord posAtStart = rangeRect.y + thumbSize.height / 2;
+#endif
     nscoord posAtEnd = posAtStart + traversableDistance;
     nscoord posOfPoint = std::clamp(point.y, posAtStart, posAtEnd);
     // For a vertical range, the top (posAtStart) is the highest value, so we

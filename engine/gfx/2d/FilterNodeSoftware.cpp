@@ -1847,8 +1847,13 @@ static void TransferComponents(
 
   for (int32_t y = 0; y < size.height; y++) {
     for (int32_t x = 0; x < size.width; x++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t sourceIndex = fb_gfx_fns_pix_idx(y, sourceStride, x, BytesPerPixel);
+      uint32_t targetIndex = fb_gfx_fns_pix_idx(y, targetStride, x, BytesPerPixel);
+#else
       uint32_t sourceIndex = y * sourceStride + x * BytesPerPixel;
       uint32_t targetIndex = y * targetStride + x * BytesPerPixel;
+#endif
       for (uint32_t i = 0; i < BytesPerPixel; i++) {
         targetData[targetIndex + i] =
             aLookupTables[i][sourceData[sourceIndex + i]];
@@ -2004,7 +2009,12 @@ bool FilterNodeTableTransferSoftware::FillLookupTableImpl(
   }
 
   for (size_t i = 0; i < aTable.size(); i++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t k = fb_gfx_fns_lut_idx_m1(static_cast<uint32_t>(i),
+                                       static_cast<uint32_t>(tvLength));
+#else
     uint32_t k = (i * (tvLength - 1)) / 255;
+#endif
     Float v1 = aTableValues[k];
     Float v2 = aTableValues[std::min(k + 1, tvLength - 1)];
     int32_t val = NS_lround(255 * (v1 + (i / 255.0f - k / float(tvLength - 1)) *
@@ -2062,7 +2072,12 @@ bool FilterNodeDiscreteTransferSoftware::FillLookupTableImpl(
   }
 
   for (size_t i = 0; i < aTable.size(); i++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t k = fb_gfx_fns_lut_idx(static_cast<uint32_t>(i),
+                                    static_cast<uint32_t>(tvLength));
+#else
     uint32_t k = (i * tvLength) / 255;
+#endif
     k = std::min(k, tvLength - 1);
     Float v = aTableValues[k];
     int32_t val = NS_lround(255 * v);
@@ -2358,7 +2373,11 @@ static inline uint8_t ColorComponentAtPoint(const uint8_t* aData,
                                             ptrdiff_t c) {
   DebugOnlyCheckColorSamplingAccess(&aData[y * aStride + bpp * x + c],
                                     aBoundsBegin, aBoundsEnd);
+#ifdef MOZ_FIREBLOOD_GECKO
+  return aData[fb_gfx_fns_sample_off(y, aStride, x, bpp, c)];
+#else
   return aData[y * aStride + bpp * x + c];
+#endif
 }
 
 static inline int32_t ColorAtPoint(const uint8_t* aData, ptrdiff_t aStride,
@@ -2379,7 +2398,11 @@ static inline uint8_t ColorComponentAtPoint(
   const int32_t lx = floor(x);
   const int32_t ly = floor(y);
   const int32_t tux = uint32_t((x - lx) * f);
+#ifdef MOZ_FIREBLOOD_GECKO
+  const int32_t tlx = fb_gfx_fns_lerp_inv(f, tux);
+#else
   const int32_t tlx = f - tux;
+#endif
   const int32_t tuy = uint32_t((y - ly) * f);
   const int32_t tly = f - tuy;
   const uint8_t& cll = ColorComponentAtPoint(aData, aStride, aBoundsBegin,

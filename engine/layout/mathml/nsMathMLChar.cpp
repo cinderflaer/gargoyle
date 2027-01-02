@@ -660,7 +660,11 @@ static nscoord ComputeSizeFromParts(nsPresContext* aPresContext,
 
   // This also takes into account the fact that, if the glue has no size,
   // then the character can't be lengthened.
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord maxSize = fb_gfx_mmlc_max_size(sum, joins, oneDevPixel, maxGlyphs, aSizes[glue]);
+#else
   nscoord maxSize = sum - 2 * joins * oneDevPixel + maxGlyphs * aSizes[glue];
+#endif
   if (maxSize < aTargetSize) {
     return maxSize;  // settle with the maximum size
   }
@@ -1317,7 +1321,12 @@ nsresult nsMathMLChar::StretchInternal(
       aDesiredStretchSize.ascent = nscoord_MAX;
       aDesiredStretchSize.descent = 0;
     } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord height = fb_gfx_mmlc_total_h(aDesiredStretchSize.ascent,
+                                           aDesiredStretchSize.descent);
+#else
       nscoord height = aDesiredStretchSize.ascent + aDesiredStretchSize.descent;
+#endif
       if (height == 0) {
         if (aMaxSizeIsAbsolute) {
           aDesiredStretchSize.ascent =

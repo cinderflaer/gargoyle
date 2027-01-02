@@ -6,6 +6,10 @@
 
 #include "mozilla/glean/GfxMetrics.h"  // for Glean telemetry
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla {
 namespace layers {
 
@@ -63,7 +67,12 @@ void PotentialCheckerboardDurationTracker::InTransform(bool aInTransform,
 }
 
 bool PotentialCheckerboardDurationTracker::Tracking() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_pcdt_tracking(mInTransform ? 1 : 0,
+                              mInCheckerboard ? 1 : 0) != 0;
+#else
   return mInTransform || mInCheckerboard;
+#endif
 }
 
 }  // namespace layers

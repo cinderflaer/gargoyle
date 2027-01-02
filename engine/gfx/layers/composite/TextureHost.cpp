@@ -37,6 +37,10 @@
 #include "nsAString.h"
 #include "nsPrintfCString.h"  // for nsPrintfCString
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 #ifdef XP_MACOSX
 #  include "../opengl/MacIOSurfaceTextureHostOGL.h"
 #endif
@@ -504,7 +508,13 @@ BufferTextureHost::~BufferTextureHost() = default;
 void BufferTextureHost::DeallocateDeviceData() {}
 
 bool BufferTextureHost::IsYCbCr() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_thost_is_ycbcr(
+             static_cast<int32_t>(mDescriptor.type()),
+             static_cast<int32_t>(BufferDescriptor::TYCbCrDescriptor)) != 0;
+#else
   return mDescriptor.type() == BufferDescriptor::TYCbCrDescriptor;
+#endif
 }
 
 void BufferTextureHost::CreateRenderTexture(
@@ -667,7 +677,13 @@ void TextureHost::ReadUnlock() {
 }
 
 bool TextureHost::NeedsYFlip() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_thost_needs_yflip(
+             static_cast<uint32_t>(mFlags),
+             static_cast<uint32_t>(TextureFlags::ORIGIN_BOTTOM_LEFT)) != 0;
+#else
   return bool(mFlags & TextureFlags::ORIGIN_BOTTOM_LEFT);
+#endif
 }
 
 void BufferTextureHost::UnbindTextureSource() {

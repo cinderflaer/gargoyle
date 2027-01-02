@@ -903,7 +903,11 @@ bool gfxShapedText::FilterIfIgnorable(uint32_t aIndex, uint32_t aCh,
   // combining jamos; see bug 1238243.
   auto* charGlyphs = GetCharacterGlyphs();
   auto category = GetGeneralCategory(aCh);
+#ifdef MOZ_FIREBLOOD_GECKO
+  const uint32_t charLength = fb_gfx_font_utf16_len(aCh);
+#else
   const uint32_t charLength = aCh > 0xFFFF ? 2 : 1;
+#endif
   if (category == HB_UNICODE_GENERAL_CATEGORY_OTHER_LETTER &&
       aIndex + charLength < GetLength() &&
       !charGlyphs[aIndex + charLength].IsClusterStart()) {
@@ -1600,8 +1604,13 @@ void gfxFont::CheckForFeaturesInvolvingSpace() const {
           continue;
         }
         flags = flags | gfxFontEntry::SpaceFeatures::HasFeatures;
+#ifdef MOZ_FIREBLOOD_GECKO
+        uint32_t index = fb_gfx_font_bit_idx(static_cast<uint32_t>(s));
+        uint32_t bit = fb_gfx_font_bit_off(static_cast<uint32_t>(s));
+#else
         uint32_t index = static_cast<uint32_t>(s) >> 5;
         uint32_t bit = static_cast<uint32_t>(s) & 0x1f;
+#endif
         MutexAutoLock lock(mFontEntry->mFeatureInfoLock);
         if (isDefaultFeature) {
           mFontEntry->mDefaultSubSpaceFeatures[index] |= (1 << bit);
@@ -3305,7 +3314,11 @@ bool gfxFont::MeasureGlyphs(const gfxTextRun* aTextRun, uint32_t aStart,
             aExtents->GetContainedGlyphWidthAppUnitsLocked(glyphIndex);
         if (extentsWidth != gfxGlyphExtents::INVALID_WIDTH &&
             aBoundingBoxType == LOOSE_INK_EXTENTS) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          double glyphStart = fb_gfx_font_glyph_start(aIsRTL ? 1 : 0, x, advance, extentsWidth);
+#else
           double glyphStart = aIsRTL ? x + advance - extentsWidth : x;
+#endif
           UnionRange(glyphStart, aAdvanceMin, aAdvanceMax);
           UnionRange(glyphStart + extentsWidth, aAdvanceMin, aAdvanceMax);
         } else {

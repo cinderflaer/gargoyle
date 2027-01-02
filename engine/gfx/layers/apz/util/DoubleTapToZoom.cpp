@@ -24,6 +24,10 @@
 #include "nsStyleConsts.h"
 #include "nsTableCellFrame.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla {
 namespace layers {
 
@@ -204,11 +208,19 @@ static bool RectHasAlmostSameZoomLevel(const CSSRect& aRect,
   float availHeight = std::min(
       aRect.Width() * aCompositedArea.Height() / aCompositedArea.Width(),
       aRect.Height());
+#ifdef MOZ_FIREBLOOD_GECKO
+  float showing = fb_gfx_dttz_showing(overlapArea, aRect.Width(), availHeight);
+  float ratioW = fb_gfx_dttz_ratio(aRect.Width(), aCompositedArea.Width());
+  float ratioH = fb_gfx_dttz_ratio(aRect.Height(), aCompositedArea.Height());
+
+  return fb_gfx_dttz_covers_area(showing, ratioW, ratioH) != 0;
+#else
   float showing = overlapArea / (aRect.Width() * availHeight);
   float ratioW = aRect.Width() / aCompositedArea.Width();
   float ratioH = aRect.Height() / aCompositedArea.Height();
 
   return showing > 0.9 && (ratioW > 0.9 || ratioH > 0.9);
+#endif
 }
 
 }  // namespace
@@ -359,7 +371,11 @@ ZoomTarget CalculateRectToZoomTo(
     // Calculate the height of the rect if it had the same aspect ratio as
     // aMetrics.mVisualViewport.
     const float widthRatio = rect.Width() / aMetrics.mVisualViewport.Width();
+#ifdef MOZ_FIREBLOOD_GECKO
+    float targetHeight = fb_gfx_dttz_target_h(aMetrics.mVisualViewport.Height(), widthRatio);
+#else
     float targetHeight = aMetrics.mVisualViewport.Height() * widthRatio;
+#endif
 
     // We don't want to cut off the top or bottoms of replaced elements that are
     // square or wider in aspect ratio.
@@ -390,7 +406,11 @@ ZoomTarget CalculateRectToZoomTo(
     } else if (targetHeight < rect.Height()) {
       // Trim the height so that the target rect has the same aspect ratio as
       // aMetrics.mVisualViewport, centering it around the user tap point.
+#ifdef MOZ_FIREBLOOD_GECKO
+      float newY = fb_gfx_dttz_center_y(documentRelativePoint.y, targetHeight);
+#else
       float newY = documentRelativePoint.y - (targetHeight * 0.5f);
+#endif
       if ((newY + targetHeight) > rect.YMost()) {
         rect.MoveByY(rect.Height() - targetHeight);
       } else if (newY > rect.Y()) {

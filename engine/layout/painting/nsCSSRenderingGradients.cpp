@@ -66,7 +66,11 @@ static CSSPoint ComputeGradientLineEndFromAngle(const CSSPoint& aStart,
   CSSPoint farthestCorner(dx > 0 ? aBoxSize.width : 0,
                           dy > 0 ? aBoxSize.height : 0);
   CSSPoint delta = farthestCorner - aStart;
+#ifdef MOZ_FIREBLOOD_GECKO
+  double u = fb_gfx_grad_cross_u(delta.x, delta.y, dx, dy);
+#else
   double u = delta.x * dy - delta.y * dx;
+#endif
   return farthestCorner + CSSPoint(-u * dy, u * dx);
 }
 
@@ -435,7 +439,11 @@ static void ResolveMidpoints(nsTArray<ColorStop>& stops) {
     // 9 points were chosen since it is the minimum number of stops that always
     // give the smoothest appearace regardless of midpoint position and
     // difference in luminance of the end points.
+#ifdef MOZ_FIREBLOOD_GECKO
+    float midpoint = fb_gfx_grad_stop_mid(offset, offset1, offset2);
+#else
     float midpoint = (offset - offset1) / (offset2 - offset1);
+#endif
     ColorStop newStops[9];
     if (midpoint > .5f) {
       for (size_t y = 0; y < 7; y++) {
@@ -514,7 +522,12 @@ static void ResolvePremultipliedAlpha(nsTArray<ColorStop>& aStops) {
           NSToIntFloor(fabsf(leftStop.mColor.alpha - rightStop.mColor.alpha) /
                        kAlphaIncrementPerGradientStep);
       for (size_t y = 1; y < stepCount; y++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        float frac = fb_gfx_grad_step_frac(static_cast<uint64_t>(y),
+                                           static_cast<uint64_t>(stepCount));
+#else
         float frac = static_cast<float>(y) / stepCount;
+#endif
         ColorStop newStop(
             Interpolate(leftStop.mPosition, rightStop.mPosition, frac), false,
             Interpolate(leftStop.mColor, rightStop.mColor, frac));
@@ -532,7 +545,11 @@ static ColorStop InterpolateColorStop(const ColorStop& aFirst,
   MOZ_ASSERT(aFirst.mPosition <= aPosition);
   MOZ_ASSERT(aPosition <= aSecond.mPosition);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  double delta = fb_gfx_grad_stop_delta(aSecond.mPosition, aFirst.mPosition);
+#else
   double delta = aSecond.mPosition - aFirst.mPosition;
+#endif
   if (delta < 1e-6) {
     return ColorStop(aPosition, false, aDefault);
   }

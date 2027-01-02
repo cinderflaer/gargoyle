@@ -321,7 +321,12 @@ class MOZ_STACK_CLASS nsFlexContainerFrame::FlexboxAxisTracker {
     // If we're row-oriented, and our writing mode is NOT vertical,
     // or we're column-oriented and our writing mode IS vertical,
     // then our main axis is horizontal. This handles all cases:
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_flex_is_horiz(IsRowOriented() ? 1 : 0,
+                                 mWM.IsVertical() ? 1 : 0) != 0;
+#else
     return IsRowOriented() != mWM.IsVertical();
+#endif
   }
 
   // Returns true if this flex item's inline axis in aItemWM is parallel (or
@@ -3997,7 +4002,11 @@ void FlexLine::ComputeCrossSizeAndBaseline(
 
       nscoord crossStartToBaseline = item.BaselineOffsetFromOuterCrossEdge(
           aAxisTracker.CrossAxisPhysicalStartSide(), usingItemFirstBaseline);
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord crossEndToBaseline = fb_gfx_flex_cross_end_bl(curOuterCrossSize, crossStartToBaseline);
+#else
       nscoord crossEndToBaseline = curOuterCrossSize - crossStartToBaseline;
+#endif
 
       // Now, update our "largest" values for these (across all the flex items
       // in this flex line), so we can use them in computing the line's cross
