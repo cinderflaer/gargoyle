@@ -3167,7 +3167,11 @@ nsresult nsHttpTransaction::HandleContent(char* buf, uint32_t count,
       *contentRead = count;
       // mContentLength might need to be increased...
       int64_t position = mContentRead + int64_t(count);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_htx4_cl_grows(position, mContentLength) != 0) {
+#else
       if (position > mContentLength) {
+#endif
         mContentLength = position;
         // mResponseHead->SetContentLength(mContentLength);
       }
@@ -3178,7 +3182,11 @@ nsresult nsHttpTransaction::HandleContent(char* buf, uint32_t count,
     *contentRead = count;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_has_content_read(*contentRead) != 0) {
+#else
   if (*contentRead) {
+#endif
     // update count of content bytes read and report progress...
     mContentRead += *contentRead;
   }
@@ -3253,7 +3261,12 @@ nsresult nsHttpTransaction::ProcessData(char* buf, uint32_t count,
     count -= bytesConsumed;
 
     // if buf has some content in it, shift bytes to top of buf.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_htx4_need_shift_buf(count, bytesConsumed) != 0)
+      memmove(buf, buf + bytesConsumed, count);
+#else
     if (count && bytesConsumed) memmove(buf, buf + bytesConsumed, count);
+#endif
 
     if (mResponseHead && mHaveAllHeaders) {
       if (mConnection->IsProxyConnectInProgress()) {
@@ -3337,11 +3350,20 @@ void nsHttpTransaction::ReportResponseHeader(uint32_t aSubType) {
 // connection (i.e. added to a new h1 conn, an idle http connection, etc..) It
 // is safe to call this multiple times with it only having an effect once.
 void nsHttpTransaction::DispatchedAsBlocking() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_already_blocking(mDispatchedAsBlocking ? 1u : 0u) != 0)
+    return;
+#else
   if (mDispatchedAsBlocking) return;
+#endif
 
   LOG(("nsHttpTransaction %p dispatched as blocking\n", this));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_no_req_ctx(mRequestContext ? 1u : 0u) != 0) return;
+#else
   if (!mRequestContext) return;
+#endif
 
   LOG(
       ("nsHttpTransaction adding blocking transaction %p from "
@@ -3353,7 +3375,12 @@ void nsHttpTransaction::DispatchedAsBlocking() {
 }
 
 void nsHttpTransaction::RemoveDispatchedAsBlocking() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_not_blocking(mRequestContext ? 1u : 0u,
+                               mDispatchedAsBlocking ? 1u : 0u) != 0) {
+#else
   if (!mRequestContext || !mDispatchedAsBlocking) {
+#endif
     LOG(("nsHttpTransaction::RemoveDispatchedAsBlocking this=%p not blocking",
          this));
     return;
@@ -3395,7 +3422,11 @@ void nsHttpTransaction::ReleaseBlockingTransaction() {
 void nsHttpTransaction::DisableSpdy() {
   mCaps |= NS_HTTP_DISALLOW_SPDY;
   MutexAutoLock lock(mLock);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_spdy_has_conn_info(mConnInfo ? 1u : 0u) != 0) {
+#else
   if (mConnInfo) {
+#endif
     mConnInfo = mConnInfo->Mutate().SetNoSpdy(true).Finalize();
   }
 }
@@ -3462,7 +3493,11 @@ void nsHttpTransaction::RemoveAltSvcUsedHeader() {
 
 void nsHttpTransaction::Deactivate() {
   MOZ_ASSERT(OnSocketThread());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_is_activated(mActivated ? 1u : 0u) != 0) {
+#else
   if (mActivated) {
+#endif
     gHttpHandler->ConnMgr()->RemoveActiveTransaction(this);
     mActivated = false;
   }
@@ -3480,7 +3515,13 @@ void nsHttpTransaction::CheckForStickyAuthScheme() {
 }
 
 void nsHttpTransaction::CheckForStickyAuthSchemeAt(nsHttpAtom const& header) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_is_already_sticky(
+          static_cast<uint32_t>(mCaps),
+          static_cast<uint32_t>(NS_HTTP_STICKY_CONNECTION)) != 0) {
+#else
   if (mCaps & NS_HTTP_STICKY_CONNECTION) {
+#endif
     LOG(("  already sticky"));
     return;
   }
@@ -3578,7 +3619,13 @@ void nsHttpTransaction::BootstrapTimings(TimingStruct times) {
 void nsHttpTransaction::SetDomainLookupStart(mozilla::TimeStamp timeStamp,
                                              bool onlyIfNull) {
   mozilla::MutexAutoLock lock(mLock);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx4_skip_nonnull_dls(
+          onlyIfNull ? 1u : 0u,
+          mTimings.domainLookupStart.IsNull() ? 1u : 0u) != 0) {
+#else
   if (onlyIfNull && !mTimings.domainLookupStart.IsNull()) {
+#endif
     return;  // We only set the timestamp if it was previously null
   }
   mTimings.domainLookupStart = timeStamp;

@@ -3556,12 +3556,22 @@ nsresult CacheFileIOManager::TruncateSeekSetEOFInternal(
   aHandle->mFileSize = aEOFPos;
   uint32_t newSizeInK = aHandle->FileSizeInK();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi2_trunc_idx_update(oldSizeInK, newSizeInK,
+                                   aHandle->IsDoomed() ? 1u : 0u,
+                                   aHandle->IsSpecialFile() ? 1u : 0u) != 0) {
+#else
   if (oldSizeInK != newSizeInK && !aHandle->IsDoomed() &&
       !aHandle->IsSpecialFile()) {
+#endif
     CacheIndex::UpdateEntry(aHandle->Hash(), nullptr, nullptr, nullptr, nullptr,
                             nullptr, &newSizeInK);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cfi2_trunc_grew_kb(oldSizeInK, newSizeInK) != 0) {
+#else
     if (oldSizeInK < newSizeInK) {
+#endif
       EvictIfOverLimitInternal();
     }
   }
@@ -3620,7 +3630,11 @@ nsresult CacheFileIOManager::RenameFileInternal(CacheFileHandle* aHandle,
 
   MOZ_ASSERT(aHandle->IsSpecialFile());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi2_rename_doomed(aHandle->IsDoomed() ? 1u : 0u) != 0) {
+#else
   if (aHandle->IsDoomed()) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -3663,7 +3677,11 @@ nsresult CacheFileIOManager::RenameFileInternal(CacheFileHandle* aHandle,
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi2_rename_no_file(aHandle->FileExists() ? 1u : 0u) != 0) {
+#else
   if (!aHandle->FileExists()) {
+#endif
     aHandle->mKey = aNewName;
     return NS_OK;
   }
@@ -3800,7 +3818,11 @@ nsresult CacheFileIOManager::OverLimitEvictionInternal() {
   // value. Otherwise we would need to set it to false on every failing place.
   mOverLimitEvicting = false;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi2_evict_shutdown(mShuttingDown ? 1u : 0u) != 0) {
+#else
   if (mShuttingDown) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
 
@@ -3828,7 +3850,11 @@ nsresult CacheFileIOManager::OverLimitEvictionInternal() {
     uint32_t cacheLimit = CacheObserver::DiskCacheCapacity();
     uint32_t freeSpaceLimit = CacheObserver::DiskFreeSpaceSoftLimit();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cfi2_cache_over_cap(cacheUsage, cacheLimit) != 0) {
+#else
     if (cacheUsage > cacheLimit) {
+#endif
       LOG(
           ("CacheFileIOManager::OverLimitEvictionInternal() - Cache size over "
            "limit. [cacheSize=%ukB, limit=%ukB]",
@@ -3873,7 +3899,12 @@ nsresult CacheFileIOManager::OverLimitEvictionInternal() {
       return NS_OK;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cfi2_evict_should_yield(
+            CacheIOThread::YieldAndRerun() ? 1u : 0u) != 0) {
+#else
     if (CacheIOThread::YieldAndRerun()) {
+#endif
       LOG(
           ("CacheFileIOManager::OverLimitEvictionInternal() - Breaking loop "
            "for higher level events."));
@@ -3888,7 +3919,11 @@ nsresult CacheFileIOManager::OverLimitEvictionInternal() {
     NS_ENSURE_SUCCESS(rv, rv);
 
     rv = DoomFileByKeyInternal(&hash);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cfi2_evict_doom_ok(NS_SUCCEEDED(rv) ? 1u : 0u) != 0) {
+#else
     if (NS_SUCCEEDED(rv)) {
+#endif
       consecutiveFailures = 0;
     } else if (rv == NS_ERROR_NOT_AVAILABLE) {
       LOG(
@@ -4010,7 +4045,11 @@ nsresult CacheFileIOManager::EvictAllInternal() {
   }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi2_need_cache_tree(mTreeCreated ? 1u : 0u) != 0) {
+#else
   if (!mTreeCreated) {
+#endif
     rv = CreateCacheTree();
     if (NS_FAILED(rv)) {
       return rv;
@@ -4023,7 +4062,12 @@ nsresult CacheFileIOManager::EvictAllInternal() {
 
   for (uint32_t i = 0; i < handles.Length(); ++i) {
     rv = DoomFileInternal(handles[i]);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (NS_WARN_IF(fb_net_cfi2_evict_all_doom_fail(
+                       NS_FAILED(rv) ? 1u : 0u) != 0)) {
+#else
     if (NS_WARN_IF(NS_FAILED(rv))) {
+#endif
       LOG(
           ("CacheFileIOManager::EvictAllInternal() - Cannot doom handle "
            "[handle=%p]",

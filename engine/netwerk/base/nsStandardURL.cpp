@@ -2676,7 +2676,14 @@ nsStandardURL::Resolve(const nsACString& in, nsACString& out) {
     if (SegmentIs(mScheme, relpath, scheme, true)) {
       // mScheme and Scheme are the same
       // but this can still be relative
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_surl5_has_scheme_slashes(
+              (strncmp(relpath + scheme.mPos + scheme.mLen, "://", 3) == 0)
+                  ? 1u
+                  : 0u) != 0) {
+#else
       if (strncmp(relpath + scheme.mPos + scheme.mLen, "://", 3) == 0) {
+#endif
         // now this is really absolute
         // because a :// follows the scheme
         result = NS_xstrdup(relpath);
@@ -2717,7 +2724,11 @@ nsStandardURL::Resolve(const nsACString& in, nsACString& out) {
         break;
       case '?':
         // overwrite the existing ?query and #ref
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_surl5_has_query_seg(mQuery.mLen) != 0) {
+#else
         if (mQuery.mLen >= 0) {
+#endif
           len = mQuery.mPos - 1;
         } else if (mRef.mLen >= 0) {
           len = mRef.mPos - 1;
@@ -2728,7 +2739,11 @@ nsStandardURL::Resolve(const nsACString& in, nsACString& out) {
       case '#':
       case '\0':
         // overwrite the existing #ref
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_surl5_no_ref_seg(mRef.mLen) != 0) {
+#else
         if (mRef.mLen < 0) {
+#endif
           len = mPath.mPos + mPath.mLen;
         } else {
           len = mRef.mPos - 1;
@@ -2750,7 +2765,11 @@ nsStandardURL::Resolve(const nsACString& in, nsACString& out) {
     // locate result path
     resultPath = result + mPath.mPos;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl5_resolve_oom(result ? 1u : 0u) != 0) {
+#else
   if (!result) {
+#endif
     return NS_ERROR_OUT_OF_MEMORY;
   }
 
@@ -2799,7 +2818,13 @@ nsStandardURL::GetCommonBaseSpec(nsIURI* uri2, nsACString& aResult) {
 
   // if uri's are equal, then return uri as is
   bool isEquals = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl5_common_base_eq(
+          NS_SUCCEEDED(Equals(uri2, &isEquals)) ? 1u : 0u,
+          isEquals ? 1u : 0u) != 0) {
+#else
   if (NS_SUCCEEDED(Equals(uri2, &isEquals)) && isEquals) {
+#endif
     return GetSpec(aResult);
   }
 
@@ -2883,7 +2908,11 @@ nsStandardURL::GetRelativeSpec(nsIURI* uri2, nsACString& aResult) {
              SegmentIs(mUsername, stdurl2->mSpec.get(), stdurl2->mUsername) &&
              SegmentIs(mPassword, stdurl2->mSpec.get(), stdurl2->mPassword) &&
              (Port() == stdurl2->Port());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl5_rel_not_equal(isEquals ? 1u : 0u) != 0) {
+#else
   if (!isEquals) {
+#endif
     return uri2->GetSpec(aResult);
   }
 
@@ -3038,7 +3067,11 @@ nsresult nsStandardURL::SetFilePath(const nsACString& input) {
 
   // if there isn't a filepath, then there can't be anything
   // after the path either.  this url is likely uninitialized.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl5_no_filepath(mFilepath.mLen) != 0) {
+#else
   if (mFilepath.mLen < 0) {
+#endif
     return SetPathQueryRef(str);
   }
 
@@ -3074,7 +3107,12 @@ nsresult nsStandardURL::SetFilePath(const nsACString& input) {
     spec.Assign(mSpec.get(), mPath.mPos);
 
     // ensure leading '/'
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_surl5_need_leading_slash(
+            static_cast<uint8_t>(filepath[dirPos])) != 0) {
+#else
     if (filepath[dirPos] != '/') {
+#endif
       spec.Append('/');
     }
 
@@ -3156,7 +3194,11 @@ nsresult nsStandardURL::SetQueryWithEncoding(const nsACString& input,
   LOG(("nsStandardURL::SetQuery [query=%s]\n", query));
   auto onExitGuard = MakeScopeExit([&] { SanityCheck(); });
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl5_is_utf_enc(IsUTFEncoding(encoding) ? 1u : 0u) != 0) {
+#else
   if (IsUTFEncoding(encoding)) {
+#endif
     encoding = nullptr;
   }
 
@@ -3194,7 +3236,11 @@ nsresult nsStandardURL::SetQueryWithEncoding(const nsACString& input,
 
   query = filteredURI.get();
   int32_t queryLen = filteredURI.Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl5_query_has_qmark(static_cast<uint8_t>(query[0])) != 0) {
+#else
   if (query[0] == '?') {
+#endif
     query++;
     queryLen--;
   }

@@ -2159,7 +2159,11 @@ nsresult CacheStorageService::CheckStorageEntry(CacheStorage const* aStorage,
   nsAutoCString contextKey;
   CacheFileUtils::AppendKeyPrefix(aStorage->LoadInfo(), contextKey);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_check_is_mem_tag(aStorage->WriteToDisk() ? 1u : 0u) != 0) {
+#else
   if (!aStorage->WriteToDisk()) {
+#endif
     AppendMemoryStorageTag(contextKey);
   }
 
@@ -2184,7 +2188,11 @@ nsresult CacheStorageService::CheckStorageEntry(CacheStorage const* aStorage,
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_check_mem_miss(aStorage->WriteToDisk() ? 1u : 0u) != 0) {
+#else
   if (!aStorage->WriteToDisk()) {
+#endif
     // Memory entry, nothing more to do.
     LOG(("  not found in hash tables"));
     return NS_OK;
@@ -2247,7 +2255,13 @@ nsresult CacheStorageService::GetCacheIndexEntryAttrs(
     return rv;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_idx_not_exists(
+          static_cast<uint32_t>(status),
+          static_cast<uint32_t>(CacheIndex::EXISTS)) != 0) {
+#else
   if (status != CacheIndex::EXISTS) {
+#endif
     return NS_ERROR_CACHE_KEY_NOT_FOUND;
   }
 
@@ -2293,14 +2307,22 @@ class CacheEntryDoomByKeyCallback : public CacheFileIOListener,
 };
 
 CacheEntryDoomByKeyCallback::~CacheEntryDoomByKeyCallback() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_dtor_has_cb(mCallback ? 1u : 0u) != 0) {
+#else
   if (mCallback) {
+#endif
     ProxyReleaseMainThread("CacheEntryDoomByKeyCallback::mCallback", mCallback);
   }
 }
 
 NS_IMETHODIMP CacheEntryDoomByKeyCallback::OnFileDoomed(
     CacheFileHandle* aHandle, nsresult aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_doomed_no_cb(mCallback ? 1u : 0u) != 0) return NS_OK;
+#else
   if (!mCallback) return NS_OK;
+#endif
 
   mResult = aResult;
   if (NS_IsMainThread()) {
@@ -2417,7 +2439,11 @@ nsresult CacheStorageService::DoomStorageEntry(
     nsCOMPtr<nsICacheEntryDoomCallback> mCallback;
   };
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_doom_has_cb(aCallback ? 1u : 0u) != 0) {
+#else
   if (aCallback) {
+#endif
     RefPtr<Runnable> callback = new Callback(aCallback);
     return NS_DispatchToMainThread(callback);
   }
@@ -2455,7 +2481,11 @@ nsresult CacheStorageService::DoomStorageEntries(
   nsAutoCString memoryStorageID(aContextKey);
   AppendMemoryStorageTag(memoryStorageID);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css8_doom_disk_storage(aDiskStorage ? 1u : 0u) != 0) {
+#else
   if (aDiskStorage) {
+#endif
     LOG(("  dooming disk+memory storage of %s",
          PromiseFlatCString(aContextKey).get()));
 
@@ -2466,7 +2496,13 @@ nsresult CacheStorageService::DoomStorageEntries(
 
       for (auto iter = diskEntries->Iter(); !iter.Done(); iter.Next()) {
         auto entry = iter.Data();
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_css8_doom_skip_pinned(
+                entry->DeferOrBypassRemovalOnPinStatus(aPinned) ? 1u : 0u) !=
+            0) {
+#else
         if (entry->DeferOrBypassRemovalOnPinStatus(aPinned)) {
+#endif
           continue;
         }
 
@@ -2603,7 +2639,12 @@ void CacheStorageService::CacheFileDoomed(const nsACString& aKey,
 
   if (sGlobalEntryTables->Get(contextKey, &entries) &&
       entries->Get(entryKey, getter_AddRefs(entry))) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_css8_entry_file_doomed(entry->IsFileDoomed() ? 1u : 0u) !=
+        0) {
+#else
     if (entry->IsFileDoomed()) {
+#endif
       // Need to remove under the lock to avoid possible race leading
       // to duplication of the entry per its key.
       RemoveExactEntry(entries, entryKey, entry, false);
@@ -2636,7 +2677,12 @@ bool CacheStorageService::GetCacheEntryInfo(
     }
 
     CacheEntryTable* entries;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_css8_info_no_table(
+            sGlobalEntryTables->Get(contextKey, &entries) ? 1u : 0u) != 0) {
+#else
     if (!sGlobalEntryTables->Get(contextKey, &entries)) {
+#endif
       return false;
     }
 

@@ -2159,7 +2159,11 @@ void CacheFile::RemoveChunkInternal(CacheFileChunk* aChunk, bool aCacheChunk) {
   aChunk->mActiveChunk = false;
   ReleaseOutsideLock(RefPtr<CacheFileChunkListener>(std::move(aChunk->mFile)));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_cache_removed_chunk(aCacheChunk ? 1u : 0u) != 0) {
+#else
   if (aCacheChunk) {
+#endif
     mCachedChunks.InsertOrUpdate(aChunk->Index(), RefPtr{aChunk});
   }
 
@@ -2169,7 +2173,11 @@ void CacheFile::RemoveChunkInternal(CacheFileChunk* aChunk, bool aCacheChunk) {
 bool CacheFile::OutputStreamExists(bool aAlternativeData) {
   AssertOwnsLock();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_out_exists_no_out(mOutput ? 1u : 0u) != 0) {
+#else
   if (!mOutput) {
+#endif
     return false;
   }
 
@@ -2197,7 +2205,11 @@ int64_t CacheFile::BytesFromChunk(uint32_t aIndex, bool aAlternativeData) {
     dataSize = mDataSize;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_data_size_zero(dataSize) != 0) {
+#else
   if (!dataSize) {
+#endif
     return 0;
   }
 
@@ -2299,7 +2311,11 @@ nsresult CacheFile::Truncate(int64_t aOffset) {
   for (auto iter = mCachedChunks.Iter(); !iter.Done(); iter.Next()) {
     uint32_t idx = iter.Key();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cf7_trunc_cached_drop(idx, newLastChunk) != 0) {
+#else
     if (idx > newLastChunk) {
+#endif
       // This is unused chunk, simply remove it.
       LOG(("CacheFile::Truncate() - removing cached chunk [idx=%u]", idx));
       iter.Remove();
@@ -2324,7 +2340,12 @@ nsresult CacheFile::Truncate(int64_t aOffset) {
   }
 
   MOZ_RELEASE_ASSERT(maxInputChunk <= newLastChunk + 1);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_trunc_input_boundary(
+          maxInputChunk, static_cast<int64_t>(newLastChunk)) != 0) {
+#else
   if (maxInputChunk == newLastChunk + 1) {
+#endif
     // Truncating must be done at chunk boundary
     MOZ_RELEASE_ASSERT(bytesInNewLastChunk == kChunkSize);
     newLastChunk++;
@@ -2360,7 +2381,12 @@ nsresult CacheFile::Truncate(int64_t aOffset) {
   }
 
   // Truncate new last chunk
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_trunc_full_chunk(
+          bytesInNewLastChunk, static_cast<uint32_t>(kChunkSize)) != 0) {
+#else
   if (bytesInNewLastChunk == kChunkSize) {
+#endif
     LOG(("CacheFile::Truncate() - not truncating last chunk."));
   } else {
     RefPtr<CacheFileChunk> chunk;
@@ -2406,7 +2432,11 @@ nsresult CacheFile::Truncate(int64_t aOffset) {
     // If the chunk is ready set the new hash now. If it's still being loaded
     // CacheChunk::Truncate() made the chunk dirty and the hash will be updated
     // in OnChunkWritten().
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cf7_trunc_chunk_ready(chunk->IsReady() ? 1u : 0u) != 0) {
+#else
     if (chunk->IsReady()) {
+#endif
       mMetadata->SetHash(newLastChunk, chunk->Hash());
     }
   }
@@ -2480,7 +2510,11 @@ void CacheFile::RemoveOutput(CacheFileOutputStream* aOutput, nsresult aStatus) {
   LOG(("CacheFile::RemoveOutput() [this=%p, output=%p, status=0x%08" PRIx32 "]",
        this, aOutput, static_cast<uint32_t>(aStatus)));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_rm_out_mismatch((mOutput == aOutput) ? 1u : 0u) != 0) {
+#else
   if (mOutput != aOutput) {
+#endif
     LOG(
         ("CacheFile::RemoveOutput() - This output was already removed, ignoring"
          " call [this=%p]",
@@ -2579,7 +2613,11 @@ nsresult CacheFile::NotifyChunkListener(CacheFileChunkListener* aCallback,
 
   RefPtr<NotifyChunkListenerEvent> ev;
   ev = new NotifyChunkListenerEvent(aCallback, aResult, aChunkIdx, aChunk);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf7_notify_has_target(aTarget ? 1u : 0u) != 0) {
+#else
   if (aTarget) {
+#endif
     return aTarget->Dispatch(ev, NS_DISPATCH_NORMAL);
   }
   return NS_DispatchToCurrentThread(ev);
@@ -2666,7 +2704,11 @@ void CacheFile::NotifyListenersAboutOutputRemoval() {
 
     RefPtr<CacheFileChunk> chunk;
     mChunks.Get(idx, getter_AddRefs(chunk));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cf7_out_rm_skip_chunk(chunk ? 1u : 0u) != 0) {
+#else
     if (chunk) {
+#endif
       // Skip these listeners because the chunk is being read. We don't have
       // assertion here to check its state because it might be already in READY
       // state while CacheFile::OnChunkRead() is waiting on Cache I/O thread for
