@@ -1000,7 +1000,13 @@ uint32_t TouchBlockState::GetActiveTouchCount() const {
 }
 
 bool TouchBlockState::IsTargetOriginallyConfirmed() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_ibs_orig_confirmed(
+             static_cast<int32_t>(mOriginalTargetConfirmedState),
+             static_cast<int32_t>(TargetConfirmationState::eUnconfirmed)) != 0;
+#else
   return mOriginalTargetConfirmedState != TargetConfirmationState::eUnconfirmed;
+#endif
 }
 
 bool TouchBlockState::NeedsContentResponseAfterLongTap(

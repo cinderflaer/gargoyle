@@ -14,6 +14,10 @@
 #include "nsDisplayList.h"
 #include "nsTArray.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla {
 namespace layers {
 
@@ -262,7 +266,12 @@ size_t WebRenderScrollData::AddMetadata(const ScrollMetadata& aMetadata) {
 
 size_t WebRenderScrollData::AddLayerData(WebRenderLayerScrollData&& aData) {
   mLayerScrollData.AppendElement(std::move(aData));
+#ifdef MOZ_FIREBLOOD_GECKO
+  return static_cast<size_t>(
+      fb_gfx_wrsd_last_idx(static_cast<uint64_t>(mLayerScrollData.Length())));
+#else
   return mLayerScrollData.Length() - 1;
+#endif
 }
 
 size_t WebRenderScrollData::GetLayerCount() const {
@@ -317,7 +326,12 @@ bool WebRenderLayerScrollData::ValidateSubtree(
 
   // For a given layer, its descendant count must equal the number of
   // children + the descendant counts of its children added together.
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_wrsd_desc_eq(descendantCount, childCount,
+                             childDescendantCounts) != 0;
+#else
   return descendantCount == (childCount + childDescendantCounts);
+#endif
 }
 
 const WebRenderLayerScrollData* WebRenderScrollData::GetLayerData(

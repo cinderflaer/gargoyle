@@ -1780,7 +1780,11 @@ int32_t nsTableRowGroupFrame::FindLineContaining(const nsIFrame* aFrame,
 
   int32_t rowIndexInGroup = rowFrame->GetRowIndex() - GetStartRowIndex();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_trgf_line_or_neg(rowIndexInGroup, aStartLine);
+#else
   return rowIndexInGroup >= aStartLine ? rowIndexInGroup : -1;
+#endif
 }
 
 NS_IMETHODIMP

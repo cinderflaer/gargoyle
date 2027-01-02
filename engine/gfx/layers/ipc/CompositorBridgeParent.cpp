@@ -83,6 +83,10 @@
 #  include "VsyncSource.h"
 #endif
 #include "mozilla/widget/CompositorWidget.h"
+
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
 #ifdef MOZ_WIDGET_SUPPORTS_OOP_COMPOSITING
 #  include "mozilla/widget/CompositorWidgetParent.h"
 #endif
@@ -158,12 +162,20 @@ bool CompositorBridgeParentBase::DeallocShmem(ipc::Shmem& aShmem) {
 
 bool CompositorBridgeParentBase::OwnsExternalImageId(
     const wr::ExternalImageId& aId) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_cbp_owns_ext_id(mNamespace, wr::AsUint64(aId)) != 0;
+#else
   return mNamespace == static_cast<uint32_t>(wr::AsUint64(aId) >> 32);
+#endif
 }
 
 bool CompositorBridgeParentBase::OwnsPipelineId(
     const wr::PipelineId& aPipelineId) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_cbp_owns_pipeline(mNamespace, aPipelineId.mNamespace) != 0;
+#else
   return mNamespace == aPipelineId.mNamespace;
+#endif
 }
 
 CompositorBridgeParent::LayerTreeState::LayerTreeState()

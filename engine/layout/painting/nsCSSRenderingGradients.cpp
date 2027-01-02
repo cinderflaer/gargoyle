@@ -334,9 +334,13 @@ static gfxFloat LinearGradientStopPositionForPoint(
    * In nsCSSGradientRenderer::Paint we know the length of d
    * is not zero.
    */
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_grad_proj_t(d.x.value, d.y.value, p.x.value, p.y.value);
+#else
   double numerator = d.x.value * p.x.value + d.y.value * p.y.value;
   double denominator = d.x.value * d.x.value + d.y.value * d.y.value;
   return numerator / denominator;
+#endif
 }
 
 static bool RectIsBeyondLinearGradientEdge(const gfxRect& aRect,

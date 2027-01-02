@@ -421,7 +421,11 @@ bool nsOpenTypeTable::HasPartsOf(DrawTarget* aDrawTarget,
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_mmlc_any_part(parts[0], parts[1], parts[2], parts[3]) != 0;
+#else
   return parts[0] || parts[1] || parts[2] || parts[3];
+#endif
 }
 
 /* virtual */
@@ -625,7 +629,11 @@ static bool IsSizeBetter(nscoord a, nscoord olda, nscoord b,
   }
 
   // XXXkt prob want log scale here i.e. 1.5 is closer to 1 than 0.5
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_mmlc_closer(a, olda, b) != 0;
+#else
   return Abs(a - b) < Abs(olda - b);
+#endif
 }
 
 // We want to place the glyphs even when they don't fit at their

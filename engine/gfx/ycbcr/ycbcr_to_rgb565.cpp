@@ -7,6 +7,10 @@
 #include "nsDebug.h"
 #include "ycbcr_to_rgb565.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 
 
 #ifdef HAVE_YCBCR_TO_RGB565
@@ -96,9 +100,13 @@ static int bislerp(const uint8_t *row,
   b = row[source_x+1];
   c = row[source_x+pitch];
   d = row[source_x+pitch+1];
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_ycbcr_bilinear(a, b, c, d, xweight, yweight);
+#else
   a = ((a<<8)+(c-a)*yweight+128)>>8;
   b = ((b<<8)+(d-b)*yweight+128)>>8;
   return ((a<<8)+(b-a)*xweight+128)>>8;
+#endif
 }
 
 /*Convert a single pixel from Y'CbCr to RGB565.
@@ -107,6 +115,9 @@ static int bislerp(const uint8_t *row,
 static uint16_t yu2rgb565(int y, int u, int v, int dither) {
   /*This combines the constant offset that needs to be added during the Y'CbCr
      conversion with a rounding offset that depends on the dither parameter.*/
+#ifdef MOZ_FIREBLOOD_GECKO
+  return static_cast<uint16_t>(fb_gfx_ycbcr_to_rgb565(y, u, v, dither));
+#else
   static const int DITHER_BIAS[4][3]={
     {-14240,    8704,    -17696},
     {-14240+128,8704+64, -17696+128},
@@ -120,6 +131,7 @@ static uint16_t yu2rgb565(int y, int u, int v, int dither) {
   g = std::clamp((74*y-25*u-52*v+DITHER_BIAS[dither][1])>>8, 0, 63);
   b = std::clamp((74*y+129*u+DITHER_BIAS[dither][2])>>9, 0, 31);
   return (uint16_t)(r<<11 | g<<5 | b);
+#endif
 }
 
 static void ScaleYCbCr420ToRGB565_Bilinear_Row_C(

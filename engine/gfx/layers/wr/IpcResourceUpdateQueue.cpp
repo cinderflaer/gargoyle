@@ -13,6 +13,10 @@
 #include "mozilla/layers/PTextureChild.h"
 #include "mozilla/layers/WebRenderBridgeChild.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla {
 namespace wr {
 
@@ -244,7 +248,12 @@ bool ShmSegmentsReader::Read(const layers::OffsetRange& aRange,
     remainingBytesToCopy -= copyRange;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_iruq_len_match(aInto.Length(), initialLength,
+                               aRange.length()) != 0;
+#else
   return aInto.Length() - initialLength == aRange.length();
+#endif
 }
 
 Maybe<Range<uint8_t>> ShmSegmentsReader::GetReadPointerLarge(

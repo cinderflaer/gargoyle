@@ -7,6 +7,10 @@
 #include "mozilla/TextEvents.h"  // for IgnoreModifierState, ShortcutKeyCandidate
 #include "mozilla/Utf16.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla {
 namespace layers {
 
@@ -77,7 +81,11 @@ bool KeyboardShortcut::MatchesKey(const KeyboardInput& aInput,
                                   uint32_t aOverrideCharCode) const {
   // Compare by the key code if we have one
   if (!mCharCode) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_kmap_key_eq(mKeyCode, aInput.mKeyCode) != 0;
+#else
     return mKeyCode == aInput.mKeyCode;
+#endif
   }
 
   // We are comparing by char code
@@ -96,7 +104,11 @@ bool KeyboardShortcut::MatchesKey(const KeyboardInput& aInput,
     charCode = ToLowerCase(static_cast<char16_t>(charCode));
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_kmap_char_eq(mCharCode, charCode) != 0;
+#else
   return mCharCode == charCode;
+#endif
 }
 
 bool KeyboardShortcut::MatchesModifiers(
@@ -113,7 +125,13 @@ bool KeyboardShortcut::MatchesModifiers(
   }
 
   // Mask off the modifiers we are ignoring from the keyboard input
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_kmap_mod_match(static_cast<uint32_t>(aInput.modifiers),
+                               static_cast<uint32_t>(modifiersMask),
+                               static_cast<uint32_t>(mModifiers)) != 0;
+#else
   return (aInput.modifiers & modifiersMask) == mModifiers;
+#endif
 }
 
 KeyboardMap::KeyboardMap(nsTArray<KeyboardShortcut>&& aShortcuts)

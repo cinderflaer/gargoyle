@@ -912,7 +912,11 @@ int32_t nsTextFrame::GetInFlowContentLength() {
     NS_ASSERTION(flowLength->mEndFlowOffset >= GetContentEnd(),
                  "frame crosses fixed continuation boundary");
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_txtf_flow_rem(flowLength->mEndFlowOffset, mContentOffset);
+#else
     return flowLength->mEndFlowOffset - mContentOffset;
+#endif
   }
 
   nsTextFrame* nextBidi = LastInFlow()->GetNextContinuation();

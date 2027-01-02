@@ -5519,7 +5519,12 @@ static nsSize GetScrollPortSizeExcludingHeadersAndFooters(
   headerBottom = std::min(aScrollPort.height / 3, headerBottom);
   footerTop = std::max(aScrollPort.height - aScrollPort.height / 3, footerTop);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return nsSize(aScrollPort.width,
+                fb_gfx_scf_vis_height(footerTop, headerBottom));
+#else
   return nsSize(aScrollPort.width, footerTop - headerBottom);
+#endif
 }
 
 nsSize ScrollContainerFrame::GetPageScrollAmount() const {
@@ -7637,7 +7642,12 @@ nsRect ScrollContainerFrame::GetUnsnappedScrolledRectInternal(
     y2 += extraHeight;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return nsRect(x1, y1, fb_gfx_scf_span_len(x2, x1),
+                fb_gfx_scf_span_len(y2, y1));
+#else
   return nsRect(x1, y1, x2 - x1, y2 - y1);
+#endif
 }
 
 nsMargin ScrollContainerFrame::GetActualScrollbarSizes(

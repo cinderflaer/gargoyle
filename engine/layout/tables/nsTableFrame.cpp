@@ -5794,7 +5794,13 @@ class BCPaintBorderIterator {
   bool IsTableBStartMost() {
     return (mRowIndex == 0) && !mTable->GetPrevInFlow();
   }
-  bool IsTableIEndMost() { return (mColIndex >= mNumTableCols); }
+  bool IsTableIEndMost() {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_tbl_col_ge(mColIndex, mNumTableCols) != 0;
+#else
+    return (mColIndex >= mNumTableCols);
+#endif
+  }
   bool IsTableBEndMost() {
     return (mRowIndex >= mNumTableRows) && !mTable->GetNextInFlow();
   }
@@ -5803,16 +5809,28 @@ class BCPaintBorderIterator {
     return mRowIndex == mDamageArea.StartRow();
   }
   bool IsDamageAreaIEndMost() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_tbl_dmg_col_ge(mColIndex, mDamageArea.EndCol()) != 0;
+#else
     return mColIndex >= mDamageArea.EndCol();
+#endif
   }
   bool IsDamageAreaBEndMost() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_tbl_dmg_row_ge(mRowIndex, mDamageArea.EndRow()) != 0;
+#else
     return mRowIndex >= mDamageArea.EndRow();
+#endif
   }
   bool IsDamageAreaIStartMost() const {
     return mColIndex == mDamageArea.StartCol();
   }
   int32_t GetRelativeColIndex() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_tbl_rel_col(mColIndex, mDamageArea.StartCol());
+#else
     return mColIndex - mDamageArea.StartCol();
+#endif
   }
 
   TableArea mDamageArea;  // damageArea in cellmap coordinates

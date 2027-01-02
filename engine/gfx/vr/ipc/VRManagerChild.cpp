@@ -25,6 +25,10 @@
 #include "nsContentUtils.h"
 #include "nsGlobalWindowInner.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 using namespace mozilla::dom;
 
 namespace {
@@ -232,13 +236,31 @@ void VRManagerChild::UpdateDisplayInfo(const VRDisplayInfo& aDisplayInfo) {
 }
 
 bool VRManagerChild::RuntimeSupportsVR() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_vrmc_supports_vr(
+             static_cast<uint32_t>(mRuntimeCapabilities),
+             static_cast<uint32_t>(VRDisplayCapabilityFlags::Cap_ImmersiveVR)) != 0;
+#else
   return bool(mRuntimeCapabilities & VRDisplayCapabilityFlags::Cap_ImmersiveVR);
+#endif
 }
 bool VRManagerChild::RuntimeSupportsAR() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_vrmc_supports_ar(
+             static_cast<uint32_t>(mRuntimeCapabilities),
+             static_cast<uint32_t>(VRDisplayCapabilityFlags::Cap_ImmersiveAR)) != 0;
+#else
   return bool(mRuntimeCapabilities & VRDisplayCapabilityFlags::Cap_ImmersiveAR);
+#endif
 }
 bool VRManagerChild::RuntimeSupportsInline() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_vrmc_supports_inline(
+             static_cast<uint32_t>(mRuntimeCapabilities),
+             static_cast<uint32_t>(VRDisplayCapabilityFlags::Cap_Inline)) != 0;
+#else
   return bool(mRuntimeCapabilities & VRDisplayCapabilityFlags::Cap_Inline);
+#endif
 }
 
 mozilla::ipc::IPCResult VRManagerChild::RecvUpdateRuntimeCapabilities(

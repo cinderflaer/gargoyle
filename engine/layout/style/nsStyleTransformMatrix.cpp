@@ -349,7 +349,15 @@ class Interpolate {
 
   static Point4D operateForPerspective(const Point4D& aOne, const Point4D& aTwo,
                                        double aCoeff) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return Point4D(
+        static_cast<float>(fb_gfx_stm_lerp_f64(aOne.x, aTwo.x, aCoeff)),
+        static_cast<float>(fb_gfx_stm_lerp_f64(aOne.y, aTwo.y, aCoeff)),
+        static_cast<float>(fb_gfx_stm_lerp_f64(aOne.z, aTwo.z, aCoeff)),
+        static_cast<float>(fb_gfx_stm_lerp_f64(aOne.w, aTwo.w, aCoeff)));
+#else
     return aOne + (aTwo - aOne) * aCoeff;
+#endif
   }
 
   static Point3D operateForScale(const Point3D& aOne, const Point3D& aTwo,

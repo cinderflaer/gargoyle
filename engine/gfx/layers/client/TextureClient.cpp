@@ -39,6 +39,10 @@
 #include "nsISupportsImpl.h"  // for MOZ_COUNT_CTOR, etc
 #include "nsPrintfCString.h"  // for nsPrintfCString
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 #ifdef XP_WIN
 #  include "gfx2DGlue.h"
 #  include "gfxWindowsPlatform.h"
@@ -742,7 +746,12 @@ bool TextureClient::Lock(OpenMode aMode) {
     return false;
   }
   if (NS_WARN_IF(mIsLocked)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_tcli_mode_eq(static_cast<uint32_t>(mOpenMode),
+                               static_cast<uint32_t>(aMode)) != 0;
+#else
     return mOpenMode == aMode;
+#endif
   }
 
   if ((aMode & OpenMode::OPEN_WRITE || !mInfo.canConcurrentlyReadLock) &&

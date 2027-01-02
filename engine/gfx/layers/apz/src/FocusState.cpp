@@ -8,6 +8,10 @@
 #include "mozilla/Logging.h"
 #include "mozilla/layers/APZThreadUtils.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 static mozilla::LazyLogModule sApzFstLog("apz.focusstate");
 #define FS_LOG(...) MOZ_LOG(sApzFstLog, LogLevel::Debug, (__VA_ARGS__))
 
@@ -35,7 +39,12 @@ bool FocusState::IsCurrent(const MutexAutoLock& aProofOfLock) const {
   FS_LOG("Checking IsCurrent() with cseq=%" PRIu64 ", aseq=%" PRIu64 "\n",
          mLastContentProcessedEvent, mLastAPZProcessedEvent);
   MOZ_ASSERT(mLastContentProcessedEvent <= mLastAPZProcessedEvent);
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_fstate_is_current(mLastContentProcessedEvent,
+                                  mLastAPZProcessedEvent) != 0;
+#else
   return mLastContentProcessedEvent == mLastAPZProcessedEvent;
+#endif
 }
 
 void FocusState::ReceiveFocusChangingEvent() {
@@ -216,7 +225,13 @@ bool FocusState::CanIgnoreKeyboardShortcutMisses() const {
   APZThreadUtils::AssertOnControllerThread();
   MutexAutoLock lock(mMutex);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_fstate_ignore_miss(
+             IsCurrent(lock) ? 1 : 0,
+             mFocusHasKeyEventListeners ? 1 : 0) != 0;
+#else
   return IsCurrent(lock) && !mFocusHasKeyEventListeners;
+#endif
 }
 
 void FocusState::Reset() {

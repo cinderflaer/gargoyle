@@ -263,13 +263,21 @@ bool nsTextPaintStyle::GetTargetTextBackgroundColor(nscolor* aBackColor) {
        mTargetTextPseudoStyle->HasAuthorOrUserSpecifiedBorderOrBackground())) {
     *aBackColor = mTargetTextPseudoStyle->GetVisitedDependentColor(
         &nsStyleBackground::mBackgroundColor);
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_tpss_alpha_nz(NS_GET_A(*aBackColor)) != 0;
+#else
     return NS_GET_A(*aBackColor) != 0;
+#endif
   }
   *aBackColor = LookAndFeel::Color(
       LookAndFeel::ColorID::TargetTextBackground,
       TargetTextUseLightScheme() ? ColorScheme::Light : ColorScheme::Dark,
       LookAndFeel::UseStandins::No);
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_tpss_alpha_nz(NS_GET_A(*aBackColor)) != 0;
+#else
   return NS_GET_A(*aBackColor) != 0;
+#endif
 }
 
 mozilla::Span<const StyleSimpleShadow> nsTextPaintStyle::GetTargetTextShadow() {

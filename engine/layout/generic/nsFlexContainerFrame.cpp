@@ -218,18 +218,38 @@ class MOZ_STACK_CLASS nsFlexContainerFrame::FlexboxAxisTracker {
 
   // aSize is expected to match the flex container's WritingMode.
   nscoord MainComponent(const LogicalSize& aSize) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_flex_main_logical(IsRowOriented() ? 1 : 0,
+                                      aSize.ISize(mWM), aSize.BSize(mWM));
+#else
     return IsRowOriented() ? aSize.ISize(mWM) : aSize.BSize(mWM);
+#endif
   }
   int32_t MainComponent(const LayoutDeviceIntSize& aIntSize) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_flex_main_int(IsMainAxisHorizontal() ? 1 : 0,
+                                  aIntSize.width, aIntSize.height);
+#else
     return IsMainAxisHorizontal() ? aIntSize.width : aIntSize.height;
+#endif
   }
 
   // aSize is expected to match the flex container's WritingMode.
   nscoord CrossComponent(const LogicalSize& aSize) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_flex_cross_logical(IsRowOriented() ? 1 : 0,
+                                       aSize.ISize(mWM), aSize.BSize(mWM));
+#else
     return IsRowOriented() ? aSize.BSize(mWM) : aSize.ISize(mWM);
+#endif
   }
   int32_t CrossComponent(const LayoutDeviceIntSize& aIntSize) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_gfx_flex_cross_int(IsMainAxisHorizontal() ? 1 : 0,
+                                   aIntSize.width, aIntSize.height);
+#else
     return IsMainAxisHorizontal() ? aIntSize.height : aIntSize.width;
+#endif
   }
 
   // NOTE: aMargin is expected to use the flex container's WritingMode.

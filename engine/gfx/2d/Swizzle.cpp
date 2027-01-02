@@ -1712,7 +1712,12 @@ static IntRect ReorientRowRotate180FlipFallback(const uint8_t* aSrc,
   // Copy row of pixels from top to bottom, into bottom to top rows.
   uint8_t* dst = aDst + (aDstSize.height - aSrcRow - 1) * aDstStride;
   memcpy(dst, aSrc, aDstSize.width * sizeof(uint32_t));
+#ifdef MOZ_FIREBLOOD_GECKO
+  return IntRect(0, fb_gfx_swiz_flip_y(aDstSize.height, aSrcRow),
+                 aDstSize.width, 1);
+#else
   return IntRect(0, aDstSize.height - aSrcRow - 1, aDstSize.width, 1);
+#endif
 }
 
 static IntRect ReorientRowRotate270FlipFallback(const uint8_t* aSrc,
@@ -1732,7 +1737,12 @@ static IntRect ReorientRowRotate270FlipFallback(const uint8_t* aSrc,
     dst -= stride;
   } while (src < end);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return IntRect(fb_gfx_swiz_rot270_x(aDstSize.width, aSrcRow), 0, 1,
+                 aDstSize.height);
+#else
   return IntRect(aDstSize.width - aSrcRow - 1, 0, 1, aDstSize.height);
+#endif
 }
 
 static IntRect ReorientRowRotate0Fallback(const uint8_t* aSrc, int32_t aSrcRow,

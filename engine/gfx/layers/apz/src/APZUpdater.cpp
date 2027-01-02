@@ -14,6 +14,10 @@
 #include "mozilla/layers/WebRenderScrollDataWrapper.h"
 #include "mozilla/webrender/WebRenderAPI.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 namespace mozilla {
 namespace layers {
 
@@ -45,7 +49,13 @@ APZUpdater::~APZUpdater() {
 }
 
 bool APZUpdater::HasTreeManager(const RefPtr<APZCTreeManager>& aApz) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_apzupd_ptr_eq(
+             reinterpret_cast<uintptr_t>(aApz.get()),
+             reinterpret_cast<uintptr_t>(mApz.get())) != 0;
+#else
   return aApz.get() == mApz.get();
+#endif
 }
 
 void APZUpdater::SetWebRenderWindowId(const wr::WindowId& aWindowId) {
@@ -588,7 +598,12 @@ bool APZUpdater::EpochState::IsBlocked() const {
   if (mIsRoot && !mBuilt) {
     return true;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  return mBuilt &&
+         fb_gfx_apzupd_needs_build(mBuilt->mHandle, mRequired.mHandle) != 0;
+#else
   return mBuilt && (*mBuilt < mRequired);
+#endif
 }
 
 }  // namespace layers

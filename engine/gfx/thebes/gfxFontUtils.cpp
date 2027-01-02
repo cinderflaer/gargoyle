@@ -1278,7 +1278,12 @@ bool gfxFontUtils::FontHasAvar2(const uint8_t* aFontData) {
   unsigned int len;
   const auto* header =
       reinterpret_cast<const AvarHeader*>(hb_blob_get_data(avar, &len));
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_futil_is_avar2(len, static_cast<uint32_t>(sizeof(AvarHeader)),
+                               uint16_t(header->majorVersion)) != 0;
+#else
   return len >= sizeof(AvarHeader) && uint16_t(header->majorVersion) == 2;
+#endif
 }
 
 already_AddRefed<FontData> gfxFontUtils::BuildAvar2PolyfillFont(

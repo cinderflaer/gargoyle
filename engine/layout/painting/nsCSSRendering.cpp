@@ -2093,7 +2093,12 @@ static bool IsOpaqueBorderEdge(const nsStyleBorder& aBorder,
   if (!aBorder.mBorderImageSource.IsNone()) {
     return false;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_cssr_alpha_opaque(
+             NS_GET_A(aBorder.BorderColorFor(aSide).CalcColor(aForFrame))) != 0;
+#else
   return NS_GET_A(aBorder.BorderColorFor(aSide).CalcColor(aForFrame)) == 255;
+#endif
 }
 
 /**

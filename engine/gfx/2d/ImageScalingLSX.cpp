@@ -7,6 +7,10 @@
 #include "ImageScaling.h"
 #include "mozilla/Attributes.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 /* The functions below use the following system for averaging 4 pixels:
  *
  * The first observation is that a half-adder is implemented as follows:
@@ -80,17 +84,24 @@ MOZ_ALWAYS_INLINE uint32_t Avg2x2(uint32_t a, uint32_t b, uint32_t c,
   // underflow.
   sum = (((sum ^ d) & Mask) >> 1) + (sum & d);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_islsx_avg4_step(sum, carry, Mask);
+#else
   return (((sum ^ carry) & Mask) >> 1) + (sum & carry);
+#endif
 }
 
 // Simple 2 pixel average version of the function above.
 MOZ_ALWAYS_INLINE uint32_t Avg2(uint32_t a, uint32_t b) {
+  constexpr uint32_t Mask = 0xfefefefe;
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_islsx_avg2(a, b, Mask);
+#else
   uint32_t sum = a ^ b;
   uint32_t carry = (a & b);
 
-  constexpr uint32_t Mask = 0xfefefefe;
-
   return ((sum & Mask) >> 1) + carry;
+#endif
 }
 
 namespace mozilla::gfx {

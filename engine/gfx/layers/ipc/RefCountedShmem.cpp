@@ -33,7 +33,12 @@ size_t RefCountedShm::GetSize(const RefCountedShmem& aShm) {
     return 0;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  return static_cast<size_t>(
+      fb_gfx_rcshm_payload_sz(totalSize, SHM_REFCOUNT_HEADER_SIZE));
+#else
   return totalSize - SHM_REFCOUNT_HEADER_SIZE;
+#endif
 }
 
 bool RefCountedShm::IsValid(const RefCountedShmem& aShm) {

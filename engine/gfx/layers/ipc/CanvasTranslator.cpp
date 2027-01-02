@@ -34,6 +34,10 @@
 #include "mozilla/layers/TextureClient.h"
 #include "mozilla/layers/VideoBridgeParent.h"
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 #ifdef MOZ_WIDGET_ANDROID
 #  include "mozilla/layers/TextureHostOGL.h"
 #endif
@@ -745,7 +749,12 @@ void CanvasTranslator::CheckAndSignalWriter() {
 }
 
 bool CanvasTranslator::HasPendingEvent() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_ctrans_has_pending(mHeader->processedCount,
+                                   mHeader->eventCount) != 0;
+#else
   return mHeader->processedCount < mHeader->eventCount;
+#endif
 }
 
 bool CanvasTranslator::ReadPendingEvent(EventType& aEventType) {

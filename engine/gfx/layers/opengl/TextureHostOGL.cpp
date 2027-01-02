@@ -24,6 +24,10 @@
 #include "mozilla/webrender/WebRenderAPI.h"
 #include "nsRegion.h"  // for nsIntRegion
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 #ifdef XP_MACOSX
 #  include "mozilla/layers/MacIOSurfaceTextureHostOGL.h"
 #  include "mozilla/webrender/RenderMacIOSurfaceTextureHost.h"
@@ -470,7 +474,13 @@ void SurfaceTextureHost::PushDisplayItems(wr::DisplayListBuilder& aBuilder,
 
 bool SurfaceTextureHost::SupportsExternalCompositing(
     WebRenderBackend aBackend) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_thogl_is_sw_backend(
+             static_cast<int32_t>(aBackend),
+             static_cast<int32_t>(WebRenderBackend::SOFTWARE)) != 0;
+#else
   return aBackend == WebRenderBackend::SOFTWARE;
+#endif
 }
 
 SurfaceDescriptor SurfaceTextureHost::GetSurfaceDescriptor() {

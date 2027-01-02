@@ -20,6 +20,10 @@
 #include "nsDebug.h"      // for NS_WARNING
 #include "nsMathUtils.h"  // for NS_hypot
 
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko/fireblood_gecko.h"
+#endif
+
 static mozilla::LazyLogModule sApzGelLog("apz.gesture");
 #define GEL_LOG(...) MOZ_LOG(sApzGelLog, LogLevel::Debug, (__VA_ARGS__))
 
@@ -46,7 +50,13 @@ static bool sLongTapEnabled = true;
 static ScreenPoint GetCurrentFocus(const MultiTouchInput& aEvent) {
   const ScreenPoint& firstTouch = aEvent.mTouches[0].mScreenPoint;
   const ScreenPoint& secondTouch = aEvent.mTouches[1].mScreenPoint;
+#ifdef MOZ_FIREBLOOD_GECKO
+  return ScreenPoint(
+      fb_gfx_gel_midpoint(firstTouch.x, secondTouch.x),
+      fb_gfx_gel_midpoint(firstTouch.y, secondTouch.y));
+#else
   return (firstTouch + secondTouch) / 2;
+#endif
 }
 
 static ScreenCoord GetCurrentSpan(const MultiTouchInput& aEvent) {
@@ -61,7 +71,11 @@ ScreenCoord GestureEventListener::GetYSpanFromGestureStartPoint() {
   // mTouchStartPosition
   const ScreenPoint start = mOneTouchPinchStartPosition;
   const ScreenPoint& current = mTouches[0].mScreenPoint;
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_gel_yspan(current.y, start.y);
+#else
   return current.y - start.y;
+#endif
 }
 
 static TapGestureInput CreateTapEvent(const MultiTouchInput& aTouch,
@@ -161,7 +175,13 @@ int32_t GestureEventListener::GetLastTouchIdentifier() const {
         "GetLastTouchIdentifier() called when last touch event "
         "did not have one touch");
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  return mTouches.IsEmpty()
+             ? fb_gfx_gel_last_touch_id(1, 0)
+             : fb_gfx_gel_last_touch_id(0, mTouches[0].mIdentifier);
+#else
   return mTouches.IsEmpty() ? -1 : mTouches[0].mIdentifier;
+#endif
 }
 
 /* static */

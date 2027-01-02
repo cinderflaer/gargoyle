@@ -567,11 +567,23 @@ already_AddRefed<CSSNumericValue> CSSNumericValue::Parse(
 // end of CSSNumericValue Web IDL implementation
 
 bool CSSNumericValue::IsCSSUnitValue() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_cssnv_is_unit(
+             static_cast<int32_t>(mNumericValueType),
+             static_cast<int32_t>(NumericValueType::UnitValue)) != 0;
+#else
   return mNumericValueType == NumericValueType::UnitValue;
+#endif
 }
 
 bool CSSNumericValue::IsCSSMathValue() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_gfx_cssnv_is_math(
+             static_cast<int32_t>(mNumericValueType),
+             static_cast<int32_t>(NumericValueType::MathValue)) != 0;
+#else
   return mNumericValueType == NumericValueType::MathValue;
+#endif
 }
 
 void CSSNumericValue::ToCssTextWithProperty(const CSSPropertyId& aPropertyId,
