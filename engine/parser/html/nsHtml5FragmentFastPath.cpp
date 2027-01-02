@@ -515,7 +515,11 @@ class Parser {
           if (mTables.mRequiresDoneCreatingElement[token.mTagIndex]) {
             element->DoneCreatingElement();
           }
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_xpcom_h5fp2_not_void(tag.mVoid ? 1 : 0)) {
+#else
           if (!tag.mVoid) {
+#endif
             MOZ_ASSERT(depth < kMaxDepth);
             parents[++depth] = element;
           }
@@ -668,7 +672,11 @@ class Parser {
         return true;
       }
       if (mEnd - mPos >= 2 && (mPos[1] == '!' || mPos[1] == '?')) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_h5fp2_comment_fail(ParseComment() ? 1 : 0)) {
+#else
         if (!ParseComment()) {
+#endif
           return false;
         }
         continue;
@@ -2057,7 +2065,11 @@ class Parser {
 
   Result<RefPtr<Element>, nsresult> CreateElement(const Token& aToken) {
     RefPtr<NodeInfo>& nodeInfo = mNodeInfos[aToken.mTagIndex];
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_h5fp2_no_ni(nodeInfo ? 1 : 0)) {
+#else
     if (!nodeInfo) {
+#endif
       nodeInfo = mNodeInfoManager->GetNodeInfo(kTags[aToken.mTagIndex].mName,
                                                nullptr, kNameSpaceID_XHTML,
                                                nsINode::ELEMENT_NODE);
@@ -2303,7 +2315,11 @@ bool nsHtml5FragmentFastPath::TryParse(const nsAString& aSource,
     return false;
   }
   Parser parser(aSource, aTarget->NodeInfoManager());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5fp2_tok_fail(parser.Tokenize() ? 1 : 0)) {
+#else
   if (!parser.Tokenize()) {
+#endif
     return false;
   }
   aError = parser.Build(aTarget);

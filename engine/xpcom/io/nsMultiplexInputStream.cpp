@@ -467,7 +467,11 @@ nsresult nsMultiplexInputStream::ReadSegCb(nsIInputStream* aIn, void* aClosure,
   ReadSegmentsState* state = (ReadSegmentsState*)aClosure;
   rv = (state->mWriter)(state->mThisStream, state->mClosure, aFromRawSegment,
                         aToOffset + state->mOffset, aCount, aWriteCount);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mis6_rv_fail_1(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     state->mDone = true;
   }
   return rv;
@@ -527,7 +531,11 @@ nsMultiplexInputStream::Seek(int32_t aWhence, int64_t aOffset) {
     }
     for (uint32_t i = 0; i < mStreams.Length(); ++i) {
       nsCOMPtr<nsISeekableStream> stream = mStreams[i].mSeekableStream;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_mis6_no_stream_1(stream ? 1 : 0)) {
+#else
       if (!stream) {
+#endif
         return NS_ERROR_FAILURE;
       }
 
@@ -923,7 +931,11 @@ nsresult nsMultiplexInputStream::AsyncWaitInternal() {
           continue;
         }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_mis6_rv_fail_2(static_cast<uint32_t>(rv))) {
+#else
         if (NS_FAILED(rv)) {
+#endif
           return rv;
         }
 
@@ -941,7 +953,11 @@ nsresult nsMultiplexInputStream::AsyncWaitInternal() {
 
   // If we are here it's because we are already closed, or if the current stream
   // is not async. In both case we have to execute the callback.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_mis6_no_stream_2(stream ? 1 : 0)) {
+#else
   if (!stream) {
+#endif
     if (asyncWaitCallback) {
       AsyncWaitRunnable::Create(this, asyncWaitEventTarget);
     }
@@ -966,7 +982,11 @@ nsMultiplexInputStream::OnInputStreamReady(nsIAsyncInputStream* aStream) {
     MutexAutoLock lock(mLock);
 
     // The callback has been nullified in the meantime.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_mis6_no_cb(mAsyncWaitCallback ? 1 : 0)) {
+#else
     if (!mAsyncWaitCallback) {
+#endif
       return NS_OK;
     }
 

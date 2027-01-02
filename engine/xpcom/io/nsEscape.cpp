@@ -96,7 +96,11 @@ char* nsEscape(const char* aStr, size_t aLength, size_t* aOutputLength,
                nsEscapeMask aFlags)
 //----------------------------------------------------------------------------------------
 {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_esc3_no_str_1(aStr ? 1 : 0)) {
+#else
   if (!aStr) {
+#endif
     return nullptr;
   }
 
@@ -532,7 +536,11 @@ static nsresult EscapeURLLoop(const typename T::char_type* aPart,
         break;
       case EscapeAction::Filter:
         // Skip the character: once writing, simply don't copy it.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_esc3_not_writing_1(writing ? 1 : 0)) {
+#else
         if (!writing) {
+#endif
           if (!aResult.Append(aPart, i, mozilla::fallible)) {
             return NS_ERROR_OUT_OF_MEMORY;
           }
@@ -540,7 +548,11 @@ static nsresult EscapeURLLoop(const typename T::char_type* aPart,
         }
         break;
       case EscapeAction::Escape: {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_xpcom_esc3_not_writing_2(writing ? 1 : 0)) {
+#else
         if (!writing) {
+#endif
           if (!aResult.Append(aPart, i, mozilla::fallible)) {
             return NS_ERROR_OUT_OF_MEMORY;
           }
@@ -579,7 +591,11 @@ static nsresult T_EscapeURL(const typename T::char_type* aPart, size_t aPartLen,
       sizeof(typename T::char_type) == 1 || sizeof(typename T::char_type) == 2,
       "unexpected char type");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_esc3_no_part(aPart ? 1 : 0)) {
+#else
   if (!aPart) {
+#endif
     MOZ_ASSERT_UNREACHABLE("null pointer");
     return NS_ERROR_INVALID_ARG;
   }
@@ -784,7 +800,11 @@ bool NS_UnescapeURL(const char* aStr, int32_t aLen, uint32_t aFlags,
 nsresult NS_UnescapeURL(const char* aStr, int32_t aLen, uint32_t aFlags,
                         nsACString& aResult, bool& aDidAppend,
                         const mozilla::fallible_t&) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_esc3_no_str_2(aStr ? 1 : 0)) {
+#else
   if (!aStr) {
+#endif
     MOZ_ASSERT_UNREACHABLE("null pointer");
     return NS_ERROR_INVALID_ARG;
   }

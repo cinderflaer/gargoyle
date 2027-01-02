@@ -1755,7 +1755,11 @@ void nsHtml5TreeOpExecutor::PreloadFetch(const nsAString& aURL,
                                          const nsAString& aReferrerPolicy,
                                          const nsAString& aFetchPriority) {
   nsCOMPtr<nsIURI> uri = ConvertIfNotPreloadedYetAndMediaApplies(aURL, aMedia);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe3_no_uri(uri ? 1 : 0)) {
+#else
   if (!uri) {
+#endif
     return;
   }
 
@@ -1800,7 +1804,11 @@ void nsHtml5TreeOpExecutor::SetSpeculationBase(const nsAString& aURL) {
   DebugOnly<nsresult> rv = NS_NewURI(getter_AddRefs(newBaseURI), aURL, encoding,
                                      mDocument->GetDocumentURI());
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "Failed to create a URI");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe3_no_base_uri(newBaseURI ? 1 : 0)) {
+#else
   if (!newBaseURI) {
+#endif
     return;
   }
 
@@ -1871,7 +1879,11 @@ void nsHtml5TreeOpExecutor::AddSpeculationCSP(const nsAString& aCSP) {
 
   nsresult rv = NS_OK;
   nsCOMPtr<nsIContentSecurityPolicy> preloadCsp = mDocument->GetPreloadCsp();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_toe3_no_csp(preloadCsp ? 1 : 0)) {
+#else
   if (!preloadCsp) {
+#endif
     RefPtr<nsCSPContext> csp = new nsCSPContext();
     csp->SuppressParserLogMessages();
     preloadCsp = csp;

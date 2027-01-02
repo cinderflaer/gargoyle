@@ -194,7 +194,11 @@ Result<Ok, LogError> AppendToVector(TVector& vec, TValue&& aValue) {
   const char* newline =
       SIMD::memchr8(start + *aCurrChar, '\n', aBuf.Length() - *aCurrChar);
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cla3_no_nl(newline ? 1 : 0)) {
+#else
   if (!newline) {
+#endif
     return false;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -814,7 +818,11 @@ static Result<HashSet<size_t>, LogError> FindStringIndices(
 Result<StringBufferIndex, LogError>
 CollectorLogAnalyzerBackground::InternString(const nsCString& aStr) {
   auto p = mStringTable.lookupForAdd(aStr);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cla3_no_p_1(p ? 1 : 0)) {
+#else
   if (!p) {
+#endif
     size_t res = mStrings.length();
     size_t reserveLength = aStr.Length() + 1;
     if (!mStrings.growByUninitialized(reserveLength)) {
@@ -832,7 +840,11 @@ CollectorLogAnalyzerBackground::InternString(const nsCString& aStr) {
 Result<NodeTableIndex, LogError> CollectorLogAnalyzerBackground::EnsureNode(
     NodeId aNodeId) {
   auto p = mNodeIdsToIndices.lookupForAdd(aNodeId);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cla3_no_p_2(p ? 1 : 0)) {
+#else
   if (!p) {
+#endif
     NodeTableIndex index = mNodeIds.length();
     MOZ_TRY(AppendToVector(mNodeIds, aNodeId));
     MOZ_TRY(AddToMap(mNodeIdsToIndices, p, aNodeId, index));
@@ -1770,7 +1782,11 @@ CollectorLogAnalyzerBackground::GetPathToRootInner(NodeTableIndex aNodeIndex,
   // be treated as live; include them regardless of soft-root mode.
   for (NodeTableIndex root : mIncrementalRoots) {
     auto p = paths.lookupForAdd(root);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cla3_no_p_3(p ? 1 : 0)) {
+#else
     if (!p) {
+#endif
       PathNode node = {INVALID_NODE, 0, 0, WeakMapEdgeKind::None};
       MOZ_TRY(AddToMap(paths, p, root, node));
       worklist.push(root);
@@ -1790,7 +1806,11 @@ CollectorLogAnalyzerBackground::GetPathToRootInner(NodeTableIndex aNodeIndex,
     worklist.pop();
 
     auto pathLookup = paths.lookup(current);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cla3_no_path_lkp(pathLookup ? 1 : 0)) {
+#else
     if (!pathLookup) {
+#endif
       continue;
     }
     const PathNode& path = pathLookup->value();
@@ -1811,7 +1831,11 @@ CollectorLogAnalyzerBackground::GetPathToRootInner(NodeTableIndex aNodeIndex,
     for (size_t i = 0; i < edges.mCCCount; i++) {
       NodeTableIndex edge = mEdges[edges.mCC + i];
       auto p = paths.lookupForAdd(edge);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_cla3_no_p_4(p ? 1 : 0)) {
+#else
       if (!p) {
+#endif
         PathNode edgeNode = {current, 0, nextDistance, WeakMapEdgeKind::None};
         MOZ_TRY(AddToMap(paths, p, edge, edgeNode));
         worklist.push(edge);
@@ -1821,7 +1845,11 @@ CollectorLogAnalyzerBackground::GetPathToRootInner(NodeTableIndex aNodeIndex,
     for (size_t i = 0; i < edges.mGCCount; i++) {
       NodeTableIndex edge = mEdges[edges.mGC + i];
       auto p = paths.lookupForAdd(edge);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_cla3_no_p_5(p ? 1 : 0)) {
+#else
       if (!p) {
+#endif
         PathNode edgeNode = {current, 0, nextDistance, WeakMapEdgeKind::None};
         MOZ_TRY(AddToMap(paths, p, edge, edgeNode));
         worklist.push(edge);
@@ -1835,7 +1863,11 @@ CollectorLogAnalyzerBackground::GetPathToRootInner(NodeTableIndex aNodeIndex,
         continue;
       }
       auto p = paths.lookupForAdd(edge.mValue);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_cla3_no_p_6(p ? 1 : 0)) {
+#else
       if (!p) {
+#endif
         PathNode edgeNode = {edge.mKey, edge.mMap, nextDistance, edge.mKind};
         MOZ_TRY(AddToMap(paths, p, edge.mValue, edgeNode));
         worklist.push(edge.mValue);

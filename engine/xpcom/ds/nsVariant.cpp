@@ -1457,7 +1457,11 @@ nsresult nsDiscriminatedUnion::SetFromVariant(nsIVariant* aValue) {
       // XXX This iid handling is ugly!
       nsIID* iid;
       rv = aValue->GetAsInterface(&iid, (void**)&u.iface.mInterfaceValue);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_var8_rv_ok_1(static_cast<uint32_t>(rv))) {
+#else
       if (NS_SUCCEEDED(rv)) {
+#endif
         u.iface.mInterfaceID = *iid;
         free((char*)iid);
       }
@@ -1609,7 +1613,11 @@ nsresult nsDiscriminatedUnion::SetFromArray(uint16_t aType, const nsIID* aIID,
 nsresult nsDiscriminatedUnion::SetFromStringWithSize(uint32_t aSize,
                                                      const char* aValue) {
   DATA_SETTER_PROLOGUE;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_var8_no_val_1(aValue ? 1 : 0)) {
+#else
   if (!aValue) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -1626,7 +1634,11 @@ nsresult nsDiscriminatedUnion::SetFromStringWithSize(uint32_t aSize,
 nsresult nsDiscriminatedUnion::SetFromWStringWithSize(uint32_t aSize,
                                                       const char16_t* aValue) {
   DATA_SETTER_PROLOGUE;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_var8_no_val_2(aValue ? 1 : 0)) {
+#else
   if (!aValue) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -2253,7 +2265,11 @@ nsVariantBase::SetAsEmpty() {
 
 NS_IMETHODIMP
 nsVariantBase::SetAsEmptyArray() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_var8_not_writ_1(mWritable ? 1 : 0)) {
+#else
   if (!mWritable) {
+#endif
     return NS_ERROR_OBJECT_IS_IMMUTABLE;
   }
   mData.SetToEmptyArray();
@@ -2262,7 +2278,11 @@ nsVariantBase::SetAsEmptyArray() {
 
 NS_IMETHODIMP
 nsVariantBase::SetFromVariant(nsIVariant* aValue) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_var8_not_writ_2(mWritable ? 1 : 0)) {
+#else
   if (!mWritable) {
+#endif
     return NS_ERROR_OBJECT_IS_IMMUTABLE;
   }
   return mData.SetFromVariant(aValue);

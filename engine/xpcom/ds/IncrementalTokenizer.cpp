@@ -56,7 +56,11 @@ nsresult IncrementalTokenizer::FeedInput(nsIInputStream* aInput,
         std::min<nsCString::index_type>(aCount, PR_UINT32_MAX - remainder);
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_itk_no_load(load ? 1 : 0)) {
+#else
     if (!load) {
+#endif
       NS_ERROR("IncrementalTokenizer consumer not reading data?");
       return NS_ERROR_OUT_OF_MEMORY;
     }
@@ -69,13 +73,21 @@ nsresult IncrementalTokenizer::FeedInput(nsIInputStream* aInput,
 
     uint32_t read;
     rv = aInput->Read(buffer, load, &read);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_itk_rv_ok_1(static_cast<uint32_t>(rv))) {
+#else
     if (NS_SUCCEEDED(rv)) {
+#endif
       mInput.SetLength(remainder + read);
       aCount -= read;
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_itk_rv_ok_2(static_cast<uint32_t>(rv))) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     rv = Process();
   }
 
@@ -174,7 +186,11 @@ nsresult IncrementalTokenizer::Process() {
     mNeedMoreInput = mRollback = false;
 
     rv = mConsumer(token, *this);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_itk_rv_fail_1(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       break;
     }
 #ifdef MOZ_FIREBLOOD_GECKO

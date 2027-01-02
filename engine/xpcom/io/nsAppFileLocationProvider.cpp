@@ -290,20 +290,32 @@ nsresult nsAppFileLocationProvider::GetProductDirectory(nsIFile** aLocalFile,
   rv = NS_NewLocalFileWithCFURL(
       CocoaFileUtils::GetProductDirectory(aLocal).get(),
       getter_AddRefs(localDirMac));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_aflp3_rv_fail_1(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   localDir = localDirMac.forget();
 #elif defined(XP_WIN)
   nsCOMPtr<nsIProperties> directoryService =
       do_GetService(NS_DIRECTORY_SERVICE_CONTRACTID, &rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_aflp3_rv_fail_2(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   const char* prop = aLocal ? NS_WIN_LOCAL_APPDATA_DIR : NS_WIN_APPDATA_DIR;
   rv = directoryService->Get(prop, NS_GET_IID(nsIFile),
                              getter_AddRefs(localDir));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_aflp3_rv_fail_3(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 #elif defined(XP_UNIX)
@@ -323,7 +335,11 @@ nsresult nsAppFileLocationProvider::GetProductDirectory(nsIFile** aLocalFile,
 #  if defined(MOZ_WIDGET_GTK)
   rv = nsXREDirProvider::GetLegacyOrXDGHomePath(homeDir,
                                                 getter_AddRefs(localDir));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_aflp3_rv_fail_4(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 #  endif
@@ -427,7 +443,11 @@ nsresult nsAppFileLocationProvider::GetDefaultUserProfileRoot(
 #if defined(MOZ_WIDGET_COCOA) || defined(XP_WIN)
   // These 3 platforms share this part of the path - do them as one
   rv = localDir->AppendRelativeNativePath("Profiles"_ns);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_aflp3_rv_fail_5(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -436,7 +456,11 @@ nsresult nsAppFileLocationProvider::GetDefaultUserProfileRoot(
   if (NS_SUCCEEDED(rv) && !exists) {
     rv = localDir->Create(nsIFile::DIRECTORY_TYPE, 0775);
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_aflp3_rv_fail_6(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 #endif

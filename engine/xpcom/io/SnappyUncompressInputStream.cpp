@@ -73,7 +73,11 @@ SnappyUncompressInputStream::Close() {
 
 NS_IMETHODIMP
 SnappyUncompressInputStream::Available(uint64_t* aLengthOut) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_suis3_no_base_1(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 
@@ -115,7 +119,11 @@ SnappyUncompressInputStream::Available(uint64_t* aLengthOut) {
 
 NS_IMETHODIMP
 SnappyUncompressInputStream::StreamStatus() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_suis3_no_base_2(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 
@@ -140,7 +148,11 @@ SnappyUncompressInputStream::ReadSegments(nsWriteSegmentFun aWriter,
                                           uint32_t* aBytesReadOut) {
   *aBytesReadOut = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_suis3_no_base_3(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 
@@ -265,7 +277,11 @@ nsresult SnappyUncompressInputStream::ParseNextChunk(uint32_t* aBytesReadOut) {
   // Lazily create our two buffers so we can report OOM during stream
   // operation.  These allocations only happens once.  The buffers are reused
   // until the stream is closed.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_suis3_no_uncomp(mUncompressedBuffer ? 1 : 0)) {
+#else
   if (!mUncompressedBuffer) {
+#endif
     mUncompressedBuffer.reset(new (fallible) char[snappy::kBlockSize]);
 #ifdef MOZ_FIREBLOOD_GECKO
     if (NS_WARN_IF(
@@ -279,7 +295,11 @@ nsresult SnappyUncompressInputStream::ParseNextChunk(uint32_t* aBytesReadOut) {
 #endif
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_suis3_no_comp(mCompressedBuffer ? 1 : 0)) {
+#else
   if (!mCompressedBuffer) {
+#endif
     mCompressedBuffer.reset(new (fallible) char[CompressedBufferLength()]);
 #ifdef MOZ_FIREBLOOD_GECKO
     if (NS_WARN_IF(fb_xpcom_suis2_no_comp_buf(mCompressedBuffer ? 1 : 0) !=
@@ -527,7 +547,11 @@ nsresult SnappyUncompressInputStream::ReadAll(char* aBuf, uint32_t aCount,
 
   *aBytesReadOut = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_suis3_no_base_4(mBaseStream ? 1 : 0)) {
+#else
   if (!mBaseStream) {
+#endif
     return NS_BASE_STREAM_CLOSED;
   }
 

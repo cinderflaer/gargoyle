@@ -14,7 +14,11 @@ NS_IMPL_ISUPPORTS(nsScriptableInputStream, nsIScriptableInputStream)
 // nsIScriptableInputStream methods
 NS_IMETHODIMP
 nsScriptableInputStream::Close() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sis4_no_in_1(mInputStream ? 1 : 0)) {
+#else
   if (!mInputStream) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
   return mInputStream->Close();
@@ -22,7 +26,11 @@ nsScriptableInputStream::Close() {
 
 NS_IMETHODIMP
 nsScriptableInputStream::Init(nsIInputStream* aInputStream) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sis4_no_ain(aInputStream ? 1 : 0)) {
+#else
   if (!aInputStream) {
+#endif
     return NS_ERROR_NULL_POINTER;
   }
   mInputStream = aInputStream;
@@ -31,7 +39,11 @@ nsScriptableInputStream::Init(nsIInputStream* aInputStream) {
 
 NS_IMETHODIMP
 nsScriptableInputStream::Available(uint64_t* aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sis4_no_in_2(mInputStream ? 1 : 0)) {
+#else
   if (!mInputStream) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
   return mInputStream->Available(aResult);
@@ -43,7 +55,11 @@ nsScriptableInputStream::Read(uint32_t aCount, char** aResult) {
   uint64_t count64 = 0;
   char* buffer = nullptr;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_sis4_no_in_3(mInputStream ? 1 : 0)) {
+#else
   if (!mInputStream) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
 
