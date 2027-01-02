@@ -70,24 +70,53 @@ void TextEditor::OnStartToHandleTopLevelEditSubAction(
   MOZ_ASSERT(GetDirectionOfTopLevelEditSubAction() ==
              aDirectionOfTopLevelEditSubAction);
 
-  if (NS_WARN_IF(Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_start_destroyed(Destroyed() ? 1 : 0)
+#else
+          Destroyed()
+#endif
+              )) {
     aRv.Throw(NS_ERROR_EDITOR_DESTROYED);
     return;
   }
 
-  if (NS_WARN_IF(!mInitSucceeded)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_start_no_init(mInitSucceeded ? 1 : 0)
+#else
+          !mInitSucceeded
+#endif
+              )) {
     return;
   }
 
-  if (aTopLevelEditSubAction == EditSubAction::eSetText) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_start_is_set_text(
+          aTopLevelEditSubAction == EditSubAction::eSetText ? 1 : 0)
+#else
+      aTopLevelEditSubAction == EditSubAction::eSetText
+#endif
+  ) {
     // SetText replaces all text, so spell checker handles starting from the
     // start of new value.
     SetSpellCheckRestartPoint(EditorDOMPoint(mRootElement, 0));
     return;
   }
 
-  if (aTopLevelEditSubAction == EditSubAction::eInsertText ||
-      aTopLevelEditSubAction == EditSubAction::eInsertTextComingFromIME) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_start_is_insert(
+          aTopLevelEditSubAction == EditSubAction::eInsertText ? 1 : 0,
+          aTopLevelEditSubAction == EditSubAction::eInsertTextComingFromIME
+              ? 1
+              : 0)
+#else
+      aTopLevelEditSubAction == EditSubAction::eInsertText ||
+      aTopLevelEditSubAction == EditSubAction::eInsertTextComingFromIME
+#endif
+  ) {
     // For spell checker, previous selected node should be text node if
     // possible. If anchor is root of editor, it may become invalid offset
     // after inserting text.
@@ -109,7 +138,13 @@ nsresult TextEditor::OnEndHandlingTopLevelEditSubAction() {
 
   nsresult rv;
   while (true) {
-    if (NS_WARN_IF(Destroyed())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_tesah2_end_destroyed(Destroyed() ? 1 : 0)
+#else
+            Destroyed()
+#endif
+                )) {
       rv = NS_ERROR_EDITOR_DESTROYED;
       break;
     }
@@ -117,12 +152,24 @@ nsresult TextEditor::OnEndHandlingTopLevelEditSubAction() {
     // XXX Probably, we should spellcheck again after edit action (not top-level
     //     sub-action) is handled because the ranges can be referred only by
     //     users.
-    if (NS_FAILED(rv = HandleInlineSpellCheckAfterEdit())) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_tesah2_end_spell_fail(
+            NS_FAILED(rv = HandleInlineSpellCheckAfterEdit()) ? 1 : 0)
+#else
+        NS_FAILED(rv = HandleInlineSpellCheckAfterEdit())
+#endif
+    ) {
       NS_WARNING("TextEditor::HandleInlineSpellCheckAfterEdit() failed");
       break;
     }
 
-    if (!IsSingleLineEditor() &&
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_tesah2_end_need_br(IsSingleLineEditor() ? 1 : 0) &&
+#else
+        !IsSingleLineEditor() &&
+#endif
         NS_FAILED(rv = EnsurePaddingBRElementInMultilineEditor())) {
       NS_WARNING(
           "EditorBase::EnsurePaddingBRElementInMultilineEditor() failed");
@@ -130,7 +177,15 @@ nsresult TextEditor::OnEndHandlingTopLevelEditSubAction() {
     }
 
     rv = EnsureCaretNotAtEndOfTextNode();
-    if (NS_WARN_IF(rv == NS_ERROR_EDITOR_DESTROYED)) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_tesah2_end_caret_dest(
+                static_cast<int32_t>(rv),
+                static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+            rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+                )) {
       break;
     }
     NS_WARNING_ASSERTION(
@@ -152,14 +207,27 @@ nsresult TextEditor::OnEndHandlingTopLevelEditSubAction() {
 nsresult TextEditor::InsertLineBreakAsSubAction() {
   MOZ_ASSERT(IsEditActionDataAvailable());
 
-  if (NS_WARN_IF(!mInitSucceeded)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_ilb_no_init(mInitSucceeded ? 1 : 0)
+#else
+          !mInitSucceeded
+#endif
+              )) {
     return NS_ERROR_NOT_INITIALIZED;
   }
 
   IgnoredErrorResult ignoredError;
   AutoEditSubActionNotifier startToHandleEditSubAction(
       *this, EditSubAction::eInsertLineBreak, nsIEditor::eNext, ignoredError);
-  if (NS_WARN_IF(ignoredError.ErrorCodeIs(NS_ERROR_EDITOR_DESTROYED))) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_ilb_dest_err(
+              ignoredError.ErrorCodeIs(NS_ERROR_EDITOR_DESTROYED) ? 1 : 0)
+#else
+          ignoredError.ErrorCodeIs(NS_ERROR_EDITOR_DESTROYED)
+#endif
+              )) {
     return ignoredError.StealNSResult();
   }
   NS_WARNING_ASSERTION(
@@ -168,7 +236,13 @@ nsresult TextEditor::InsertLineBreakAsSubAction() {
 
   Result<EditActionResult, nsresult> result =
       InsertLineFeedCharacterAtSelection();
-  if (MOZ_UNLIKELY(result.isErr())) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_ilb_res_err(result.isErr() ? 1 : 0)
+#else
+          result.isErr()
+#endif
+              )) {
     NS_WARNING(
         "TextEditor::InsertLineFeedCharacterAtSelection() failed, but ignored");
     return result.unwrapErr();
@@ -185,23 +259,47 @@ TextEditor::InsertLineFeedCharacterAtSelection() {
 
   CANCEL_OPERATION_AND_RETURN_EDIT_ACTION_RESULT_IF_READONLY
 
-  if (mMaxTextLength >= 0) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_ilf_has_max(mMaxTextLength)
+#else
+      mMaxTextLength >= 0
+#endif
+  ) {
     nsAutoString insertionString(u"\n"_ns);
     Result<EditActionResult, nsresult> result =
         MaybeTruncateInsertionStringForMaxLength(insertionString);
-    if (MOZ_UNLIKELY(result.isErr())) {
+    if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_tesah2_ilf_res_err(result.isErr() ? 1 : 0)
+#else
+            result.isErr()
+#endif
+                )) {
       NS_WARNING(
           "TextEditor::MaybeTruncateInsertionStringForMaxLength() failed");
       return result;
     }
-    if (result.inspect().Handled()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_tesah2_ilf_handled(result.inspect().Handled() ? 1 : 0)
+#else
+        result.inspect().Handled()
+#endif
+    ) {
       // Don't return as handled since we stopped inserting the line break.
       return EditActionResult::CanceledResult();
     }
   }
 
   // if the selection isn't collapsed, delete it.
-  if (!SelectionRef().IsCollapsed()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_ilf_not_collapsed(SelectionRef().IsCollapsed() ? 1 : 0)
+#else
+      !SelectionRef().IsCollapsed()
+#endif
+  ) {
     nsresult rv =
         DeleteSelectionAsSubAction(nsIEditor::eNone, nsIEditor::eNoStrip);
     if (NS_FAILED(rv)) {
@@ -212,7 +310,13 @@ TextEditor::InsertLineFeedCharacterAtSelection() {
   }
 
   const auto pointToInsert = GetFirstSelectionStartPoint<EditorDOMPoint>();
-  if (NS_WARN_IF(!pointToInsert.IsSet())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_ilf_no_point(pointToInsert.IsSet() ? 1 : 0)
+#else
+          !pointToInsert.IsSet()
+#endif
+              )) {
     return Err(NS_ERROR_FAILURE);
   }
   MOZ_ASSERT(pointToInsert.IsSetAndValid());
@@ -223,7 +327,13 @@ TextEditor::InsertLineFeedCharacterAtSelection() {
       InsertTextWithTransaction(u"\n"_ns, pointToInsert,
                                 InsertTextTo::ExistingTextNodeIfAvailable,
                                 InsertTextFor::NormalText);
-  if (MOZ_UNLIKELY(insertTextResult.isErr())) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_ilf_ins_err(insertTextResult.isErr() ? 1 : 0)
+#else
+          insertTextResult.isErr()
+#endif
+              )) {
     NS_WARNING("TextEditor::InsertTextWithTransaction(\"\\n\") failed");
     return insertTextResult.propagateErr();
   }
@@ -232,7 +342,13 @@ TextEditor::InsertLineFeedCharacterAtSelection() {
       insertTextResult.inspect().Handled()
           ? insertTextResult.inspect().EndOfInsertedTextRef()
           : pointToInsert;
-  if (NS_WARN_IF(!pointToPutCaret.IsSetAndValid())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_ilf_bad_caret(pointToPutCaret.IsSetAndValid() ? 1 : 0)
+#else
+          !pointToPutCaret.IsSetAndValid()
+#endif
+              )) {
     return Err(NS_ERROR_FAILURE);
   }
   // XXX I don't think we still need this.  This must have been required when
@@ -243,7 +359,13 @@ TextEditor::InsertLineFeedCharacterAtSelection() {
   // line.
   pointToPutCaret.SetInterlinePosition(InterlinePosition::StartOfNextLine);
   nsresult rv = CollapseSelectionTo(pointToPutCaret);
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_ilf_coll_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("EditorBase::CollapseSelectionTo() failed");
     return Err(rv);
   }
@@ -266,7 +388,15 @@ nsresult TextEditor::EnsureCaretNotAtEndOfTextNode() {
   }
 
   nsresult rv = CollapseSelectionToEndOfTextNode();
-  if (MOZ_UNLIKELY(rv == NS_ERROR_EDITOR_DESTROYED)) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_caret_dest_rv(
+              static_cast<int32_t>(rv),
+              static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+          rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+              )) {
     NS_WARNING(
         "TextEditor::CollapseSelectionToEndOfTextNode() caused destroying the "
         "editor");
@@ -340,7 +470,13 @@ void TextEditor::HandleNewLinesInStringForSingleLineEditor(
       uint32_t offset = 0;
       while (offset < aString.Length()) {
         int32_t nextLF = !offset ? firstLF : aString.FindChar(kLF, offset);
-        if (nextLF < 0) {
+        if (
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_tesah2_nl_next_neg(nextLF)
+#else
+            nextLF < 0
+#endif
+        ) {
           result.Append(nsDependentSubstring(aString, offset));
           break;
         }
@@ -349,8 +485,14 @@ void TextEditor::HandleNewLinesInStringForSingleLineEditor(
         while (wsBegin > offset && NS_IS_SPACE(aString[wsBegin - 1])) {
           --wsBegin;
         }
+#ifdef MOZ_FIREBLOOD_GECKO
+        result.Append(nsDependentSubstring(
+            aString, offset, fb_widget_tesah2_nl_span_len(wsBegin, offset)));
+        offset = fb_widget_tesah2_nl_next_off(nextLF);
+#else
         result.Append(nsDependentSubstring(aString, offset, wsBegin - offset));
         offset = nextLF + 1;
+#endif
         while (offset < aString.Length() && NS_IS_SPACE(aString[offset])) {
           ++offset;
         }
@@ -395,15 +537,32 @@ Result<EditActionResult, nsresult> TextEditor::HandleInsertText(
     }
     // If we're exceeding the maxlength when composing IME, we need to clean up
     // the composing text, so we shouldn't return early.
-    if (result.inspect().Handled() && insertionString.IsEmpty() &&
-        NothingToDoIfInsertingEmptyText(aPurpose)) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_tesah2_hit_cancel_empty(
+            result.inspect().Handled() ? 1 : 0,
+            insertionString.IsEmpty() ? 1 : 0,
+            NothingToDoIfInsertingEmptyText(aPurpose) ? 1 : 0)
+#else
+        result.inspect().Handled() && insertionString.IsEmpty() &&
+        NothingToDoIfInsertingEmptyText(aPurpose)
+#endif
+    ) {
       return EditActionResult::CanceledResult();
     }
   }
 
   uint32_t start = 0;
   if (IsPasswordEditor()) {
-    if (GetComposition() && !GetComposition()->String().IsEmpty()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_tesah2_hit_pw_comp(
+            GetComposition() ? 1 : 0,
+            (GetComposition() && GetComposition()->String().IsEmpty()) ? 1 : 0)
+#else
+        GetComposition() && !GetComposition()->String().IsEmpty()
+#endif
+    ) {
       start = GetComposition()->ClampedStartOffsetInTextNode();
     } else {
       uint32_t end = 0;
@@ -430,7 +589,15 @@ Result<EditActionResult, nsresult> TextEditor::HandleInsertText(
     }
   }
 
-  if (aInsertionString.IsEmpty() && NothingToDoIfInsertingEmptyText(aPurpose)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_hit_noop_empty(
+          aInsertionString.IsEmpty() ? 1 : 0,
+          NothingToDoIfInsertingEmptyText(aPurpose) ? 1 : 0)
+#else
+      aInsertionString.IsEmpty() && NothingToDoIfInsertingEmptyText(aPurpose)
+#endif
+  ) {
     // HACK: this is a fix for bug 19395
     // I can't outlaw all empty insertions
     // because IME transaction depend on them
@@ -454,7 +621,13 @@ Result<EditActionResult, nsresult> TextEditor::HandleInsertText(
   // 4. replace with commas
   // 5. strip newlines and surrounding white-space
   // So find out what we're expected to do:
-  if (IsSingleLineEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_hit_is_single(IsSingleLineEditor() ? 1 : 0)
+#else
+      IsSingleLineEditor()
+#endif
+  ) {
     // XXX Some callers of TextEditor::InsertTextAsAction()  already make the
     //     string use only \n as a linebreaker.  However, they are not hot
     //     path and nsContentUtils::PlatformToDOMLineBreaks() does nothing
@@ -469,7 +642,14 @@ Result<EditActionResult, nsresult> TextEditor::HandleInsertText(
   }
 
   const auto atStartOfSelection = GetFirstSelectionStartPoint<EditorDOMPoint>();
-  if (NS_WARN_IF(!atStartOfSelection.IsSetAndValid())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_hit_bad_start(
+              atStartOfSelection.IsSetAndValid() ? 1 : 0)
+#else
+          !atStartOfSelection.IsSetAndValid()
+#endif
+              )) {
     return Err(NS_ERROR_FAILURE);
   }
   MOZ_ASSERT(!atStartOfSelection.IsContainerHTMLElement(nsGkAtoms::br));
@@ -520,7 +700,16 @@ Result<EditActionResult, nsresult> TextEditor::HandleInsertText(
       // Make the caret attach to the inserted text, unless this text ends with
       // a LF, in which case make the caret attach to the next line.
       const bool endsWithLF =
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_hit_ends_lf(
+              insertionString.IsEmpty() ? 1 : 0,
+              (!insertionString.IsEmpty() &&
+               insertionString.Last() == nsCRT::LF)
+                  ? 1
+                  : 0) != 0;
+#else
           !insertionString.IsEmpty() && insertionString.Last() == nsCRT::LF;
+#endif
       EditorDOMPoint pointToPutCaret =
           insertTextResult.inspect().EndOfInsertedTextRef();
       pointToPutCaret.SetInterlinePosition(
@@ -540,7 +729,15 @@ Result<EditActionResult, nsresult> TextEditor::HandleInsertText(
   }
 
   // Unmask inputted character(s) if necessary.
-  if (IsPasswordEditor() && IsMaskingPassword() && CanEchoPasswordNow()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_hit_echo_pw(IsPasswordEditor() ? 1 : 0,
+                                   IsMaskingPassword() ? 1 : 0,
+                                   CanEchoPasswordNow() ? 1 : 0)
+#else
+      IsPasswordEditor() && IsMaskingPassword() && CanEchoPasswordNow()
+#endif
+  ) {
     nsresult rv = SetUnmaskRangeAndNotify(start, insertionString.Length(),
                                           LookAndFeel::GetPasswordMaskDelay());
     if (NS_FAILED(rv)) {
@@ -581,9 +778,21 @@ Result<EditActionResult, nsresult> TextEditor::SetTextWithoutTransaction(
     // If we're a multiline text editor, i.e., <textarea>, there is a padding
     // <br> element for empty last line followed by scrollbar/resizer elements.
     // Otherwise, a text node is followed by them.
-    if (!textNode->GetNextSibling() ||
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_tesah2_stwt_bad_multiline(
+            textNode->GetNextSibling() ? 1 : 0,
+            (textNode->GetNextSibling() &&
+             EditorUtils::IsPaddingBRElementForEmptyLastLine(
+                 *textNode->GetNextSibling()))
+                ? 1
+                : 0)
+#else
+        !textNode->GetNextSibling() ||
         !EditorUtils::IsPaddingBRElementForEmptyLastLine(
-            *textNode->GetNextSibling())) {
+            *textNode->GetNextSibling())
+#endif
+    ) {
       return EditActionResult::IgnoredResult();
     }
   }
@@ -591,7 +800,14 @@ Result<EditActionResult, nsresult> TextEditor::SetTextWithoutTransaction(
   // XXX Password fields accept line breaks as normal characters with this code.
   //     Is this intentional?
   nsAutoString sanitizedValue(aValue);
-  if (IsSingleLineEditor() && !IsPasswordEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_stwt_sanitize(IsSingleLineEditor() ? 1 : 0,
+                                     IsPasswordEditor() ? 1 : 0)
+#else
+      IsSingleLineEditor() && !IsPasswordEditor()
+#endif
+  ) {
     HandleNewLinesInStringForSingleLineEditor(sanitizedValue);
   }
 
@@ -614,14 +830,26 @@ Result<EditActionResult, nsresult> TextEditor::HandleDeleteSelection(
 
   CANCEL_OPERATION_AND_RETURN_EDIT_ACTION_RESULT_IF_READONLY
 
-  if (IsEmpty()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_hds_is_empty(IsEmpty() ? 1 : 0)
+#else
+      IsEmpty()
+#endif
+  ) {
     return EditActionResult::CanceledResult();
   }
   Result<EditActionResult, nsresult> result =
       HandleDeleteSelectionInternal(aDirectionAndAmount, nsIEditor::eNoStrip);
   // HandleDeleteSelectionInternal() creates SelectionBatcher.  Therefore,
   // quitting from it might cause having destroyed the editor.
-  if (NS_WARN_IF(Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_hds_destroyed(Destroyed() ? 1 : 0)
+#else
+          Destroyed()
+#endif
+              )) {
     return Err(NS_ERROR_EDITOR_DESTROYED);
   }
   NS_WARNING_ASSERTION(
@@ -646,18 +874,38 @@ Result<EditActionResult, nsresult> TextEditor::HandleDeleteSelectionInternal(
   AutoHideSelectionChanges hideSelection(SelectionRef());
   nsAutoScriptBlocker scriptBlocker;
 
-  if (IsPasswordEditor() && IsMaskingPassword()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_hdsi_mask_all(IsPasswordEditor() ? 1 : 0,
+                                     IsMaskingPassword() ? 1 : 0)
+#else
+      IsPasswordEditor() && IsMaskingPassword()
+#endif
+  ) {
     MaskAllCharacters();
   } else {
     const auto selectionStartPoint =
         GetFirstSelectionStartPoint<EditorRawDOMPoint>();
-    if (NS_WARN_IF(!selectionStartPoint.IsSet())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_tesah2_hdsi_no_start(selectionStartPoint.IsSet() ? 1 : 0)
+#else
+            !selectionStartPoint.IsSet()
+#endif
+                )) {
       return Err(NS_ERROR_FAILURE);
     }
 
     if (!SelectionRef().IsCollapsed()) {
       AutoClonedSelectionRangeArray rangesToDelete(SelectionRef());
-      if (NS_WARN_IF(rangesToDelete.Ranges().IsEmpty())) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_tesah2_hdsi_no_ranges(
+                  rangesToDelete.Ranges().IsEmpty() ? 1 : 0)
+#else
+              rangesToDelete.Ranges().IsEmpty()
+#endif
+                  )) {
         NS_ASSERTION(false,
                      "For avoiding to throw incompatible exception for "
                      "`execCommand`, fix the caller");
@@ -743,7 +991,13 @@ TextEditor::ComputeValueFromTextNodeAndBRElement(nsAString& aValue) const {
   MOZ_ASSERT(!IsHTMLEditor());
 
   Element* anonymousDivElement = GetRoot();
-  if (MOZ_UNLIKELY(!anonymousDivElement)) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_cv_no_root(anonymousDivElement ? 1 : 0)
+#else
+          !anonymousDivElement
+#endif
+              )) {
     // Don't warn this case, this is possible, e.g., 997805.html
     aValue.Truncate();
     return EditActionResult::HandledResult();
@@ -752,7 +1006,13 @@ TextEditor::ComputeValueFromTextNodeAndBRElement(nsAString& aValue) const {
   const Text* const textNode = GetTextNode();
   MOZ_ASSERT(textNode);
 
-  if (!textNode->Length()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_cv_empty_text(textNode->Length())
+#else
+      !textNode->Length()
+#endif
+  ) {
     aValue.Truncate();
     return EditActionResult::HandledResult();
   }
@@ -760,6 +1020,19 @@ TextEditor::ComputeValueFromTextNodeAndBRElement(nsAString& aValue) const {
   nsIContent* firstChildExceptText = textNode->GetNextSibling();
   // If the DOM tree is unexpected, fall back to the expensive path.
   bool isInput = IsSingleLineEditor();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_widget_tesah2_cv_unexpected(
+          isInput ? 1 : 0, firstChildExceptText ? 1 : 0,
+          (firstChildExceptText &&
+           EditorUtils::IsPaddingBRElementForEmptyLastLine(
+               *firstChildExceptText))
+              ? 1
+              : 0,
+          (firstChildExceptText &&
+           firstChildExceptText->IsXULElement(nsGkAtoms::scrollbar))
+              ? 1
+              : 0))) {
+#else
   bool isTextarea = !isInput;
   if (NS_WARN_IF(isInput && firstChildExceptText) ||
       NS_WARN_IF(isTextarea && !firstChildExceptText) ||
@@ -767,6 +1040,7 @@ TextEditor::ComputeValueFromTextNodeAndBRElement(nsAString& aValue) const {
                  !EditorUtils::IsPaddingBRElementForEmptyLastLine(
                      *firstChildExceptText) &&
                  !firstChildExceptText->IsXULElement(nsGkAtoms::scrollbar))) {
+#endif
     return EditActionResult::IgnoredResult();
   }
 
@@ -781,7 +1055,13 @@ TextEditor::MaybeTruncateInsertionStringForMaxLength(
   MOZ_ASSERT(IsEditActionDataAvailable());
   MOZ_ASSERT(mMaxTextLength >= 0);
 
-  if (IsIMEComposing()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_tesah2_mt_is_ime(IsIMEComposing() ? 1 : 0)
+#else
+      IsIMEComposing()
+#endif
+  ) {
     return EditActionResult::IgnoredResult();
   }
 
@@ -793,12 +1073,17 @@ TextEditor::MaybeTruncateInsertionStringForMaxLength(
     case EditAction::eReplaceText:
       // EditActionPrinciple() is non-null iff the edit was requested by
       // javascript.
-      if (!GetEditActionPrincipal()) {
-        // By now we are certain that this is a user paste, before we ignore it,
-        // lets check if the user explictly enabled truncating user pastes.
-        if (!StaticPrefs::editor_truncate_user_pastes()) {
-          return EditActionResult::IgnoredResult();
-        }
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_tesah2_mt_skip_paste(
+              GetEditActionPrincipal() ? 1 : 0,
+              StaticPrefs::editor_truncate_user_pastes() ? 1 : 0)
+#else
+          !GetEditActionPrincipal() &&
+          !StaticPrefs::editor_truncate_user_pastes()
+#endif
+      ) {
+        return EditActionResult::IgnoredResult();
       }
       [[fallthrough]];
     default:
@@ -817,6 +1102,37 @@ TextEditor::MaybeTruncateInsertionStringForMaxLength(
                                             selectionStart, selectionEnd);
 
   TextComposition* composition = GetComposition();
+#ifdef MOZ_FIREBLOOD_GECKO
+  const uint32_t kOldCompositionStringLength = fb_widget_tesah2_mt_comp_len(
+      composition ? 1 : 0, composition ? composition->String().Length() : 0u);
+
+  const uint32_t kSelectionLength =
+      fb_widget_tesah2_mt_sel_len(selectionEnd, selectionStart);
+  const uint32_t kNewLength = fb_widget_tesah2_mt_new_len(
+      currentLength, kSelectionLength, kOldCompositionStringLength);
+  if (fb_widget_tesah2_mt_too_long(kNewLength,
+                                   AssertedCast<uint32_t>(mMaxTextLength))) {
+    aInsertionString.Truncate();  // Too long, we cannot accept new character.
+    return EditActionResult::HandledResult();
+  }
+
+  if (fb_widget_tesah2_mt_fits(aInsertionString.Length(), kNewLength,
+                               AssertedCast<uint32_t>(mMaxTextLength))) {
+    return EditActionResult::IgnoredResult();  // Enough short string.
+  }
+
+  int32_t newInsertionStringLength =
+      fb_widget_tesah2_mt_trunc_len(mMaxTextLength, kNewLength);
+  MOZ_ASSERT(newInsertionStringLength > 0);
+  char16_t maybeHighSurrogate =
+      aInsertionString.CharAt(newInsertionStringLength - 1);
+  char16_t maybeLowSurrogate =
+      aInsertionString.CharAt(newInsertionStringLength);
+  // Don't split the surrogate pair.
+  newInsertionStringLength = fb_widget_tesah2_mt_surr_adjust(
+      newInsertionStringLength,
+      mozilla::IsSurrogatePair(maybeHighSurrogate, maybeLowSurrogate) ? 1 : 0);
+#else
   const uint32_t kOldCompositionStringLength =
       composition ? composition->String().Length() : 0;
 
@@ -846,6 +1162,7 @@ TextEditor::MaybeTruncateInsertionStringForMaxLength(
   if (mozilla::IsSurrogatePair(maybeHighSurrogate, maybeLowSurrogate)) {
     newInsertionStringLength--;
   }
+#endif
   // XXX What should we do if we're removing IVS but its preceding
   //     character won't be removed?
   aInsertionString.Truncate(newInsertionStringLength);
@@ -853,12 +1170,20 @@ TextEditor::MaybeTruncateInsertionStringForMaxLength(
 }
 
 bool TextEditor::CanEchoPasswordNow() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_widget_tesah2_can_echo_pw(
+             LookAndFeel::GetEchoPassword() ? 1 : 0,
+             EchoingPasswordPrevented() ? 1 : 0,
+             GetEditAction() == EditAction::eDrop ? 1 : 0,
+             GetEditAction() == EditAction::ePaste ? 1 : 0) != 0;
+#else
   if (!LookAndFeel::GetEchoPassword() || EchoingPasswordPrevented()) {
     return false;
   }
 
   return GetEditAction() != EditAction::eDrop &&
          GetEditAction() != EditAction::ePaste;
+#endif
 }
 
 }  // namespace mozilla
