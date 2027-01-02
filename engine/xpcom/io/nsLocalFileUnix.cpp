@@ -2551,7 +2551,11 @@ nsLocalFile::GetParent(nsIFile** aParent) {
   // make buffer whole again
   *slashp = c;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_01(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2627,7 +2631,11 @@ nsLocalFile::IsExecutable(bool* aResult) {
   // Don't be fooled by symlinks.
   bool symLink;
   nsresult rv = IsSymlink(&symLink);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_02(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2724,7 +2732,11 @@ nsLocalFile::IsDirectory(bool* aResult) {
 
   struct STAT statInfo {};
   nsresult rv = StatFile(&statInfo);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_03(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2747,7 +2759,11 @@ nsLocalFile::IsFile(bool* aResult) {
 
   struct STAT statInfo {};
   nsresult rv = StatFile(&statInfo);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_04(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2803,7 +2819,11 @@ nsLocalFile::IsSpecial(bool* aResult) {
 
   struct STAT statInfo {};
   nsresult rv = StatFile(&statInfo);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_05(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2839,7 +2859,11 @@ nsLocalFile::Equals(nsIFile* aInFile, bool* aResult) {
 
   nsAutoCString inPath;
   nsresult rv = aInFile->GetNativePath(inPath);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_06(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -2897,7 +2921,11 @@ static nsresult ReadLinkSafe(const nsCString& aTarget, int32_t aExpectedSize,
   // if the buffer was big enough to hold the entire path. We allocate an
   // additional byte so we can check if the buffer was large enough.
   const auto allocSize = CheckedInt<size_t>(aExpectedSize) + 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_alloc_invalid(allocSize.isValid() ? 1 : 0)) {
+#else
   if (!allocSize.isValid()) {
+#endif
     return NS_ERROR_OUT_OF_MEMORY;
   }
 
@@ -2975,7 +3003,11 @@ nsLocalFile::GetNativeTarget(nsACString& aResult) {
 
   nsAutoCString target;
   nsresult rv = ReadLinkSafe(mPath, symStat.st_size, target);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_07(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -3050,7 +3082,11 @@ nsLocalFile::GetNativeTarget(nsACString& aResult) {
     target = std::move(newTarget);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_08(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     aResult.Truncate();
   }
   return rv;
@@ -3114,7 +3150,11 @@ nsLocalFile::Reveal() {
 
 #ifdef MOZ_WIDGET_GTK
   nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_no_giovfs_1(giovfs ? 1 : 0)) {
+#else
   if (!giovfs) {
+#endif
     return NS_ERROR_FAILURE;
   }
   return giovfs->RevealFile(this);
@@ -3139,7 +3179,11 @@ nsLocalFile::Launch() {
 
 #ifdef MOZ_WIDGET_GTK
   nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_no_giovfs_2(giovfs ? 1 : 0)) {
+#else
   if (!giovfs) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -3163,9 +3207,17 @@ nsLocalFile::Launch() {
 nsresult NS_NewNativeLocalFile(const nsACString& aPath, nsIFile** aResult) {
   RefPtr<nsLocalFile> file = new nsLocalFile();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_path_nonempty(aPath.IsEmpty() ? 1 : 0)) {
+#else
   if (!aPath.IsEmpty()) {
+#endif
     nsresult rv = file->InitWithNativePath(aPath);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu4_rv_fail_09(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       return rv;
     }
   }
@@ -3264,7 +3316,11 @@ nsLocalFile::RenameToNative(nsIFile* aNewParentDir,
   // check to make sure that we have a new parent
   nsAutoCString newPathName;
   rv = GetNativeTargetPathName(aNewParentDir, aNewName, newPathName);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_10(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -3291,7 +3347,11 @@ nsresult nsLocalFile::GetTarget(nsAString& aResult) {
 nsresult NS_NewLocalFile(const nsAString& aPath, nsIFile** aResult) {
   nsAutoCString buf;
   nsresult rv = NS_CopyUnicodeToNative(aPath, buf);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_11(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   return NS_NewNativeLocalFile(buf, aResult);
@@ -3537,23 +3597,39 @@ NS_IMETHODIMP
 nsLocalFile::LaunchWithDoc(nsIFile* aDocToLoad, bool aLaunchInBackground) {
   bool isExecutable;
   nsresult rv = IsExecutable(&isExecutable);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_12(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_not_exec(isExecutable ? 1 : 0)) {
+#else
   if (!isExecutable) {
+#endif
     return NS_ERROR_FILE_EXECUTION_FAILED;
   }
 
   FSRef appFSRef, docFSRef;
   rv = GetFSRef(&appFSRef);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_13(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
   if (aDocToLoad) {
     nsCOMPtr<nsILocalFileMac> macDoc = do_QueryInterface(aDocToLoad);
     rv = macDoc->GetFSRef(&docFSRef);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_lfu4_rv_fail_14(static_cast<uint32_t>(rv))) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       return rv;
     }
   }
@@ -3590,7 +3666,11 @@ nsLocalFile::IsPackage(bool* aResult) {
 
   CFURLRef url;
   nsresult rv = GetCFURL(&url);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_15(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -3600,7 +3680,11 @@ nsLocalFile::IsPackage(bool* aResult) {
 
   ::CFRelease(url);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_not_success(success ? 1 : 0)) {
+#else
   if (!success) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -3620,7 +3704,11 @@ nsLocalFile::GetBundleDisplayName(nsAString& aOutBundleName) {
 
   nsAutoString name;
   rv = GetLeafName(name);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_16(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -3639,7 +3727,11 @@ nsresult NS_NewLocalFileWithFSRef(const FSRef* aFSRef,
   RefPtr<nsLocalFile> file = new nsLocalFile();
 
   nsresult rv = file->InitWithFSRef(aFSRef);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_17(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   file.forget(aResult);
@@ -3651,7 +3743,11 @@ nsresult NS_NewLocalFileWithCFURL(const CFURLRef aURL,
   RefPtr<nsLocalFile> file = new nsLocalFile();
 
   nsresult rv = file->InitWithCFURL(aURL);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_lfu4_rv_fail_18(static_cast<uint32_t>(rv))) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   file.forget(aResult);

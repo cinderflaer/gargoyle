@@ -1196,7 +1196,11 @@ struct nsPurpleBuffer {
 
       // Visit call above may have cleared the entry, or the entry was empty
       // already.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_cc4_no_obj(e.mObject ? 1 : 0)) {
+#else
       if (!e.mObject) {
+#endif
         // Try to find a non-empty entry from the end of the vector.
         for (; !revIter.Done(); revIter.Prev()) {
           nsPurpleBufferEntry& otherEntry = revIter.Get();
@@ -2657,7 +2661,11 @@ PtrInfo* CCGraphBuilder::AddNode(void* aPtr,
 
   PtrInfo* result;
   auto p = mGraph.mPtrInfoMap.lookupForAdd(aPtr);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_lookup_p(p ? 1 : 0)) {
+#else
   if (!p) {
+#endif
     // New entry
     result = mNodeBuilder.Add(aPtr, aParticipant);
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -2693,7 +2701,11 @@ bool CCGraphBuilder::AddPurpleRoot(void* aRoot,
 
   if (WantAllTraces() || !aParti->CanSkipInCC(aRoot)) {
     PtrInfo* pinfo = AddNode(aRoot, aParti);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_no_pinfo_1(pinfo ? 1 : 0)) {
+#else
     if (!pinfo) {
+#endif
       return false;
     }
   }
@@ -2720,7 +2732,11 @@ MOZ_NEVER_INLINE bool CCGraphBuilder::BuildGraph(SliceBudget& aBudget) {
     mNoteChildCount = 0;
 
     PtrInfo* pi = mCurrNode->GetNext();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_no_pi_1(pi ? 1 : 0)) {
+#else
     if (!pi) {
+#endif
       MOZ_CRASH();
     }
 
@@ -3352,7 +3368,11 @@ bool nsCycleCollector::FreeSnowWhite(bool aUntilNoSWInPurpleBuffer) {
     SnowWhiteKiller visitor(this);
     mPurpleBuf.VisitEntries(visitor);
     hadSnowWhiteObjects = hadSnowWhiteObjects || visitor.HasSnowWhiteObjects();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_no_snow_white(visitor.HasSnowWhiteObjects() ? 1 : 0)) {
+#else
     if (!visitor.HasSnowWhiteObjects()) {
+#endif
       break;
     }
   } while (aUntilNoSWInPurpleBuffer);
@@ -3392,7 +3412,11 @@ void nsCycleCollector::ForgetSkippable(SliceBudget& aBudget,
 
   if (mCCJSRuntime) {
     mCCJSRuntime->PrepareForForgetSkippable();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_not_idle(IsIdle() ? 1 : 0)) {
+#else
     if (!IsIdle()) {
+#endif
       return;
     }
   }
@@ -3420,7 +3444,11 @@ MOZ_NEVER_INLINE void nsCycleCollector::MarkRoots(SliceBudget& aBudget) {
   JS::AutoEnterCycleCollection autocc(Runtime()->Runtime());
   bool doneBuilding = mBuilder->BuildGraph(aBudget);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_not_done_build(doneBuilding ? 1 : 0)) {
+#else
   if (!doneBuilding) {
+#endif
     timeLog.Checkpoint("MarkRoots()");
     return;
   }
@@ -3536,7 +3564,11 @@ class PurpleScanBlackVisitor {
         "Suspect nsISupports pointer must be canonical");
 
     PtrInfo* pi = mGraph.FindNode(obj);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_no_pi_2(pi ? 1 : 0)) {
+#else
     if (!pi) {
+#endif
       return;
     }
     MOZ_ASSERT(pi->mParticipant,
@@ -3668,7 +3700,11 @@ void nsCycleCollector::ScanWhiteNodes(bool aFullySynchGraphBuild) {
     }
     MOZ_ASSERT(pi->mColor == grey);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_not_trav_1(pi->WasTraversed() ? 1 : 0)) {
+#else
     if (!pi->WasTraversed()) {
+#endif
       // This node was deleted before it was traversed, so there's no reason
       // to look at it.
       MOZ_ASSERT(!pi->mParticipant,
@@ -3741,7 +3777,11 @@ void nsCycleCollector::ScanRoots(bool aFullySynchGraphBuild) {
     NodePool::Enumerator etor(mGraph.mNodes);
     while (!etor.IsDone()) {
       PtrInfo* pi = etor.GetNext();
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_cc4_not_trav_2(pi->WasTraversed() ? 1 : 0)) {
+#else
       if (!pi->WasTraversed()) {
+#endif
         continue;
       }
       switch (pi->mColor) {
@@ -3912,7 +3952,11 @@ static bool IsGCThingWhiteInCCGraph(JS::GCCellPtr aPtr, void* aData) {
 
 bool nsCycleCollector::IsGCThingWhiteInCCGraph(JS::GCCellPtr aPtr) {
   PtrInfo* pinfo = mGraph.FindNode(aPtr.asCell());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_pinfo_2(pinfo ? 1 : 0)) {
+#else
   if (!pinfo) {
+#endif
     return false;
   }
 
@@ -3991,7 +4035,11 @@ void nsCycleCollector::SetCCJSRuntime(CycleCollectedJSRuntime* aCCRuntime) {
       "Multiple registrations of CycleCollectedJSRuntime in cycle collector");
   mCCJSRuntime = aCCRuntime;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_not_main_thr(NS_IsMainThread() ? 1 : 0)) {
+#else
   if (!NS_IsMainThread()) {
+#endif
     return;
   }
 
@@ -4433,7 +4481,11 @@ static const uint32_t kMinConsecutiveUnmerged = 3;
 static const uint32_t kMaxConsecutiveMerged = 3;
 
 bool nsCycleCollector::ShouldMergeZones(ccIsManual aIsManual) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_js_rt(mCCJSRuntime ? 1 : 0)) {
+#else
   if (!mCCJSRuntime) {
+#endif
     return false;
   }
 
@@ -4639,7 +4691,11 @@ void nsCycleCollector::SizeOfIncludingThis(mozilla::MallocSizeOf aMallocSizeOf,
 }
 
 JSPurpleBuffer* nsCycleCollector::GetJSPurpleBuffer() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_js_pb(mJSPurpleBuffer ? 1 : 0)) {
+#else
   if (!mJSPurpleBuffer) {
+#endif
     // The Release call here confuses the GC analysis.
     JS::AutoSuppressGCAnalysis nogc;
     // JSPurpleBuffer keeps itself alive, but we need to create it in such way
@@ -4700,7 +4756,11 @@ MOZ_NEVER_INLINE static void SuspectAfterShutdown(
     void* aPtr, nsCycleCollectionParticipant* aCp,
     nsCycleCollectingAutoRefCnt* aRefCnt, bool* aShouldDelete) {
   if (aRefCnt->get() == 0) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_no_del(aShouldDelete ? 1 : 0)) {
+#else
     if (!aShouldDelete) {
+#endif
       // The CC is shut down, so we can't be in the middle of an ICC.
       ToParticipant(aPtr, &aCp);
       aRefCnt->stabilizeForDeletion();
@@ -4771,7 +4831,11 @@ uint32_t nsCycleCollector_suspectedCount() {
   // We should have started the cycle collector by now.
   MOZ_ASSERT(data);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_coll_1(data->mCollector ? 1 : 0)) {
+#else
   if (!data->mCollector) {
+#endif
     return 0;
   }
 
@@ -4930,7 +4994,11 @@ void nsCycleCollector_prepareForGarbageCollection() {
 
   MOZ_ASSERT(data);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_coll_2(data->mCollector ? 1 : 0)) {
+#else
   if (!data->mCollector) {
+#endif
     return;
   }
 
@@ -4942,7 +5010,11 @@ void nsCycleCollector_finishAnyCurrentCollection() {
 
   MOZ_ASSERT(data);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_cc4_no_coll_3(data->mCollector ? 1 : 0)) {
+#else
   if (!data->mCollector) {
+#endif
     return;
   }
 
@@ -4964,7 +5036,11 @@ void nsCycleCollector_shutdown(bool aDoCollect) {
 
     data->mStats.reset();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_cc4_no_ctx(data->mContext ? 1 : 0)) {
+#else
     if (!data->mContext) {
+#endif
       delete data;
       sCollectorData.set(nullptr);
     }

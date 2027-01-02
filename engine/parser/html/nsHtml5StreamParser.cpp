@@ -1231,7 +1231,11 @@ nsresult nsHtml5StreamParser::WriteStreamBytes(
     if (result == kOutputFull) {
       RefPtr<nsHtml5OwningUTF16Buffer> newBuf =
           nsHtml5OwningUTF16Buffer::FalliblyCreate(READ_BUFFER_SIZE);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_h5sp4_no_new_buf_1(newBuf ? 1 : 0)) {
+#else
       if (!newBuf) {
+#endif
         MarkAsBroken(NS_ERROR_OUT_OF_MEMORY);
         return NS_ERROR_OUT_OF_MEMORY;
       }
@@ -1451,7 +1455,11 @@ nsresult nsHtml5StreamParser::OnStartRequest(nsIRequest* aRequest) {
             } else {
               nsAutoCString host;
               innermost->GetAsciiHost(host);
+#ifdef MOZ_FIREBLOOD_GECKO
+              if (fb_xpcom_h5sp4_host_nonempty(host.IsEmpty() ? 1 : 0)) {
+#else
               if (!host.IsEmpty()) {
+#endif
                 // First let's see if the host is DNS-absolute and ends with a
                 // dot and get rid of that one.
                 if (host.Last() == '.') {
@@ -1532,7 +1540,11 @@ nsresult nsHtml5StreamParser::OnStartRequest(nsIRequest* aRequest) {
 
   RefPtr<nsHtml5OwningUTF16Buffer> newBuf =
       nsHtml5OwningUTF16Buffer::FalliblyCreate(READ_BUFFER_SIZE);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5sp4_no_new_buf_2(newBuf ? 1 : 0)) {
+#else
   if (!newBuf) {
+#endif
     // marks this stream parser as terminated,
     // which prevents entry to code paths that
     // would use mFirstBuffer or mLastBuffer.
@@ -1922,7 +1934,11 @@ void nsHtml5StreamParser::DoDataAvailableBuffer(
     const uint8_t* elements = aBuffer.Elements();
     size_t length = aBuffer.Length();
     const uint8_t* lt = (const uint8_t*)memchr(elements, '>', length);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_h5sp4_no_lt(lt ? 1 : 0)) {
+#else
     if (!lt) {
+#endif
       mBufferedBytes.AppendElement(std::move(aBuffer));
       return;
     }
@@ -1969,7 +1985,11 @@ void nsHtml5StreamParser::DoDataAvailableBuffer(
   for (;;) {
     CheckedInt<size_t> bufferedPlusLength(remaining.Length());
     bufferedPlusLength += mNumBytesBuffered;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_xpcom_h5sp4_buf_overflow(bufferedPlusLength.isValid() ? 1 : 0)) {
+#else
     if (!bufferedPlusLength.isValid()) {
+#endif
       MarkAsBroken(NS_ERROR_OUT_OF_MEMORY);
       return;
     }
@@ -2252,7 +2272,11 @@ nsresult nsHtml5StreamParser::CopySegmentsToParser(
 const Encoding* nsHtml5StreamParser::PreferredForInternalEncodingDecl(
     const nsAString& aEncoding) {
   const Encoding* newEncoding = Encoding::ForLabel(aEncoding);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_xpcom_h5sp4_no_new_enc(newEncoding ? 1 : 0)) {
+#else
   if (!newEncoding) {
+#endif
     // the encoding name is bogus
     mTreeBuilder->MaybeComplainAboutCharset(
         "html-parser-encoding-meta-unsupported", true,
@@ -2759,7 +2783,11 @@ bool nsHtml5StreamParser::ProcessLookingForMetaCharset(bool aEof) {
       Buffer<uint8_t>& first = mBufferedBytes[0];
       const Encoding* encoding =
           xmldecl_parse(first.Elements(), first.Length());
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_xpcom_h5sp4_no_enc(encoding ? 1 : 0)) {
+#else
       if (!encoding) {
+#endif
         // Our bogo XML declaration scanner wants to see a contiguous buffer, so
         // let's linearize the data. (Ideally, the XML declaration scanner would
         // be incremental, but this is the rare path anyway.)
