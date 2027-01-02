@@ -76,7 +76,11 @@ already_AddRefed<nsIFile> nsMIMEInfoBase::GetCanonicalExecutable(
 }
 
 static void EnsureAppDetailsAvailable() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_init_done(sInitializedOurData ? 1 : 0)) {
+#else
   if (sInitializedOurData) {
+#endif
     return;
   }
   sInitializedOurData = true;
@@ -93,7 +97,12 @@ NS_IMPL_RELEASE(nsMIMEInfoBase)
 NS_INTERFACE_MAP_BEGIN(nsMIMEInfoBase)
   NS_INTERFACE_MAP_ENTRY(nsIHandlerInfo)
   // This is only an nsIMIMEInfo if it's a MIME handler.
+#ifdef MOZ_FIREBLOOD_GECKO
+  NS_INTERFACE_MAP_ENTRY_CONDITIONAL(
+      nsIMIMEInfo, fb_media_mi2_is_class_mime(mClass, eMIMEInfo) != 0)
+#else
   NS_INTERFACE_MAP_ENTRY_CONDITIONAL(nsIMIMEInfo, mClass == eMIMEInfo)
+#endif
   NS_INTERFACE_MAP_ENTRY_AMBIGUOUS(nsISupports, nsIHandlerInfo)
 NS_INTERFACE_MAP_END
 
@@ -122,10 +131,20 @@ nsMIMEInfoBase::nsMIMEInfoBase(const nsACString& aMIMEType)
 nsMIMEInfoBase::nsMIMEInfoBase(const nsACString& aType, HandlerClass aClass)
     : mSchemeOrType(aType),
       mClass(aClass),
+#ifdef MOZ_FIREBLOOD_GECKO
+      mAlwaysAskBeforeHandling(
+          fb_media_mi2_is_always_ask_init(
+              mozilla::StaticPrefs::
+                      browser_download_always_ask_before_handling_new_types()
+                  ? 1
+                  : 0,
+              aClass, eMIMEInfo) != 0) {}
+#else
       mAlwaysAskBeforeHandling(
           mozilla::StaticPrefs::
               browser_download_always_ask_before_handling_new_types() ||
           aClass != eMIMEInfo) {}
+#endif
 
 nsMIMEInfoBase::~nsMIMEInfoBase() = default;
 
@@ -144,7 +163,12 @@ nsMIMEInfoBase::ExtensionExists(const nsACString& aExtension, bool* _retval) {
 
 NS_IMETHODIMP
 nsMIMEInfoBase::GetPrimaryExtension(nsACString& _retval) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_ext_list_empty(
+          static_cast<uint64_t>(mExtensions.Length()))) {
+#else
   if (!mExtensions.Length()) {
+#endif
     _retval.Truncate();
     return NS_ERROR_NOT_INITIALIZED;
   }
@@ -160,7 +184,11 @@ nsMIMEInfoBase::SetPrimaryExtension(const nsACString& aExtension) {
   }
   int32_t i = mExtensions.IndexOf(aExtension, 0,
                                   nsCaseInsensitiveCStringArrayComparator());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_ext_idx_found(i)) {
+#else
   if (i != -1) {
+#endif
     mExtensions.RemoveElementAt(i);
   }
   mExtensions.InsertElementAt(0, aExtension);
@@ -172,9 +200,18 @@ void nsMIMEInfoBase::AddUniqueExtension(const nsACString& aExtension) {
   if (mExtensions.IsEmpty()) {
     mIsDefaultAppInfoFresh = false;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_add_unique_ext(
+          aExtension.IsEmpty() ? 1 : 0,
+          mExtensions.Contains(aExtension,
+                               nsCaseInsensitiveCStringArrayComparator())
+              ? 1
+              : 0)) {
+#else
   if (!aExtension.IsEmpty() &&
       !mExtensions.Contains(aExtension,
                             nsCaseInsensitiveCStringArrayComparator())) {
+#endif
     mExtensions.AppendElement(aExtension);
   }
 }
@@ -188,7 +225,12 @@ nsMIMEInfoBase::AppendExtension(const nsACString& aExtension) {
 
 NS_IMETHODIMP
 nsMIMEInfoBase::GetType(nsACString& aType) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_scheme_empty(mSchemeOrType.IsEmpty() ? 1 : 0))
+    return NS_ERROR_NOT_INITIALIZED;
+#else
   if (mSchemeOrType.IsEmpty()) return NS_ERROR_NOT_INITIALIZED;
+#endif
 
   aType = mSchemeOrType;
   return NS_OK;
@@ -216,7 +258,12 @@ nsMIMEInfoBase::SetDescription(const nsAString& aDescription) {
 
 NS_IMETHODIMP
 nsMIMEInfoBase::Equals(nsIMIMEInfo* aMIMEInfo, bool* _retval) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_mime_arg_null(aMIMEInfo ? 1 : 0))
+    return NS_ERROR_NULL_POINTER;
+#else
   if (!aMIMEInfo) return NS_ERROR_NULL_POINTER;
+#endif
 
   nsAutoCString type;
   nsresult rv = aMIMEInfo->GetMIMEType(type);
@@ -280,8 +327,13 @@ nsMIMEInfoBase::SetPreferredApplicationHandler(
 NS_IMETHODIMP
 nsMIMEInfoBase::GetPossibleApplicationHandlers(
     nsIMutableArray** aPossibleAppHandlers) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_has_possible_apps(mPossibleApplications ? 1 : 0))
+    mPossibleApplications = do_CreateInstance(NS_ARRAY_CONTRACTID);
+#else
   if (!mPossibleApplications)
     mPossibleApplications = do_CreateInstance(NS_ARRAY_CONTRACTID);
+#endif
 
   if (!mPossibleApplications) return NS_ERROR_OUT_OF_MEMORY;
 
@@ -346,12 +398,22 @@ nsMIMEInfoBase::LaunchWithFile(nsIFile* aFile) {
     return NS_OK;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_action_eq(mPreferredAction, useSystemDefault)) {
+    return LaunchDefaultWithFile(aFile);
+  }
+
+  if (fb_media_mi2_is_action_eq(mPreferredAction, useHelperApp)) {
+    if (fb_media_mi2_is_has_pref_app(mPreferredApplication ? 1 : 0) == 0)
+      return NS_ERROR_FILE_NOT_FOUND;
+#else
   if (mPreferredAction == useSystemDefault) {
     return LaunchDefaultWithFile(aFile);
   }
 
   if (mPreferredAction == useHelperApp) {
     if (!mPreferredApplication) return NS_ERROR_FILE_NOT_FOUND;
+#endif
 
 #ifdef XP_UNIX
     nsCOMPtr<nsIGIOHandlerApp> handler =
@@ -378,7 +440,11 @@ nsMIMEInfoBase::LaunchWithFile(nsIFile* aFile) {
 bool nsMIMEInfoBase::AutomationOnlyCheckIfLaunchStubbed(nsIFile* aFile) {
   // This is pretty gross and hacky, but otherwise we can't automatically
   // test this, and we keep breaking edgecases around this, so...
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_not_in_auto(xpc::IsInAutomation() ? 1 : 0)) {
+#else
   if (!xpc::IsInAutomation()) {
+#endif
     return false;
   }
   nsAutoString path;
@@ -392,7 +458,11 @@ bool nsMIMEInfoBase::AutomationOnlyCheckIfLaunchStubbed(nsIFile* aFile) {
                                    path.get());
   bool data = true;
   canOpen->GetData(&data);
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_media_mi2_is_launch_stub_res(data ? 1 : 0) != 0;
+#else
   return !data;
+#endif
 }
 
 NS_IMETHODIMP
@@ -415,7 +485,12 @@ nsMIMEInfoBase::LaunchWithURI(nsIURI* aURI,
     bool isDefault = false;
     nsresult rv =
         extProtService->IsCurrentAppOSDefaultForProtocol(scheme, &isDefault);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_mi2_is_os_default_loop(NS_SUCCEEDED(rv) ? 1 : 0,
+                                        isDefault ? 1 : 0)) {
+#else
     if (NS_SUCCEEDED(rv) && isDefault) {
+#endif
       // Lie. This will trip the handler service into showing a dialog asking
       // what the user wants.
       return NS_ERROR_FILE_NOT_FOUND;
@@ -434,9 +509,19 @@ nsMIMEInfoBase::LaunchWithURI(nsIURI* aURI,
       localPreferredHandler->GetExecutable(getter_AddRefs(executable));
       executable = GetCanonicalExecutable(executable);
       bool isOurExecutable = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_mi2_is_our_exe_or_null(
+              executable ? 1 : 0,
+              (executable &&
+               NS_FAILED(executable->Equals(sOurAppFile, &isOurExecutable)))
+                  ? 1
+                  : 0,
+              isOurExecutable ? 1 : 0)) {
+#else
       if (!executable ||
           NS_FAILED(executable->Equals(sOurAppFile, &isOurExecutable)) ||
           isOurExecutable) {
+#endif
         // Lie. This will trip the handler service into showing a dialog asking
         // what the user wants.
         return NS_ERROR_FILE_NOT_FOUND;
@@ -529,9 +614,15 @@ nsresult nsMIMEInfoBase::LaunchAppWithFile(nsIFile* aApp, nsIFile* aFile) {
 // nsMIMEInfoImpl implementation
 NS_IMETHODIMP
 nsMIMEInfoImpl::GetDefaultDescription(nsAString& aDefaultDescription) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_mi2_is_desc_empty(mDefaultAppDescription.IsEmpty() ? 1 : 0)) {
+    nsCOMPtr<nsIFile> defaultApp = GetDefaultApplication();
+    if (fb_media_mi2_is_has_default_app(defaultApp ? 1 : 0)) {
+#else
   if (mDefaultAppDescription.IsEmpty()) {
     nsCOMPtr<nsIFile> defaultApp = GetDefaultApplication();
     if (defaultApp) {
+#endif
       // Don't want to cache this, just in case someone resets the app
       // without changing the description....
       defaultApp->GetLeafName(aDefaultDescription);
@@ -559,7 +650,13 @@ nsMIMEInfoImpl::GetHasDefaultHandler(bool* _retval) {
   nsCOMPtr<nsIFile> defaultApp = GetDefaultApplication();
   if (defaultApp) {
     bool exists;
+#ifdef MOZ_FIREBLOOD_GECKO
+    *_retval = fb_media_mi2_is_has_default_handler(
+                   NS_SUCCEEDED(defaultApp->Exists(&exists)) ? 1 : 0,
+                   exists ? 1 : 0) != 0;
+#else
     *_retval = NS_SUCCEEDED(defaultApp->Exists(&exists)) && exists;
+#endif
   }
   return NS_OK;
 }

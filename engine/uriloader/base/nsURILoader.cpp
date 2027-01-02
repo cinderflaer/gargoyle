@@ -220,7 +220,11 @@ NS_IMETHODIMP nsDocumentOpenInfo::OnStartRequest(nsIRequest* request) {
   NS_ASSERTION(NS_SUCCEEDED(rv), "Unable to get request status!");
   if (NS_FAILED(rv)) return rv;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_status_failed(NS_FAILED(status) ? 1 : 0)) {
+#else
   if (NS_FAILED(status)) {
+#endif
     LOG_ERROR(("  Request failed, status: 0x%08" PRIX32,
                static_cast<uint32_t>(status)));
 
@@ -236,9 +240,16 @@ NS_IMETHODIMP nsDocumentOpenInfo::OnStartRequest(nsIRequest* request) {
   LOG(("  After dispatch, m_targetStreamListener: 0x%p, rv: 0x%08" PRIX32,
        m_targetStreamListener.get(), static_cast<uint32_t>(rv)));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  NS_ASSERTION(
+      fb_media_ul2_is_assert_ok_or_no_l(NS_SUCCEEDED(rv) ? 1 : 0,
+                                        m_targetStreamListener ? 1 : 0) != 0,
+      "Must not have an m_targetStreamListener with a failure return!");
+#else
   NS_ASSERTION(
       NS_SUCCEEDED(rv) || !m_targetStreamListener,
       "Must not have an m_targetStreamListener with a failure return!");
+#endif
 
   NS_ENSURE_SUCCESS(rv, rv);
 
@@ -340,6 +351,30 @@ nsresult nsDocumentOpenInfo::CheckContentLengthDiscrepancy(
   }
 
   uint64_t decodedBodySize;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_body_size_skip(
+          NS_FAILED(httpChannel->GetDecodedBodySize(&decodedBodySize)) ? 1 : 0,
+          decodedBodySize)) {
+    return NS_OK;
+  }
+
+  nsCOMPtr<nsIURI> uri;
+  if (NS_SUCCEEDED(httpChannel->GetURI(getter_AddRefs(uri))) &&
+      uri->SchemeIs("view-source")) {
+    return NS_OK;
+  }
+
+  uint32_t responseCode = 0;
+  if (NS_SUCCEEDED(httpChannel->GetResponseStatus(&responseCode))) {
+    if (fb_media_ul2_is_http_5xx(responseCode)) {
+      LOG(
+          ("  Returning NS_ERROR_NET_ERROR_RESPONSE from "
+           "nsDocumentOpenInfo::CheckContentLengthDiscrepancy due to 5xx "
+           "responses with no content"));
+      return NS_ERROR_NET_ERROR_RESPONSE;
+    }
+    if (fb_media_ul2_is_http_4xx(responseCode)) {
+#else
   if (NS_FAILED(httpChannel->GetDecodedBodySize(&decodedBodySize)) ||
       decodedBodySize != 0) {
     return NS_OK;
@@ -361,6 +396,7 @@ nsresult nsDocumentOpenInfo::CheckContentLengthDiscrepancy(
       return NS_ERROR_NET_ERROR_RESPONSE;
     }
     if (responseCode >= 400) {
+#endif
       LOG(
           ("  Returning NS_ERROR_NET_EMPTY_RESPONSE from "
            "nsDocumentOpenInfo::CheckContentLengthDiscrepancy due to 4xx "
@@ -391,7 +427,11 @@ NS_IMETHODIMP nsDocumentOpenInfo::OnStopRequest(nsIRequest* request,
     aStatus = rv;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_target_l_nn(m_targetStreamListener ? 1 : 0)) {
+#else
   if (m_targetStreamListener) {
+#endif
     nsCOMPtr<nsIStreamListener> listener(m_targetStreamListener);
 
     // If this is a multipart stream, we could get another
@@ -481,7 +521,12 @@ static mozilla::Result<bool, nsresult> ShouldHandleExternally(
 
     bool alwaysAsk = true;
     mimeInfo->GetAlwaysAskBeforeHandling(&alwaysAsk);
+#ifdef MOZ_FIREBLOOD_GECKO
+    return fb_media_ul2_is_should_handle_ext(
+               alwaysAsk ? 1 : 0, action, nsIMIMEInfo::handleInternally) != 0;
+#else
     return alwaysAsk || action != nsIMIMEInfo::handleInternally;
+#endif
   }
 
   return false;
@@ -507,7 +552,12 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
   }
 
   constexpr auto anyType = "*/*"_ns;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_type_empty_or_any(mContentType.IsEmpty() ? 1 : 0,
+                                        mContentType == anyType ? 1 : 0)) {
+#else
   if (mContentType.IsEmpty() || mContentType == anyType) {
+#endif
     rv = aChannel->GetContentType(mContentType);
     if (NS_FAILED(rv)) return rv;
     LOG(("  Got type from channel: '%s'", mContentType.get()));
@@ -536,8 +586,15 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
   uint32_t disposition;
   rv = aChannel->GetContentDisposition(&disposition);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  bool forceExternalHandling =
+      fb_media_ul2_is_force_ext_handling(
+          NS_SUCCEEDED(rv) ? 1 : 0, disposition,
+          nsIChannel::DISPOSITION_ATTACHMENT) != 0;
+#else
   bool forceExternalHandling =
       NS_SUCCEEDED(rv) && disposition == nsIChannel::DISPOSITION_ATTACHMENT;
+#endif
 
   LOG(("  forceExternalHandling: %s", forceExternalHandling ? "yes" : "no"));
   LOG(("  IsSandboxed: %s", IsSandboxed(aChannel) ? "yes" : "no"));
@@ -546,6 +603,23 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
 
   // Ignore the Content-Disposition header if we're loading a PDF or Image
   // subresource within an object/embed element.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (forceExternalHandling &&
+      fb_media_ul2_is_object_embed_flag(mFlags,
+                                        nsIURILoader::IS_OBJECT_EMBED) &&
+      (imgLoader::SupportImageWithMimeType(mContentType) ||
+       IsContentPDF(aChannel, mContentType))) {
+    LOG(("Handling pdf/image MIME internally for object/embed element"));
+    forceExternalHandling = false;
+  }
+
+  bool maybeForceInternalHandling =
+      fb_media_ul2_is_maybe_force_int(
+          forceExternalHandling ? 1 : 0,
+          mozilla::StaticPrefs::browser_download_open_pdf_attachments_inline()
+              ? 1
+              : 0) != 0;
+#else
   if (forceExternalHandling && (mFlags & nsIURILoader::IS_OBJECT_EMBED) &&
       (imgLoader::SupportImageWithMimeType(mContentType) ||
        IsContentPDF(aChannel, mContentType))) {
@@ -556,6 +630,7 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
   bool maybeForceInternalHandling =
       forceExternalHandling &&
       mozilla::StaticPrefs::browser_download_open_pdf_attachments_inline();
+#endif
 
   // Check if this is a PDF which should be opened internally. We also handle
   // octet-streams that look like they might be PDFs based on their extension.
@@ -572,7 +647,12 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
     forceExternalHandling = result.unwrap();
 
     // If we're not opening the PDF externally we block it if it's sandboxed.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_ul2_is_sandboxed_pdf_block(IsSandboxed(aChannel) ? 1 : 0,
+                                            forceExternalHandling ? 1 : 0)) {
+#else
     if (IsSandboxed(aChannel) && !forceExternalHandling) {
+#endif
       LOG(("Blocked sandboxed PDF"));
       nsCOMPtr<nsIHttpChannel> httpChannel = do_QueryInterface(aChannel);
       if (httpChannel) {
@@ -596,12 +676,24 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
 
     // If we aren't allowed to try other listeners, just skip through to
     // trying to convert the data.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_ul2_is_dont_retarget_flag(mFlags,
+                                           nsIURILoader::DONT_RETARGET)) {
+      //
+      // Second step: See whether some other registered listener wants
+      // to handle this content type.
+      //
+      int32_t count = fb_media_ul2_is_has_uriloader(mURILoader ? 1 : 0)
+                          ? mURILoader->m_listeners.Count()
+                          : 0;
+#else
     if (!(mFlags & nsIURILoader::DONT_RETARGET)) {
       //
       // Second step: See whether some other registered listener wants
       // to handle this content type.
       //
       int32_t count = mURILoader ? mURILoader->m_listeners.Count() : 0;
+#endif
       nsCOMPtr<nsIURIContentListener> listener;
       for (int32_t i = 0; i < count; i++) {
         listener = do_QueryReferent(mURILoader->m_listeners[i]);
@@ -635,7 +727,13 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
                                            m_originalContext, request);
         // XXXbz returning an error code to represent handling the
         // content is just bizarre!
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_media_ul2_is_not_wont_handle(
+                static_cast<uint32_t>(rv),
+                static_cast<uint32_t>(NS_ERROR_WONT_HANDLE_CONTENT))) {
+#else
         if (rv != NS_ERROR_WONT_HANDLE_CONTENT) {
+#endif
           if (NS_FAILED(rv)) {
             // The content handler has unexpectedly failed.  Cancel the request
             // just in case the handler didn't...
@@ -664,7 +762,11 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
     // it in our Accept header and got confused.
     // XXXbz have to be careful here; may end up in some sort of bizarre
     // infinite decoding loop.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_ul2_is_not_any_type(mContentType == anyType ? 1 : 0)) {
+#else
     if (mContentType != anyType) {
+#endif
       rv = TryStreamConversion(aChannel);
       if (NS_SUCCEEDED(rv)) {
         return NS_OK;
@@ -682,7 +784,12 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
   if (httpChannel) {
     bool requestSucceeded;
     rv = httpChannel->GetRequestSucceeded(&requestSucceeded);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_ul2_is_http_req_failed(NS_FAILED(rv) ? 1 : 0,
+                                        requestSucceeded ? 1 : 0)) {
+#else
     if (NS_FAILED(rv) || !requestSucceeded) {
+#endif
       LOG(
           ("  Returning NS_ERROR_NET_ERROR_RESPONSE from "
            "nsDocumentOpenInfo::DispatchContent due to failed HTTP response"));
@@ -691,9 +798,18 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
   }
 
   nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_abort_retarget(
+          mFlags, nsIURILoader::DONT_RETARGET,
+          loadInfo->GetForceMediaDocument() !=
+                  mozilla::dom::ForceMediaDocument::None
+              ? 1
+              : 0)) {
+#else
   if (mFlags & nsIURILoader::DONT_RETARGET ||
       loadInfo->GetForceMediaDocument() !=
           mozilla::dom::ForceMediaDocument::None) {
+#endif
     LOG(
         ("  External handling forced or (listener not interested and no "
          "stream converter exists), and retargeting disallowed -> aborting"));
@@ -715,10 +831,19 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
     // we are not using the original consumer.
     nsLoadFlags loadFlags = 0;
     request->GetLoadFlags(&loadFlags);
+#ifdef MOZ_FIREBLOOD_GECKO
+    request->SetLoadFlags(fb_media_ul2_or_retarget_flags(
+        loadFlags, nsIChannel::LOAD_RETARGETED_DOCUMENT_URI,
+        nsIChannel::LOAD_TARGETED));
+
+    if (fb_media_ul2_is_set_guess_from_ext(isGuessFromExt ? 1 : 0,
+                                           mContentType.IsEmpty() ? 1 : 0)) {
+#else
     request->SetLoadFlags(loadFlags | nsIChannel::LOAD_RETARGETED_DOCUMENT_URI |
                           nsIChannel::LOAD_TARGETED);
 
     if (isGuessFromExt || mContentType.IsEmpty()) {
+#endif
       mContentType = APPLICATION_GUESS_FROM_EXT;
       aChannel->SetContentType(nsLiteralCString(APPLICATION_GUESS_FROM_EXT));
     }
@@ -730,9 +855,16 @@ nsresult nsDocumentOpenInfo::DispatchContent(nsIRequest* request) {
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  NS_ASSERTION(fb_media_ul2_is_assert_has_l_or_fail(
+                   m_targetStreamListener ? 1 : 0, NS_FAILED(rv) ? 1 : 0) != 0,
+               "There is no way we should be successful at this point without "
+               "a m_targetStreamListener");
+#else
   NS_ASSERTION(m_targetStreamListener || NS_FAILED(rv),
                "There is no way we should be successful at this point without "
                "a m_targetStreamListener");
+#endif
   return rv;
 }
 
@@ -751,7 +883,11 @@ nsresult nsDocumentOpenInfo::ConvertData(nsIRequest* request,
        PromiseFlatCString(aSrcContentType).get(),
        PromiseFlatCString(aOutContentType).get()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_depth_limit_zero(mDataConversionDepthLimit)) {
+#else
   if (mDataConversionDepthLimit == 0) {
+#endif
     LOG(
         ("[0x%p] nsDocumentOpenInfo::ConvertData - reached the recursion "
          "limit!",
@@ -784,7 +920,12 @@ nsresult nsDocumentOpenInfo::ConvertData(nsIRequest* request,
   LOG(("  Downstream DocumentOpenInfo would be: 0x%p", nextLink.get()));
 
   // Decrease the conversion recursion limit by one to prevent infinite loops.
+#ifdef MOZ_FIREBLOOD_GECKO
+  nextLink->mDataConversionDepthLimit =
+      fb_media_ul2_dec_depth_limit(mDataConversionDepthLimit);
+#else
   nextLink->mDataConversionDepthLimit = mDataConversionDepthLimit - 1;
+#endif
 
   // Make sure nextLink starts with the contentListener that said it wanted
   // the results of this decode.
@@ -814,7 +955,11 @@ nsresult nsDocumentOpenInfo::TryStreamConversion(nsIChannel* aChannel) {
 
   // A empty content type should be treated like the unknown content type.
   nsCString srcContentType(mContentType);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_src_type_empty(srcContentType.IsEmpty() ? 1 : 0)) {
+#else
   if (srcContentType.IsEmpty()) {
+#endif
     srcContentType.AssignLiteral(UNKNOWN_CONTENT_TYPE);
   }
 
@@ -850,7 +995,12 @@ bool nsDocumentOpenInfo::TryContentListener(nsIURIContentListener* aListener,
   bool listenerWantsContent = false;
   nsCString typeToUse;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_pref_flag_set(mFlags,
+                                    nsIURILoader::IS_CONTENT_PREFERRED)) {
+#else
   if (mFlags & nsIURILoader::IS_CONTENT_PREFERRED) {
+#endif
     aListener->IsPreferred(mContentType.get(), getter_Copies(typeToUse),
                            &listenerWantsContent);
   } else {
@@ -863,7 +1013,12 @@ bool nsDocumentOpenInfo::TryContentListener(nsIURIContentListener* aListener,
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_type_needs_conv(typeToUse.IsEmpty() ? 1 : 0,
+                                      typeToUse != mContentType ? 1 : 0)) {
+#else
   if (!typeToUse.IsEmpty() && typeToUse != mContentType) {
+#endif
     // Need to do a conversion here.
 
     nsresult rv = NS_ERROR_NOT_AVAILABLE;
@@ -896,9 +1051,15 @@ bool nsDocumentOpenInfo::TryContentListener(nsIURIContentListener* aListener,
 
   nsCOMPtr<nsIURIContentListener> originalListener =
       do_GetInterface(m_originalContext);
+#ifdef MOZ_FIREBLOOD_GECKO
+  newLoadFlags = fb_media_ul2_or_retarget_if_diff(
+      newLoadFlags, originalListener != aListener ? 1 : 0,
+      nsIChannel::LOAD_RETARGETED_DOCUMENT_URI);
+#else
   if (originalListener != aListener) {
     newLoadFlags |= nsIChannel::LOAD_RETARGETED_DOCUMENT_URI;
   }
+#endif
   aChannel->SetLoadFlags(loadFlags | newLoadFlags);
 
   bool abort = false;
@@ -924,8 +1085,14 @@ bool nsDocumentOpenInfo::TryContentListener(nsIURIContentListener* aListener,
     m_targetStreamListener = nullptr;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  NS_ASSERTION(fb_media_ul2_is_listener_abort_or_nn(
+                   abort ? 1 : 0, m_targetStreamListener ? 1 : 0) != 0,
+               "DoContent returned no listener?");
+#else
   NS_ASSERTION(abort || m_targetStreamListener,
                "DoContent returned no listener?");
+#endif
 
   // aListener is handling the load from this point on.
   return true;
@@ -970,7 +1137,12 @@ NS_IMETHODIMP nsURILoader::RegisterContentListener(
 NS_IMETHODIMP nsURILoader::UnRegisterContentListener(
     nsIURIContentListener* aContentListener) {
   nsWeakPtr weakListener = do_GetWeakReference(aContentListener);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_has_listener_w(weakListener ? 1 : 0))
+    m_listeners.RemoveObject(weakListener);
+#else
   if (weakListener) m_listeners.RemoveObject(weakListener);
+#endif
 
   return NS_OK;
 }
@@ -991,7 +1163,13 @@ NS_IMETHODIMP nsURILoader::OpenURI(nsIChannel* channel, uint32_t aFlags,
   nsresult rv = OpenChannel(channel, aFlags, aWindowContext, false,
                             getter_AddRefs(loader));
   if (NS_FAILED(rv)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_ul2_is_rv_wont_handle(
+            static_cast<uint32_t>(rv),
+            static_cast<uint32_t>(NS_ERROR_WONT_HANDLE_CONTENT))) {
+#else
     if (rv == NS_ERROR_WONT_HANDLE_CONTENT) {
+#endif
       // Not really an error, from this method's point of view
       return NS_OK;
     }
@@ -1006,7 +1184,12 @@ NS_IMETHODIMP nsURILoader::OpenURI(nsIChannel* channel, uint32_t aFlags,
   rv = channel->AsyncOpen(loader);
 
   // no content from this load - that's OK.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_rv_no_content(static_cast<uint32_t>(rv),
+                                    static_cast<uint32_t>(NS_ERROR_NO_CONTENT))) {
+#else
   if (rv == NS_ERROR_NO_CONTENT) {
+#endif
     LOG(("  rv is NS_ERROR_NO_CONTENT -- doing nothing"));
     return NS_OK;
   }
@@ -1061,6 +1244,19 @@ nsresult nsURILoader::OpenChannel(nsIChannel* channel, uint32_t aFlags,
   // loadgroup
   nsCOMPtr<nsILoadGroup> oldGroup;
   channel->GetLoadGroup(getter_AddRefs(oldGroup));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_ul2_is_open_move_loadgroup(
+          aChannelIsOpen ? 1 : 0, SameCOMIdentity(oldGroup, loadGroup) ? 1 : 0)) {
+    // It is important to add the channel to the new group before
+    // removing it from the old one, so that the load isn't considered
+    // done as soon as the request is removed.
+    loadGroup->AddRequest(channel, nullptr);
+
+    if (fb_media_ul2_is_has_old_group(oldGroup ? 1 : 0)) {
+      oldGroup->RemoveRequest(channel, nullptr, NS_BINDING_RETARGETED);
+    }
+  }
+#else
   if (aChannelIsOpen && !SameCOMIdentity(oldGroup, loadGroup)) {
     // It is important to add the channel to the new group before
     // removing it from the old one, so that the load isn't considered
@@ -1071,6 +1267,7 @@ nsresult nsURILoader::OpenChannel(nsIChannel* channel, uint32_t aFlags,
       oldGroup->RemoveRequest(channel, nullptr, NS_BINDING_RETARGETED);
     }
   }
+#endif
 
   channel->SetLoadGroup(loadGroup);
 
