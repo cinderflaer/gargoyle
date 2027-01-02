@@ -2053,7 +2053,11 @@ void nsCSSBorderRenderer::DrawDottedSideSlow(mozilla::Side aSide) {
 
   // If isStartUnfilled is true, draw dots on 2j+1 points, if not, draw dots on
   // 2j points.
+#ifdef MOZ_FIREBLOOD_GECKO
+  size_t from = static_cast<size_t>(fb_gfx_cssrb_from_idx(isStartUnfilled ? 1 : 0));
+#else
   size_t from = isStartUnfilled ? 1 : 0;
+#endif
 
   // If mergeEnd == MERGE_NONE, last dot is drawn by next side.
   size_t to = count;
@@ -3819,7 +3823,11 @@ nsCSSBorderImageRenderer::nsCSSBorderImageRenderer(
     const auto& slice = aStyleBorder.mBorderImageSlice.offsets.Get(s);
     int32_t imgDimension =
         SideIsVertical(s) ? mImageSize.width : mImageSize.height;
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord borderDimension = fb_gfx_cssrb_border_dim(SideIsVertical(s) ? 1 : 0, mArea.width, mArea.height);
+#else
     nscoord borderDimension = SideIsVertical(s) ? mArea.width : mArea.height;
+#endif
     double value;
     if (slice.IsNumber()) {
       value = nsPresContext::CSSPixelsToAppUnits(NS_lround(slice.AsNumber()));

@@ -3287,8 +3287,13 @@ void FilterNodeDirectionalBlurSoftware::SetAttribute(uint32_t aIndex,
 }
 
 Size FilterNodeDirectionalBlurSoftware::StdDeviationXY() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  float sigmaX = fb_gfx_fns_sigma_x(static_cast<int32_t>(mBlurDirection), static_cast<int32_t>(BLUR_DIRECTION_X), mStdDeviation);
+  float sigmaY = fb_gfx_fns_sigma_y(static_cast<int32_t>(mBlurDirection), static_cast<int32_t>(BLUR_DIRECTION_Y), mStdDeviation);
+#else
   float sigmaX = mBlurDirection == BLUR_DIRECTION_X ? mStdDeviation : 0;
   float sigmaY = mBlurDirection == BLUR_DIRECTION_Y ? mStdDeviation : 0;
+#endif
   return Size(sigmaX, sigmaY);
 }
 

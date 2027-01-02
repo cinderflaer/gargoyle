@@ -1777,7 +1777,11 @@ struct nsGridContainerFrame::TrackSizingFunctions {
         lldiv(spaceToFill,
               repeatTrackSum + AuCoord64(gridGap) * int64_t(NumRepeatTracks()));
     // The +1 here is for the one repeat track we already accounted for above.
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t numRepeatTracks = fb_gfx_grid_rep_p1(static_cast<uint32_t>(q.quot));
+#else
     uint32_t numRepeatTracks = q.quot + 1;
+#endif
     if (q.rem != 0 && maxFill == NS_UNCONSTRAINEDSIZE) {
       // "Otherwise, if the grid container has a definite min size in
       // the relevant axis, the number of repetitions is the largest possible
@@ -5009,7 +5013,11 @@ nsGridContainerFrame::Grid::ResolveAbsPosLineRange(
     if (aEnd.IsAuto()) {
       return LineRange(kAutoLine, kAutoLine);
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t from = fb_gfx_grid_from_aend(aEnd.line_num, aExplicitGridEnd);
+#else
     uint32_t from = aEnd.line_num < 0 ? aExplicitGridEnd + 1 : 0;
+#endif
     int32_t end = ResolveLine(aEnd, aEnd.line_num, from, aNameMap,
                               MakeLogicalSide(aAxis, LogicalEdge::End),
                               aExplicitGridEnd, aStyle);
@@ -5022,7 +5030,11 @@ nsGridContainerFrame::Grid::ResolveAbsPosLineRange(
   }
 
   if (aEnd.IsAuto()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t from = fb_gfx_grid_from_astart(aStart.line_num, aExplicitGridEnd);
+#else
     uint32_t from = aStart.line_num < 0 ? aExplicitGridEnd + 1 : 0;
+#endif
     int32_t start = ResolveLine(aStart, aStart.line_num, from, aNameMap,
                                 MakeLogicalSide(aAxis, LogicalEdge::Start),
                                 aExplicitGridEnd, aStyle);
@@ -5052,8 +5064,13 @@ nsGridContainerFrame::GridArea nsGridContainerFrame::Grid::PlaceAbsPos(
     nsIFrame* aChild, const LineNameMap& aColLineNameMap,
     const LineNameMap& aRowLineNameMap, const nsStylePosition* aStyle) {
   const nsStylePosition* itemStyle = aChild->StylePosition();
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t gridColStart = fb_gfx_grid_col_start(mExplicitGridOffsetCol);
+  int32_t gridRowStart = fb_gfx_grid_row_start(mExplicitGridOffsetRow);
+#else
   int32_t gridColStart = 1 - mExplicitGridOffsetCol;
   int32_t gridRowStart = 1 - mExplicitGridOffsetRow;
+#endif
   return GridArea(ResolveAbsPosLineRange(
                       itemStyle->mGridColumnStart, itemStyle->mGridColumnEnd,
                       aColLineNameMap, LogicalAxis::Inline, mExplicitGridColEnd,
@@ -5485,7 +5502,11 @@ void nsGridContainerFrame::Grid::PlaceGridItems(
   const bool isMasonry = isColMasonry || isRowMasonry;
   mGridColEnd += offsetToColZero;
   mGridRowEnd += offsetToRowZero;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const uint32_t gridAxisTrackCount = fb_gfx_grid_axis_cnt(isRowMasonry ? 1 : 0, mGridColEnd, mGridRowEnd);
+#else
   const uint32_t gridAxisTrackCount = isRowMasonry ? mGridColEnd : mGridRowEnd;
+#endif
   aGridRI.mIter.Reset();
   for (; !aGridRI.mIter.AtEnd(); aGridRI.mIter.Next()) {
     auto& item = aGridRI.mGridItems[aGridRI.mIter.ItemIndex()];
@@ -5519,8 +5540,13 @@ void nsGridContainerFrame::Grid::PlaceGridItems(
   const bool isRowOrder =
       isMasonry ? isRowMasonry : !!(flowStyle & StyleGridAutoFlow::ROW);
   const bool isSparse = !(flowStyle & StyleGridAutoFlow::DENSE);
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t clampMaxColLine = fb_gfx_grid_clamp_max_col(colLineNameMap.mClampMaxLine, offsetToColZero);
+  uint32_t clampMaxRowLine = fb_gfx_grid_clamp_max_row(rowLineNameMap.mClampMaxLine, offsetToRowZero);
+#else
   uint32_t clampMaxColLine = colLineNameMap.mClampMaxLine + offsetToColZero;
   uint32_t clampMaxRowLine = rowLineNameMap.mClampMaxLine + offsetToRowZero;
+#endif
   // We need 1 cursor per row (or column) if placement is sparse.
   {
     Maybe<nsTHashMap<nsUint32HashKey, uint32_t>> cursors;
@@ -6208,7 +6234,11 @@ static nscoord ContentContribution(const GridItemInfo& aGridItem,
       }
     }
     size += child->GetLogicalUsedMargin(childWM).BStartEnd(childWM);
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord overflow = fb_gfx_grid_overflow(size, aMinSizeClamp);
+#else
     nscoord overflow = size - aMinSizeClamp;
+#endif
     if (MOZ_UNLIKELY(overflow > 0)) {
       nscoord newContentSize = std::max(nscoord(0), contentBSize - overflow);
       // XXXmats deal with percentages better, see bug 1300369 comment 27.
@@ -7789,7 +7819,11 @@ void nsGridContainerFrame::Tracks::AlignJustifyContent(
     // This stores the gap deltas between the subgrid gap and the gaps in
     // the used track sizes (as encoded in its tracks' mPosition):
     nsTArray<nscoord> gapDeltas;
+#ifdef MOZ_FIREBLOOD_GECKO
+    const size_t numGaps = static_cast<size_t>(fb_gfx_grid_num_gaps(static_cast<uint64_t>(len)));
+#else
     const size_t numGaps = len - 1;
+#endif
     gapDeltas.SetLength(numGaps);
     for (size_t i = 0; i < numGaps; ++i) {
       TrackSize& sz1 = mSizes[i];

@@ -480,14 +480,22 @@ void gfxTextRun::DrawGlyphs(gfxFont* aFont, Range aRange, gfx::Point* aPt,
       // multiple providers. Map characters outside aProviderRange to the
       // nearest edge of the provider's source text. Otherwise, we would read
       // past the edge.
+#ifdef MOZ_FIREBLOOD_GECKO
+      const uint32_t startPad = fb_gfx_trun_start_pad(aProviderRange.start, aRange.start);
+#else
       const uint32_t startPad = aProviderRange.start - aRange.start;
+#endif
       if (startPad > 0) {
         // Copy the value first because InsertElementAt takes a reference and
         // we're referencing a value in the array we're mutating.
         const uint32_t firstByte = sourceCharToByte[0];
         sourceCharToByte.InsertElementsAt(0, startPad, firstByte);
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      const uint32_t endPad = fb_gfx_trun_end_pad(aRange.end, aProviderRange.end);
+#else
       const uint32_t endPad = aRange.end - aProviderRange.end;
+#endif
       if (endPad > 0) {
         const uint32_t lastByte = sourceCharToByte.LastElement();
         sourceCharToByte.InsertElementsAt(sourceCharToByte.Length(), endPad,
@@ -1070,7 +1078,11 @@ uint32_t gfxTextRun::BreakAndMeasureText(
   bool lastCandidateBreakUsedHyphenation = false;
   gfxBreakPriority lastCandidateBreakPriority = gfxBreakPriority::eNoBreak;
   bool aborted = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t end = fb_gfx_trun_end_pos(aStart, aMaxLength);
+#else
   uint32_t end = aStart + aMaxLength;
+#endif
   bool lastBreakUsedHyphenation = false;
   Range ligatureRange(aStart, end);
   ShrinkToLigatureBoundaries(&ligatureRange);
@@ -3079,7 +3091,11 @@ void gfxFontGroup::InitScriptRun(DrawTarget* aDrawTarget, gfxTextRun* aTextRun,
 
       // various "missing" characters may need special handling,
       // so we check for them here
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t runLimit = fb_gfx_trun_run_limit(runStart, matchedLength);
+#else
       uint32_t runLimit = runStart + matchedLength;
+#endif
       for (uint32_t index = runStart; index < runLimit; index++) {
         T ch = aString[index];
 
@@ -4264,7 +4280,11 @@ void gfxMissingFontRecorder::Flush() {
       if (!fontNeeded.IsEmpty()) {
         fontNeeded.Append(char16_t(','));
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t sc = fb_gfx_trun_bit_sc(i, j);
+#else
       uint32_t sc = i * 32 + j;
+#endif
       MOZ_ASSERT(sc < static_cast<uint32_t>(Script::NUM_SCRIPT_CODES),
                  "how did we set the bit for an invalid script code?");
       uint32_t tag = GetScriptTagForCode(static_cast<Script>(sc));

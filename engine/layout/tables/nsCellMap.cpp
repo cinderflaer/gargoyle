@@ -1889,7 +1889,11 @@ void nsCellMap::ShrinkWithoutRows(nsTableCellMap& aMap, int32_t aStartRowIndex,
   aMap.RemoveColsAtEnd();
   // mark all following rows damaged, they might contain a previously set
   // damage area which we can not shift.
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t firstDamagedRow = fb_gfx_cmap_first_drow(aRgFirstRowIndex, aStartRowIndex);
+#else
   int32_t firstDamagedRow = aRgFirstRowIndex + aStartRowIndex;
+#endif
   SetDamageArea(0, firstDamagedRow, aMap.GetColCount(),
                 aMap.GetRowCount() - firstDamagedRow, aDamageArea);
 }
@@ -2020,8 +2024,13 @@ void nsCellMap::ShrinkWithoutCell(nsTableCellMap& aMap,
   // changed
   int32_t rowSpan = GetRowSpan(aRowIndex, aColIndex, true);
   uint32_t colSpan = GetEffectiveColSpan(aMap, aRowIndex, aColIndex);
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t endRowIndex = fb_gfx_cmap_end_row_u(aRowIndex, rowSpan);
+  uint32_t endColIndex = fb_gfx_cmap_end_col_u(aColIndex, colSpan);
+#else
   uint32_t endRowIndex = aRowIndex + rowSpan - 1;
   uint32_t endColIndex = aColIndex + colSpan - 1;
+#endif
 
   // adjust the col counts due to the deleted cell before removing it
   for (colX = aColIndex; colX <= endColIndex; colX++) {

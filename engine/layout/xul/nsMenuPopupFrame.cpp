@@ -1293,7 +1293,11 @@ nsPoint nsMenuPopupFrame::AdjustPositionForAnchorAlign(
         // selected item is outside of our bounds, we don't want to shift the
         // popup up in a way that our box would no longer intersect with the
         // anchor.
+#ifdef MOZ_FIREBLOOD_GECKO
+        nscoord maxOffset = fb_gfx_mpop_max_off(aPrefSize.height, itemHeight);
+#else
         nscoord maxOffset = aPrefSize.height - itemHeight;
+#endif
         if (const ScrollContainerFrame* sf = GetScrollContainerFrame()) {
           // HACK: We ideally would want to use the offset from the bottom
           // bottom of our scroll-frame to the bottom of our frame (so as to
@@ -1434,7 +1438,11 @@ nscoord nsMenuPopupFrame::FlipOrResize(nscoord& aScreenPoint, nscoord aSize,
         // position, flip such that the popup is to the right or bottom of the
         // anchor point instead . However, when flipping use the same margin
         // size.
+#ifdef MOZ_FIREBLOOD_GECKO
+        nscoord newScreenPoint = fb_gfx_mpop_end_pt(endpos, aMarginEnd);
+#else
         nscoord newScreenPoint = endpos + aMarginEnd;
+#endif
         if (newScreenPoint != aScreenPoint) {
           *aFlipSide = aEndAligned;
           aScreenPoint = newScreenPoint;
@@ -1471,7 +1479,11 @@ nscoord nsMenuPopupFrame::FlipOrResize(nscoord& aScreenPoint, nscoord aSize,
         // if the newly calculated position is different than the existing
         // position, we flip such that the popup is to the left or top of the
         // anchor point instead.
+#ifdef MOZ_FIREBLOOD_GECKO
+        nscoord newScreenPoint = fb_gfx_mpop_start_pt(startpos, aSize, aMarginBegin);
+#else
         nscoord newScreenPoint = startpos - aSize - aMarginBegin;
+#endif
         if (newScreenPoint != aScreenPoint) {
           *aFlipSide = !aEndAligned;
           aScreenPoint = newScreenPoint;

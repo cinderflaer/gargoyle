@@ -1736,7 +1736,11 @@ nsresult gfxHarfBuzzShaper::SetGlyphsFromRun(gfxShapedText* aShapedText,
     endCharIndex = std::min<int32_t>(endCharIndex, wordLength);
 
     // Now we're ready to set the glyph info in the textRun
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t glyphsInClump = fb_gfx_hbs_clump_cnt(glyphEnd, glyphStart);
+#else
     int32_t glyphsInClump = glyphEnd - glyphStart;
+#endif
 
     // HarfBuzz gives us physical x- and y-coordinates, but we will store
     // them as logical inline- and block-direction values in the textrun.

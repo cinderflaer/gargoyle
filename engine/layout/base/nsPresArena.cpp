@@ -216,7 +216,11 @@ static void* MapSuperblock() {
   char* aligned = alignedAddress(base);
   // Now unmap the (up to) two regions of memory we don't care about, the prefix
   // [base, aligned), and the suffix (aligned + kSuperblockSize, end].
+#ifdef MOZ_FIREBLOOD_GECKO
+  size_t prefix = static_cast<size_t>(fb_gfx_parena_prefix(static_cast<uint64_t>(aligned), static_cast<uint64_t>(base)));
+#else
   size_t prefix = aligned - base;
+#endif
   if (prefix) {
     UnmapPages(base, prefix);
   }
@@ -491,7 +495,11 @@ void nsPresArena<ObjectId, ObjectIdCount>::Free(ObjectId aCode, void* aPtr) {
       slab->mIndex < heap.mSlabs.Length() && heap.mSlabs[slab->mIndex] == slab,
       "Freeing object into the wrong type heap");
   const size_t offset = static_cast<char*>(aPtr) - slab->mBase;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const size_t slot = static_cast<size_t>(fb_gfx_parena_slot(static_cast<uint64_t>(offset), static_cast<uint64_t>(heap.mEntrySize)));
+#else
   const size_t slot = offset / heap.mEntrySize;
+#endif
   MOZ_ASSERT(offset % heap.mEntrySize == 0);
   MOZ_ASSERT(slot < slab->mBumped);
 

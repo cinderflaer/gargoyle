@@ -112,8 +112,13 @@ MOZ_ALWAYS_INLINE __m128i avg_sse2_8x1_4x1(__m128i a, __m128i b) {
 
 MOZ_ALWAYS_INLINE uint32_t Avg2x2(uint32_t a, uint32_t b, uint32_t c,
                                   uint32_t d) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t sum = fb_gfx_issse_xor3(a, b, c);
+  uint32_t carry = fb_gfx_issse_maj3(a, b, c);
+#else
   uint32_t sum = a ^ b ^ c;
   uint32_t carry = (a & b) | (a & c) | (b & c);
+#endif
 
   uint32_t mask = 0xfefefefe;
 

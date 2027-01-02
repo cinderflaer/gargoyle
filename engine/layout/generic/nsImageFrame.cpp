@@ -1172,8 +1172,13 @@ nsRect nsImageFrame::SourceRectToDest(const nsIntRect& aRect) {
 
   // Now, round the edges out to the pixel boundary.
   nscoord scale = nsPresContext::CSSPixelsToAppUnits(1);
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord right = fb_gfx_imgf_right(r.x, r.width);
+  nscoord bottom = fb_gfx_imgf_bottom(r.y, r.height);
+#else
   nscoord right = r.x + r.width;
   nscoord bottom = r.y + r.height;
+#endif
 
   r.x -= (scale + (r.x % scale)) % scale;
   r.y -= (scale + (r.y % scale)) % scale;
@@ -1882,7 +1887,11 @@ void nsImageFrame::DisplayAltText(nsPresContext* aPresContext,
   int32_t strLen = aAltText.Length();
   nsPoint pt = wm.IsVerticalRL() ? aRect.TopRight() - nsPoint(lineHeight, 0)
                                  : aRect.TopLeft();
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord iSize = fb_gfx_imgf_isize(isVertical ? 1 : 0, aRect.height, aRect.width);
+#else
   nscoord iSize = isVertical ? aRect.height : aRect.width;
+#endif
 
   if (!aPresContext->BidiEnabled() && HasRTLChars(aAltText)) {
     aPresContext->SetBidiEnabled();

@@ -10035,7 +10035,11 @@ ClusterIterator::ClusterIterator(nsTextFrame* aTextFrame, int32_t aPosition,
     aContext.Insert(str, 0);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const uint32_t textEnd = fb_gfx_txtf_text_end(textStart, textLen);
+#else
   const uint32_t textEnd = textStart + textLen;
+#endif
   intl::WordBreakIteratorUtf16 wordBreakIter(aContext);
   Maybe<uint32_t> nextBreak =
       wordBreakIter.Seek(textStart > 0 ? textStart - 1 : textStart);
@@ -11683,7 +11687,11 @@ void nsTextFrame::ReflowText(nsLineLayout& aLineLayout, nscoord aAvailableWidth,
       HasAnyStateBits(TEXT_IS_IN_TOKEN_MATHML)) {
     // Skip leading whitespace. Make sure we don't skip a 'pre-line'
     // newline if there is one.
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t skipLength = fb_gfx_txtf_skip_len(newLineOffset, length);
+#else
     int32_t skipLength = newLineOffset >= 0 ? length - 1 : length;
+#endif
     int32_t whitespaceCount =
         GetTrimmableWhitespaceCount(characterDataBuffer, offset, skipLength, 1);
     if (whitespaceCount) {
@@ -12894,7 +12902,11 @@ Maybe<nscoord> nsTextFrame::GetNaturalBaselineBOffset(
   nscoord parentAscent = parent->GetLogicalBaseline(aWM);
   if (aWM.IsVerticalRL()) {
     nscoord parentDescent = parent->GetSize().width - parentAscent;
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord descent = fb_gfx_txtf_descent(parentDescent, position.x);
+#else
     nscoord descent = parentDescent - position.x;
+#endif
     return Some(GetSize().width - descent);
   }
   return Some(parentAscent - (aWM.IsVertical() ? position.x : position.y));
@@ -12978,7 +12990,11 @@ NS_DECLARE_FRAME_PROPERTY_SMALL_VALUE(JustificationAssignmentProperty, int32_t)
 
 void nsTextFrame::AssignJustificationGaps(
     const mozilla::JustificationAssignment& aAssign) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t encoded = fb_gfx_txtf_enc_gaps(aAssign.mGapsAtStart, aAssign.mGapsAtEnd);
+#else
   int32_t encoded = (aAssign.mGapsAtStart << 8) | aAssign.mGapsAtEnd;
+#endif
   static_assert(sizeof(aAssign) == 1,
                 "The encoding might be broken if JustificationAssignment "
                 "is larger than 1 byte");

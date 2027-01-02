@@ -1131,7 +1131,11 @@ imgIContainer::DecodeResult RasterImage::RequestDecodeWithResult(
     return imgIContainer::DECODE_REQUEST_FAILED;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t flags = fb_gfx_rast_async_flag(aFlags, FLAG_ASYNC_NOTIFY);
+#else
   uint32_t flags = aFlags | FLAG_ASYNC_NOTIFY;
+#endif
   LookupResult result = RequestDecodeForSizeInternal(mSize, flags, aWhichFrame);
   DrawableSurface surface = std::move(result.Surface());
   if (surface && surface->IsFinished()) {

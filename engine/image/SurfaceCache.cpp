@@ -628,7 +628,11 @@ class ImageSurfaceCache {
       // floating point division and just compare after some integer ops.
       int32_t delta =
           factorSize.width * aSize.height - aSize.width * factorSize.height;
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t maxDelta = fb_gfx_scac_max_delta(factorSize.height, aSize.height);
+#else
       int32_t maxDelta = (factorSize.height * aSize.height) >> 4;
+#endif
       if (delta > maxDelta || delta < -maxDelta) {
         return aSize;
       }
@@ -1688,7 +1692,11 @@ void SurfaceCache::Initialize() {
 #endif
     memorySize = 256 * 1024 * 1024;  // Fall back to 256MB.
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint64_t proposedSize = fb_gfx_scac_prop_sz(memorySize, surfaceCacheSizeFactor);
+#else
   uint64_t proposedSize = memorySize / surfaceCacheSizeFactor;
+#endif
   uint64_t surfaceCacheSizeBytes =
       min(proposedSize, surfaceCacheMaxSizeKB * 1024);
   uint32_t finalSurfaceCacheSizeBytes =
@@ -1981,7 +1989,11 @@ IntSize SurfaceCache::ClampVectorSize(const IntSize& aSize) {
     return aSize;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int64_t proposedKB = fb_gfx_scac_prop_kb(int64_t(aSize.width), int64_t(aSize.height));
+#else
   int64_t proposedKB = int64_t(aSize.width) * aSize.height / 256;
+#endif
   if (maxSizeKB >= proposedKB) {
     return aSize;
   }

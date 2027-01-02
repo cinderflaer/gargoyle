@@ -719,7 +719,11 @@ void nsTableRowGroupFrame::CalculateRowBSizes(nsPresContext* aPresContext,
                 numSpecialRowsSpanned++;
               }
             }
+#ifdef MOZ_FIREBLOOD_GECKO
+            nscoord bsizeOfAreaSpanned = fb_gfx_trgf_area_b(bsizeOfRowsSpanned, cellSpacingTotal);
+#else
             nscoord bsizeOfAreaSpanned = bsizeOfRowsSpanned + cellSpacingTotal;
+#endif
             // get the bsize of the cell
             LogicalSize cellFrameSize = cellFrame->GetLogicalSize(wm);
             LogicalSize cellDesSize = cellFrame->GetDesiredSize();
@@ -778,7 +782,11 @@ void nsTableRowGroupFrame::CalculateRowBSizes(nsPresContext* aPresContext,
                   if (rowInfo[rowIndex + spanX].isSpecial) {
                     // The amount of additional space each degenerate row gets
                     // is proportional to the number of them
+#ifdef MOZ_FIREBLOOD_GECKO
+                    float percent = fb_gfx_trgf_spec_pct(numSpecialRowsSpanned);
+#else
                     float percent = 1.0f / ((float)numSpecialRowsSpanned);
+#endif
 
                     // give rows their percentage, except for the first row
                     // which gets the remainder
@@ -809,7 +817,11 @@ void nsTableRowGroupFrame::CalculateRowBSizes(nsPresContext* aPresContext,
 
   // pct bsize rows have already got their content bsizes.
   // Give them their pct bsizes up to pctBSizeBasis
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord extra = fb_gfx_trgf_extra_b(pctBSizeBasis, bSizeOfRows);
+#else
   nscoord extra = pctBSizeBasis - bSizeOfRows;
+#endif
   for (rowFrame = startRowFrame, rowIndex = 0; rowFrame && (extra > 0);
        rowFrame = rowFrame->GetNextRow(), rowIndex++) {
     RowInfo& rInfo = rowInfo[rowIndex];
@@ -831,7 +843,11 @@ void nsTableRowGroupFrame::CalculateRowBSizes(nsPresContext* aPresContext,
     nscoord extraComputedBSize = aReflowInput.ComputedBSize() - rowGroupBSize;
     nscoord extraUsed = 0;
     bool haveUnStyledRows = (bSizeOfUnStyledRows > 0);
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord divisor = fb_gfx_trgf_divisor(haveUnStyledRows ? 1 : 0, bSizeOfUnStyledRows, bSizeOfRows);
+#else
     nscoord divisor = (haveUnStyledRows) ? bSizeOfUnStyledRows : bSizeOfRows;
+#endif
     if (divisor > 0) {
       styleBSizeAllocation = true;
       for (rowIndex = 0; rowIndex < numRows; rowIndex++) {
@@ -1013,7 +1029,11 @@ void nsTableRowGroupFrame::SplitSpanningCells(
         // Ask the row to reflow the cell to the bsize of all the rows it spans
         // up through aLastRow cellAvailBSize is the space between the row group
         // start and the end of the page
+#ifdef MOZ_FIREBLOOD_GECKO
+        const nscoord cellAvailBSize = fb_gfx_trgf_avail_b(aSpanningRowBEnd, rowRect.BStart(wm));
+#else
         const nscoord cellAvailBSize = aSpanningRowBEnd - rowRect.BStart(wm);
+#endif
         NS_ASSERTION(cellAvailBSize >= 0, "No space for cell?");
         bool isTopOfPage = (row == aFirstRow) && aFirstRowIsTopOfPage;
 

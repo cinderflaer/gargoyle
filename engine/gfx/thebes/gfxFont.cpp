@@ -2310,7 +2310,11 @@ bool gfxFont::DrawGlyphs(const gfxShapedText* aShapedText,
   }
 
   // Allocate buffer space for the run, assuming all simple glyphs.
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t capacityMult = fb_gfx_font_cap_mult(aBuffer.mFontParams.extraStrikes);
+#else
   uint32_t capacityMult = 1 + aBuffer.mFontParams.extraStrikes;
+#endif
   aBuffer.AddCapacity(aCount, capacityMult);
 
   const uint32_t* charToByte = aBuffer.mRunParams.sourceCharToByte;
@@ -3951,7 +3955,11 @@ bool gfxFont::ShapeTextWithoutWordCache(const T* aText, uint32_t aOffset,
   for (uint32_t i = 0; ok; ++i) {
     T ch = (i < aLength) ? aText[i] : '\n';
     bool invalid = gfxFontGroup::IsInvalidChar(ch);
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t length = fb_gfx_font_frag_len(i, fragStart);
+#else
     uint32_t length = i - fragStart;
+#endif
 
     // break into separate fragments when we hit an invalid char
     if (!invalid) {
@@ -4094,7 +4102,11 @@ bool gfxFont::SplitAndInitTextRun(
     nextCh = (i < aRunLength - 1) ? aString[i + 1] : '\n';
     T boundary = IsBoundarySpace(ch, nextCh);
     bool invalid = !boundary && gfxFontGroup::IsInvalidChar(ch);
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t length = fb_gfx_font_word_len(i, wordStart);
+#else
     uint32_t length = i - wordStart;
+#endif
 
     // break into separate ShapedWords when we hit an invalid char,
     // or a boundary space (always handled individually),
@@ -4288,7 +4300,11 @@ bool gfxFont::InitFakeSmallCapsRun(
     // Note that we do not look at any source data for offset [i] here,
     // as that would be invalid in the case where i==length.
     if ((i == aLength || runAction != chAction) && runStart < i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t runLength = fb_gfx_font_run_len(i, runStart);
+#else
       uint32_t runLength = i - runStart;
+#endif
       gfxFont* f = this;
       switch (runAction) {
         case kNoChange:
