@@ -929,7 +929,11 @@ bool EffectCompositor::PreTraverseInSubtree(ServoTraversalFlags aFlags,
   }
   elementsWithCascadeUpdates.Clear();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_01_effectco_1(static_cast<int64_t>(i), static_cast<int64_t>(kCascadeLevelCount)) != 0u; ++i) {
+#else
   for (size_t i = 0; i < kCascadeLevelCount; ++i) {
+#endif
     CascadeLevel cascadeLevel = CascadeLevel(i);
     auto& elementSet = mElementsToRestyle[cascadeLevel];
     for (auto iter = elementSet.Iter(); !iter.Done(); iter.Next()) {

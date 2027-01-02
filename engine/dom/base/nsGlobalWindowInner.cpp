@@ -1246,7 +1246,11 @@ void nsGlobalWindowInner::FreeInnerObjects() {
 
   NotifyWindowIDDestroyed("inner-window-destroyed");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_17_nsglobal_1(static_cast<int64_t>(i), static_cast<int64_t>(mAudioContexts.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < mAudioContexts.Length(); ++i) {
+#endif
     mAudioContexts[i]->OnWindowDestroy();
   }
   mAudioContexts.Clear();
@@ -1530,7 +1534,11 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN_INTERNAL(nsGlobalWindowInner)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mChromeFields.mMessageManager)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mChromeFields.mGroupMessageManagers)
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_17_nsglobal_2(static_cast<int64_t>(i), static_cast<int64_t>(tmp->mDocumentFlushedResolvers.Length())) != 0u; i++) {
+#else
   for (size_t i = 0; i < tmp->mDocumentFlushedResolvers.Length(); i++) {
+#endif
     NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocumentFlushedResolvers[i]->mPromise);
     NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocumentFlushedResolvers[i]->mCallback);
   }

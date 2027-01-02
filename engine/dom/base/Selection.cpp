@@ -1334,7 +1334,11 @@ nsresult Selection::AddRangesForUserSelectableNodes(
   rangesToAdd.AppendElement(aRange);
   size_t newAnchorFocusIndex =
       GetDirection() == eDirPrevious ? 0 : rangesToAdd.Length() - 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_07_selectio_1(static_cast<int64_t>(i), static_cast<int64_t>(rangesToAdd.Length())) != 0u; ++i) {
+#else
   for (size_t i = 0; i < rangesToAdd.Length(); ++i) {
+#endif
     Maybe<size_t> index;
     // `MOZ_KnownLive` needed because of broken static analysis
     // (https://bugzilla.mozilla.org/show_bug.cgi?id=1622253#c1).
@@ -1542,7 +1546,11 @@ nsresult Selection::StyledRanges::MaybeAddRangeAndTruncateOverlaps(
   }
 
   // Remove all the overlapping ranges
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = startIndex; fb_dom_w97_07_selectio_2(static_cast<int64_t>(i), static_cast<int64_t>(endIndex)) != 0u; ++i) {
+#else
   for (size_t i = startIndex; i < endIndex; ++i) {
+#endif
     GetAbstractRangeAt(i)->UnregisterSelection(mSelection);
   }
   mRanges.RemoveElementsAt(startIndex, endIndex - startIndex);

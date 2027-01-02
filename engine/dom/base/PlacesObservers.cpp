@@ -295,7 +295,11 @@ void PlacesObservers::RemoveListener(
   if (!listeners) {
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_06_placesob_1(static_cast<int64_t>(i), static_cast<int64_t>(listeners->Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < listeners->Length(); i++) {
+#endif
     Flagged<WeakPtr<places::INativePlacesEventCallback>>& l =
         listeners->ElementAt(i);
     RefPtr<places::INativePlacesEventCallback> unwrapped = l.value.get();
@@ -324,7 +328,11 @@ void CleanupListeners(
     const std::function<TUnwrapped(TWrapped&)>& aUnwrapListener,
     const std::function<void(Flagged<TWrapped>&)>& aRemoveListener) {
   auto& listeners = *TListenerCollection::GetListeners();
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_06_placesob_2(static_cast<int64_t>(i), static_cast<int64_t>(listeners.Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < listeners.Length(); i++) {
+#endif
     Flagged<TWrapped>& listener = listeners[i];
     TUnwrapped unwrapped = aUnwrapListener(listener.value);
     if (!unwrapped) {

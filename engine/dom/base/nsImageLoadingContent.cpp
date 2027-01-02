@@ -2187,7 +2187,11 @@ Element* nsImageLoadingContent::FindImageMap() {
   nsAutoString mapName(Substring(start, end));
 
   const uint32_t n = imageMapList->Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_20_nsimagel_1(static_cast<int64_t>(i), static_cast<int64_t>(n)) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < n; ++i) {
+#endif
     nsIContent* map = imageMapList->Item(i);
     if (map->AsElement()->AttrValueIs(kNameSpaceID_None, nsGkAtoms::id, mapName,
                                       eCaseMatters) ||

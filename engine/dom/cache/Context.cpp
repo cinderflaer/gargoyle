@@ -1306,7 +1306,11 @@ void Context::OnQuotaInit(
     if (NS_SUCCEEDED(aRv)) {
       aRv = NS_ERROR_ABORT;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w97_28_context_1(static_cast<int64_t>(i), static_cast<int64_t>(mPendingActions.Length())) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < mPendingActions.Length(); ++i) {
+#endif
       mPendingActions[i].mAction->CompleteOnInitiatingThread(aRv);
     }
     mPendingActions.Clear();

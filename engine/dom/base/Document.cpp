@@ -4033,7 +4033,11 @@ void Document::GetCspJSON(nsString& aJSON) {
 }
 
 void Document::SendToConsole(nsCOMArray<nsISecurityConsoleMessage>& aMessages) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_03_document_1(static_cast<int64_t>(i), static_cast<int64_t>(aMessages.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < aMessages.Length(); ++i) {
+#endif
     nsAutoString messageTag;
     aMessages[i]->GetTag(messageTag);
 
@@ -11252,7 +11256,11 @@ void Document::WriteCommon(const Sequence<OwningTrustedHTMLOrString>& aText,
     // without having to do all this copying and then ask it to start
     // parsing....
     nsString text;
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (size_t i = 0; fb_dom_w97_03_document_2(static_cast<int64_t>(i), static_cast<int64_t>(aText.Length())) != 0u; ++i) {
+#else
     for (size_t i = 0; i < aText.Length(); ++i) {
+#endif
       text.Append(*getAsString(aText[i]));
     }
     WriteCommon(text, aNewlineTerminate, isTrusted, aSubjectPrincipal, rv);

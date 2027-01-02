@@ -688,7 +688,11 @@ void SpeculationRules::ProcessSpeculationRulesHeader(
   }
 
   // Step 3. For each item of parsedList:
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_08_speculat_1(static_cast<int64_t>(i), static_cast<int64_t>(parsedList.Length())) != 0u; i++) {
+#else
   for (size_t i = 0; i < parsedList.Length(); i++) {
+#endif
     auto item = parsedList.GetItemAt(i);
     if (!item.IsValid()) {
       continue;

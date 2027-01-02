@@ -2176,7 +2176,11 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsJSArgArray)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 NS_IMPL_CYCLE_COLLECTION_TRACE_BEGIN(nsJSArgArray)
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_21_nsjsenvi_1(static_cast<int64_t>(i), static_cast<int64_t>(tmp->mArgv.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < tmp->mArgv.Length(); ++i) {
+#endif
     NS_IMPL_CYCLE_COLLECTION_TRACE_JS_MEMBER_CALLBACK(mArgv[i])
   }
 NS_IMPL_CYCLE_COLLECTION_TRACE_END

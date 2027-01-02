@@ -160,7 +160,11 @@ void binding_detail::ThrowErrorMessage(JSContext* aCx,
   MOZ_ASSERT(argCount > 0, "We have a context arg!");
   nsAutoCString firstArg;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_26_bindingu_1(static_cast<int64_t>(i), static_cast<int64_t>(argCount)) != 0u; ++i) {
+#else
   for (size_t i = 0; i < argCount; ++i) {
+#endif
     args[i] = va_arg(ap, const char*);
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_dom_w89_39_bindingu_1(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
@@ -275,7 +279,11 @@ void TErrorResult<CleanupPolicy>::SetPendingExceptionWithMessage(
   }
   const uint32_t argCount = message->mArgs.Length();
   const char* args[JS::MaxNumErrorArguments + 1];
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_26_bindingu_2(static_cast<int64_t>(i), static_cast<int64_t>(argCount)) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < argCount; ++i) {
+#endif
     args[i] = message->mArgs.ElementAt(i).get();
   }
   args[argCount] = nullptr;

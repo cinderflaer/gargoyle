@@ -256,7 +256,11 @@ void nsQueryContentEventResult::SetEventResult(nsIWidget* aWidget) {
   LayoutDeviceIntPoint offset =
       aWidget->WidgetToScreenOffset() - topWidget->WidgetToScreenOffset();
   mRect.MoveBy(-offset);
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_23_nsqueryc_1(static_cast<int64_t>(i), static_cast<int64_t>(mRectArray.Length())) != 0u; i++) {
+#else
   for (size_t i = 0; i < mRectArray.Length(); i++) {
+#endif
     mRectArray[i].MoveBy(-offset);
   }
 }

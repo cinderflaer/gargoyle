@@ -142,7 +142,11 @@ static void SetupCapitalization(const char16_t* aWord, uint32_t aLength,
                                 bool* aCapitalization) {
   // Capitalize the first alphanumeric character after a space or punctuation.
   bool capitalizeNextChar = true;
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_22_nslinebr_1(static_cast<int64_t>(i), static_cast<int64_t>(aLength)) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < aLength; ++i) {
+#endif
     uint32_t ch = aWord[i];
     if (i + 1 < aLength && mozilla::IsSurrogatePair(ch, aWord[i + 1])) {
       ch = mozilla::SurrogateToUCS4(ch, aWord[i + 1]);
@@ -522,7 +526,11 @@ void nsLineBreaker::FindHyphenationPoints(nsHyphenator* aHyphenator,
   // definitely be too near the end of the word to be accepted.
   uint32_t endLimit =
       string.Length() - std::max<uint32_t>(1u, mHyphenateLimitEnd);
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_22_nslinebr_2(static_cast<int64_t>(i), static_cast<int64_t>(string.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < string.Length(); ++i) {
+#endif
     // Get current character, converting surrogate pairs to UCS4 for char
     // category lookup.
     uint32_t ch = string[i];

@@ -284,7 +284,11 @@ void nsAttrValue::Shutdown() {
   delete sEnumTableArray;
   sEnumTableArray = nullptr;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_11_nsattrva_1(static_cast<int64_t>(i), static_cast<int64_t>(gMiscContainerCount)) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < gMiscContainerCount; ++i) {
+#endif
     free(gMiscContainerCache[i]);
   }
   gMiscContainerCount = 0;
@@ -846,7 +850,11 @@ UniquePtr<AttrAtomArray> AttrAtomArray::CreateDeduplicatedCopyIfDifferentImpl()
         filter.add(atom);
         return false;
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      for (size_t j = 0; fb_dom_w97_11_nsattrva_2(static_cast<int64_t>(j), static_cast<int64_t>(i)) != 0u; ++j) {
+#else
       for (size_t j = 0; j < i; ++j) {
+#endif
         hash.Insert(mArray[j]);
       }
       usingHashTable = true;

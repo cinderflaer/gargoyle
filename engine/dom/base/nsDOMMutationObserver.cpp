@@ -103,7 +103,11 @@ bool nsMutationReceiverBase::ObservesAttr(nsINode* aRegisterTarget,
   }
 
   nsTArray<RefPtr<nsAtom>>& filters = AttributeFilter();
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_14_nsdommut_1(static_cast<int64_t>(i), static_cast<int64_t>(filters.Length())) != 0u; ++i) {
+#else
   for (size_t i = 0; i < filters.Length(); ++i) {
+#endif
     if (filters[i] == aAttr) {
       return true;
     }
@@ -316,7 +320,11 @@ void nsMutationReceiver::ContentWillBeRemoved(nsIContent* aChild,
                   })
               .get();
       if (!isNewEntry) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        for (int32_t i = 0; fb_dom_w97_14_nsdommut_2(static_cast<int64_t>(i), static_cast<int64_t>(transientReceivers->Count())) != 0u; ++i) {
+#else
         for (int32_t i = 0; i < transientReceivers->Count(); ++i) {
+#endif
           nsMutationReceiver* r = transientReceivers->ObjectAt(i);
           if (r->GetParent() == orig) {
             transientExists = true;

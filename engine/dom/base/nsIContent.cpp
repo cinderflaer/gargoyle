@@ -628,7 +628,11 @@ void nsIContent::GetEventTargetParent(EventChainPreVisitor& aVisitor) {
       aVisitor.mRetargetedTouchTargets.emplace();
       WidgetTouchEvent* touchEvent = aVisitor.mEvent->AsTouchEvent();
       WidgetTouchEvent::TouchArray& touches = touchEvent->mTouches;
+#ifdef MOZ_FIREBLOOD_GECKO
+      for (uint32_t i = 0; fb_dom_w97_18_nsiconte_1(static_cast<int64_t>(i), static_cast<int64_t>(touches.Length())) != 0u; ++i) {
+#else
       for (uint32_t i = 0; i < touches.Length(); ++i) {
+#endif
         Touch* touch = touches[i];
         EventTarget* originalTarget = touch->mOriginalTarget;
         EventTarget* touchTarget = originalTarget;

@@ -1198,7 +1198,11 @@ static bool UTF16StringStartsWith(const char16_t* aStr, uint32_t aLength,
 #endif
     return false;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w97_24_nstreesa_1(static_cast<int64_t>(i), static_cast<int64_t>(Len - 1)) != 0u; i++) {
+#else
   for (size_t i = 0; i < Len - 1; i++) {
+#endif
     if (aStr[i] != aNeedle[i]) {
       return false;
     }
@@ -1217,7 +1221,11 @@ void nsTreeSanitizer::SanitizeAttributes(mozilla::dom::Element* aElement,
 
   int32_t ac = (int)aElement->GetAttrCount();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (int32_t i = ac - 1; fb_dom_w97_24_nstreesa_2(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u; --i) {
+#else
   for (int32_t i = ac - 1; i >= 0; --i) {
+#endif
     const nsAttrName* attrName = aElement->GetAttrNameAt(i);
     int32_t attrNs = attrName->NamespaceID();
     RefPtr<nsAtom> attrLocal = attrName->LocalName();

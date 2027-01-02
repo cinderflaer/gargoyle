@@ -3848,7 +3848,11 @@ void CanvasRenderingContext2D::DrawFocusIfNeeded(
 
     // set dashing for foreground
     nsTArray<mozilla::gfx::Float>& dash = CurrentState().dash;
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w97_31_canvasre_1(static_cast<int64_t>(i), static_cast<int64_t>(2)) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < 2; ++i) {
+#endif
       if (!dash.AppendElement(1, fallible)) {
         aRv.Throw(NS_ERROR_OUT_OF_MEMORY);
         return;
@@ -5870,7 +5874,11 @@ void CanvasRenderingContext2D::SetLineDash(const Sequence<double>& aSegments,
                                            ErrorResult& aRv) {
   nsTArray<mozilla::gfx::Float> dash;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t x = 0; fb_dom_w97_31_canvasre_2(static_cast<int64_t>(x), static_cast<int64_t>(aSegments.Length())) != 0u; x++) {
+#else
   for (uint32_t x = 0; x < aSegments.Length(); x++) {
+#endif
     if (aSegments[x] < 0.0) {
       // Pattern elements must be finite "numbers" >= 0, with "finite"
       // taken care of by WebIDL

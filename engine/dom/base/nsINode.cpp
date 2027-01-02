@@ -1641,7 +1641,11 @@ void nsINode::Normalize() {
 
   // Merge and remove all nodes
   nsAutoString tmpStr;
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_19_nsinode_1(static_cast<int64_t>(i), static_cast<int64_t>(nodes.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < nodes.Length(); ++i) {
+#endif
     nsIContent* node = nodes[i];
     // Merge with previous node unless empty
     const CharacterDataBuffer* characterDataBuffer =
@@ -1713,7 +1717,11 @@ void nsINode::LookupPrefix(const nsAString& aNamespaceURI, nsAString& aPrefix) {
     for (Element* element : nsElement->InclusiveAncestorsOfType<Element>()) {
       uint32_t attrCount = element->GetAttrCount();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      for (uint32_t i = 0; fb_dom_w97_19_nsinode_2(static_cast<int64_t>(i), static_cast<int64_t>(attrCount)) != 0u; ++i) {
+#else
       for (uint32_t i = 0; i < attrCount; ++i) {
+#endif
         const nsAttrName* name = element->GetAttrNameAt(i);
 
         if (name->NamespaceEquals(kNameSpaceID_XMLNS) &&

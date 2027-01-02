@@ -1619,7 +1619,11 @@ nsContentUtils::SerializeAutocompleteAttribute(
   if (aCachedState == nsContentUtils::eAutocompleteAttrState_Valid) {
 #endif
     uint32_t atomCount = aAttr->GetAtomCount();
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w97_13_nsconten_1(static_cast<int64_t>(i), static_cast<int64_t>(atomCount)) != 0u; i++) {
+#else
     for (uint32_t i = 0; i < atomCount; i++) {
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
       if (fb_dom_w89_34_nsconten_1(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
 #else
@@ -10814,7 +10818,11 @@ CallState nsContentUtils::CallOnAllRemoteChildren(
     MessageBroadcaster* aManager,
     const std::function<CallState(BrowserParent*)>& aCallback) {
   uint32_t browserChildCount = aManager->ChildCount();
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t j = 0; fb_dom_w97_13_nsconten_2(static_cast<int64_t>(j), static_cast<int64_t>(browserChildCount)) != 0u; ++j) {
+#else
   for (uint32_t j = 0; j < browserChildCount; ++j) {
+#endif
     RefPtr<MessageListenerManager> childMM = aManager->GetChildAt(j);
     if (!childMM) {
       continue;

@@ -819,7 +819,11 @@ class Manager::CacheMatchAllAction final : public Manager::BaseAction {
                   db::CacheMatchAll(*aConn, mCacheId, mArgs.maybeRequest(),
                                     mArgs.params()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w97_30_manager_1(static_cast<int64_t>(i), static_cast<int64_t>(mSavedResponses.Length())) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < mSavedResponses.Length(); ++i) {
+#endif
       if (!mSavedResponses[i].mHasBodyId ||
           IsHeadRequest(mArgs.maybeRequest(), mArgs.params())) {
         mSavedResponses[i].mHasBodyId = false;
@@ -898,7 +902,11 @@ class Manager::CachePutAllAction final : public DBAction {
     MOZ_DIAGNOSTIC_ASSERT(aPutList.Length() == aRequestStreamList.Length());
     MOZ_DIAGNOSTIC_ASSERT(aPutList.Length() == aResponseStreamList.Length());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w97_30_manager_2(static_cast<int64_t>(i), static_cast<int64_t>(aPutList.Length())) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < aPutList.Length(); ++i) {
+#endif
       Entry* entry = mList.AppendElement();
       entry->mRequest = aPutList[i].request();
       entry->mRequestStream = aRequestStreamList[i];

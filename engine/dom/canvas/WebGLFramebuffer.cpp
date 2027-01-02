@@ -1721,7 +1721,11 @@ void WebGLFramebuffer::BlitFramebuffer(WebGLContext* webgl, GLint _srcX0,
         if (!fb) return false;
 
         bool hasColorAttachment = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+        for (size_t i = 0; fb_dom_w97_33_webglfra_1(static_cast<int64_t>(i), static_cast<int64_t>(fb->mColorDrawBuffers.size())) != 0u; ++i) {
+#else
         for (size_t i = 0; i < fb->mColorDrawBuffers.size(); ++i) {
+#endif
           const auto& cur = fb->mColorDrawBuffers[i];
           if (!cur->HasAttachment()) continue;
           if (!fb->mDrawBufferEnabled[i]) continue;

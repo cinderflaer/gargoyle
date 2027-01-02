@@ -2323,7 +2323,11 @@ void DrawTargetWebgl::PushDeviceSpaceClipRects(const IntRect* aRects,
   mRefreshClipState = true;
   mSkia->PushDeviceSpaceClipRects(aRects, aCount);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_32_drawtarg_1(static_cast<int64_t>(i), static_cast<int64_t>(aCount)) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < aCount; i++) {
+#endif
     mClipStack.push_back({Matrix(), Rect(aRects[i]), nullptr});
   }
 }

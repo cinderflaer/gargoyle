@@ -293,7 +293,11 @@ void nsFrameMessageManager::LoadScript(const nsAString& aURL,
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_16_nsframem_1(static_cast<int64_t>(i), static_cast<int64_t>(mChildManagers.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < mChildManagers.Length(); ++i) {
+#endif
     RefPtr<nsFrameMessageManager> mm = mChildManagers[i];
     if (mm) {
       // Use false here, so that child managers don't cache the script, which
@@ -304,7 +308,11 @@ void nsFrameMessageManager::LoadScript(const nsAString& aURL,
 }
 
 void nsFrameMessageManager::RemoveDelayedScript(const nsAString& aURL) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_16_nsframem_2(static_cast<int64_t>(i), static_cast<int64_t>(mPendingScripts.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < mPendingScripts.Length(); ++i) {
+#endif
     if (mPendingScripts[i] == aURL) {
       mPendingScripts.RemoveElementAt(i);
       mPendingScriptsGlobalStates.RemoveElementAt(i);

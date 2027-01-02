@@ -799,7 +799,11 @@ JSObject* ReadFileList(JSContext* aCx, nsIGlobalObject* aGlobal,
     }
 
     // |aCount| is the number of BlobImpls to use from the |index|.
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w97_09_structur_1(static_cast<int64_t>(i), static_cast<int64_t>(aCount)) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < aCount; ++i) {
+#endif
       uint32_t pos = index + i;
 #ifdef FUZZING
       if (pos >= aHolder->BlobImpls().Length()) {
@@ -848,7 +852,11 @@ bool WriteFileList(JSStructuredCloneWriter* aWriter, FileList* aFileList,
 
   nsTArray<NotNull<RefPtr<BlobImpl>>> blobImpls;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_09_structur_2(static_cast<int64_t>(i), static_cast<int64_t>(aFileList->Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < aFileList->Length(); ++i) {
+#endif
     RefPtr<BlobImpl> blobImpl = aFileList->Item(i)->Impl();
     blobImpls.AppendElement(WrapNotNull(blobImpl));
   }

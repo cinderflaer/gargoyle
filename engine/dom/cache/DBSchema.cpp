@@ -760,7 +760,11 @@ Result<OrphanedBodies, nsresult> FindOrphanedBodies(
   QM_TRY(quota::CollectWhileHasResult(
       *state, [&orphanedBodies](auto& stmt) -> Result<Ok, nsresult> {
         // extract up to 2 nsID structs per row
+#ifdef MOZ_FIREBLOOD_GECKO
+        for (uint32_t i = 0; fb_dom_w97_29_dbschema_1(static_cast<int64_t>(i), static_cast<int64_t>(2)) != 0u; ++i) {
+#else
         for (uint32_t i = 0; i < 2; ++i) {
+#endif
           QM_TRY_INSPECT(const bool& isNull,
                          MOZ_TO_RESULT_INVOKE_MEMBER(stmt, GetIsNull, i));
           if (!isNull) {
@@ -913,7 +917,11 @@ Result<nsTHashSet<nsID>, nsresult> GetKnownBodyIds(
   QM_TRY(quota::CollectWhileHasResult(
       *state, [&idSet](auto& stmt) -> Result<Ok, nsresult> {
         // extract 0 to 2 nsID structs per row
+#ifdef MOZ_FIREBLOOD_GECKO
+        for (uint32_t i = 0; fb_dom_w97_29_dbschema_2(static_cast<int64_t>(i), static_cast<int64_t>(2)) != 0u; ++i) {
+#else
         for (uint32_t i = 0; i < 2; ++i) {
+#endif
           QM_TRY_INSPECT(const bool& isNull,
                          MOZ_TO_RESULT_INVOKE_MEMBER(stmt, GetIsNull, i));
 

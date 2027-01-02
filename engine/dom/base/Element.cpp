@@ -3616,7 +3616,11 @@ bool Element::FindAttributeDependence(const nsAtom* aAttribute,
   if (!aAttribute->IsStatic()) {
     return false;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t mapindex = 0; fb_dom_w97_04_element_1(static_cast<int64_t>(mapindex), static_cast<int64_t>(aMapCount)) != 0u; ++mapindex) {
+#else
   for (uint32_t mapindex = 0; mapindex < aMapCount; ++mapindex) {
+#endif
     for (const MappedAttributeEntry* map = aMaps[mapindex]; map->attribute;
          ++map) {
       if (aAttribute == map->attribute) {

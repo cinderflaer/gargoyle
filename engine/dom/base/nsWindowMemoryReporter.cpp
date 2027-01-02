@@ -529,7 +529,11 @@ nsWindowMemoryReporter::CollectReports(nsIHandleReportCallback* aHandleReport,
   // Collect window memory usage.
   SizeOfState fakeState(nullptr);  // this won't be used
   nsWindowSizes windowTotalSizes(fakeState);
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_25_nswindow_1(static_cast<int64_t>(i), static_cast<int64_t>(windows.Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < windows.Length(); i++) {
+#endif
     CollectWindowReports(windows[i], &windowTotalSizes, &ghostWindows,
                          &windowPaths, &topWindowPaths, aHandleReport, aData,
                          aAnonymize);

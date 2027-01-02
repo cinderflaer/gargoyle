@@ -1465,7 +1465,11 @@ void nsFocusManager::FireDelayedEvents(Document* aDocument) {
 
   // fire any delayed focus and blur events in the same order that they were
   // added
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_15_nsfocusm_1(static_cast<int64_t>(i), static_cast<int64_t>(mDelayedBlurFocusEvents.Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < mDelayedBlurFocusEvents.Length(); i++) {
+#endif
     if (mDelayedBlurFocusEvents[i].mDocument == aDocument) {
       if (!aDocument->GetInnerWindow() ||
           !aDocument->GetInnerWindow()->IsCurrentInnerWindow()) {

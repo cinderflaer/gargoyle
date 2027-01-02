@@ -89,7 +89,11 @@ AutoChildOpArgs::~AutoChildOpArgs() {
     case CacheOpArgs::TCachePutAllArgs: {
       CachePutAllArgs& args = mOpArgs.get_CachePutAllArgs();
       auto& list = args.requestResponseList();
+#ifdef MOZ_FIREBLOOD_GECKO
+      for (uint32_t i = 0; fb_dom_w97_27_autoutil_1(static_cast<int64_t>(i), static_cast<int64_t>(list.Length())) != 0u; ++i) {
+#else
       for (uint32_t i = 0; i < list.Length(); ++i) {
+#endif
         CleanupChild(list[i].request().body(), action);
         CleanupChild(list[i].response().body(), action);
       }
@@ -185,7 +189,11 @@ bool MatchInPutList(const InternalRequest& aRequest,
 
   RefPtr<InternalHeaders> requestHeaders = aRequest.Headers();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_27_autoutil_2(static_cast<int64_t>(i), static_cast<int64_t>(aPutList.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < aPutList.Length(); ++i) {
+#endif
     const CacheRequest& cachedRequest = aPutList[i].request();
     const CacheResponse& cachedResponse = aPutList[i].response();
 

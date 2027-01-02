@@ -115,7 +115,11 @@ ContentPermissionType::GetOptions(nsIArray** aOptions) {
   NS_ENSURE_SUCCESS(rv, rv);
 
   // copy options into JS array
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_12_nsconten_1(static_cast<int64_t>(i), static_cast<int64_t>(mOptions.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < mOptions.Length(); ++i) {
+#endif
     nsCOMPtr<nsISupportsString> isupportsString =
         do_CreateInstance(NS_SUPPORTS_STRING_CONTRACTID, &rv);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -162,7 +166,11 @@ void nsContentPermissionUtils::ConvertArrayToPermissionRequest(
       optionArray->GetLength(&optionsLength);
     }
     nsTArray<nsString> options;
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t j = 0; fb_dom_w97_12_nsconten_2(static_cast<int64_t>(j), static_cast<int64_t>(optionsLength)) != 0u; ++j) {
+#else
     for (uint32_t j = 0; j < optionsLength; ++j) {
+#endif
       nsCOMPtr<nsISupportsString> isupportsString =
           do_QueryElementAt(optionArray, j);
       if (isupportsString) {

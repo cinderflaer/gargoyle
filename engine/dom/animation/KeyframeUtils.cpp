@@ -1364,7 +1364,11 @@ static void GetKeyframeListFromPropertyIndexedKeyframe(
   // Fill in and repeat as needed.
   if (compositeOps && !compositeOps->IsEmpty()) {
     size_t length = compositeOps->Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (size_t i = 0; fb_dom_w97_02_keyframe_1(static_cast<int64_t>(i), static_cast<int64_t>(aResult.Length())) != 0u; i++) {
+#else
     for (size_t i = 0; i < aResult.Length(); i++) {
+#endif
       aResult[i].mComposite = compositeOps->ElementAt(i % length);
     }
   }

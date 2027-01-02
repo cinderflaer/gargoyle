@@ -999,7 +999,11 @@ bool FragmentOrElement::CanSkip(nsINode* aNode, bool aRemovingAllowed) {
         gNodesToUnbind = new AutoTArray<nsIContent*, 1020>();
       }
       gNodesToUnbind->AppendElement(static_cast<nsIContent*>(root));
+#ifdef MOZ_FIREBLOOD_GECKO
+      for (uint32_t i = 0; fb_dom_w97_05_fragment_1(static_cast<int64_t>(i), static_cast<int64_t>(nodesToClear.Length())) != 0u; ++i) {
+#else
       for (uint32_t i = 0; i < nodesToClear.Length(); ++i) {
+#endif
         nsIContent* n = nodesToClear[i];
         if ((n != aNode || aRemovingAllowed) && n->IsPurple()) {
           n->RemovePurple();
@@ -1028,7 +1032,11 @@ bool FragmentOrElement::CanSkip(nsINode* aNode, bool aRemovingAllowed) {
 
   // Subtree is known-live, so we can remove purple nodes from
   // purple buffer and mark stuff that to be certainly alive.
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w97_05_fragment_2(static_cast<int64_t>(i), static_cast<int64_t>(nodesToClear.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < nodesToClear.Length(); ++i) {
+#endif
     nsIContent* n = nodesToClear[i];
     MarkNodeChildren(n);
     // Can't remove currently handled purple node,
