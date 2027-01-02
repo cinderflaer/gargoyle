@@ -1322,7 +1322,11 @@ nsresult Connection::initialize(nsIFile* aDatabaseFile) {
 #else
     if (encStatus == EncryptionStatus::Encrypted && !(readOnly && !exists)) {
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_mconn2_nss_fail_a(EnsureNSSInitializedChromeOrContent() ? 1 : 0) != 0) {
+#else
       if (!EnsureNSSInitializedChromeOrContent()) {
+#endif
         return NS_ERROR_FAILURE;
       }
 
@@ -1372,7 +1376,11 @@ nsresult Connection::initialize(nsIFile* aDatabaseFile) {
   bool exclusive =
       StaticPrefs::storage_sqlite_exclusiveLock_enabled() && !mOpenNotExclusive;
   int srv;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn2_ignore_lock(mIgnoreLockingMode ? 1 : 0) != 0) {
+#else
   if (mIgnoreLockingMode) {
+#endif
     exclusive = false;
     srv = ::sqlite3_open_v2(NS_ConvertUTF16toUTF8(path).get(), &mDBConn, mFlags,
                             "readonly-immutable-nolock");
@@ -1504,12 +1512,20 @@ nsresult Connection::initialize(nsIFileURL* aFileURL) {
         return true;
       }));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn2_enc_enabled(StaticPrefs::security_storage_encryption_sqlite_enabled() ? 1 : 0) != 0) {
+#else
   if (StaticPrefs::security_storage_encryption_sqlite_enabled()) {
+#endif
     // A key already in the URL means the caller is opening an encrypted DB
     // with its own key, so trust it. Otherwise look up the per-file key for
     // in-profile databases; databases outside the profile have no stable key
     // and stay unencrypted on the base VFS.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_mconn2_no_key(hasKey ? 1 : 0) != 0) {
+#else
     if (!hasKey) {
+#endif
       nsAutoString dbPathUtf16;
       rv = mDatabaseFile->GetPath(dbPathUtf16);
       NS_ENSURE_SUCCESS(rv, rv);
@@ -1528,8 +1544,16 @@ nsresult Connection::initialize(nsIFileURL* aFileURL) {
       // fails with the natural file error rather than a key-lookup failure.
       mustEncrypt =
           encStatus == EncryptionStatus::Encrypted && !(readOnly && !exists);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_mconn2_must_encrypt(mustEncrypt ? 1 : 0) != 0) {
+#else
       if (mustEncrypt) {
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_mconn2_nss_fail_b(EnsureNSSInitializedChromeOrContent() ? 1 : 0) != 0) {
+#else
         if (!EnsureNSSInitializedChromeOrContent()) {
+#endif
           return NS_ERROR_FAILURE;
         }
 
@@ -1743,7 +1767,11 @@ nsresult Connection::initializeOnAsyncThread(nsIFile* aStorageFile) {
   nsresult rv = aStorageFile
                     ? initialize(aStorageFile)
                     : initialize(kMozStorageMemoryStorageKey, VoidCString());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn2_rv_fail_a(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     // Shutdown the async thread, since initialization failed.
     MutexAutoLock lockedScope(sharedAsyncExecutionMutex);
     mAsyncExecutionThreadShuttingDown = true;
@@ -1768,11 +1796,19 @@ void Connection::initializeFailed() {
 nsresult Connection::databaseElementExists(
     enum DatabaseElementType aElementType, const nsACString& aElementName,
     bool* _exists) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn2_not_ready(connectionReady() ? 1 : 0) != 0) {
+#else
   if (!connectionReady()) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
   nsresult rv = ensureOperationSupported(SYNCHRONOUS);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn2_rv_fail_b(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
 
@@ -1879,7 +1915,11 @@ int Connection::sProgressHelper(void* aArg) {
 
 int Connection::progressHandler() {
   sharedDBMutex.assertCurrentThreadOwns();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn2_has_progress(mProgressHandler ? 1 : 0) != 0) {
+#else
   if (mProgressHandler) {
+#endif
     bool result;
     nsresult rv = mProgressHandler->OnProgress(this, &result);
     if (NS_FAILED(rv)) return 0;  // Don't break request

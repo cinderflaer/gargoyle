@@ -1432,11 +1432,19 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
       case PrefType::None:
         // This check will be performed in the above functions; but for NoneType
         // we need to do it explicitly, then fall-through.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pref2_is_sanitized(IsPreferenceSanitized(Name()) ? 1 : 0) != 0) {
+#else
         if (IsPreferenceSanitized(Name())) {
+#endif
           glean::security::pref_usage_content_process.Record(Some(
               glean::security::PrefUsageContentProcessExtra{Some(Name())}));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pref2_crash_bl_a(sCrashOnBlocklistedPref ? 1 : 0) != 0) {
+#else
           if (sCrashOnBlocklistedPref) {
+#endif
             MOZ_CRASH_UNSAFE_PRINTF(
                 "Should not access the preference '%s' in the Content "
                 "Processes",
@@ -1458,7 +1466,11 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
       glean::security::pref_usage_content_process.Record(
           Some(glean::security::PrefUsageContentProcessExtra{Some(Name())}));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref2_crash_bl_b(sCrashOnBlocklistedPref ? 1 : 0) != 0) {
+#else
       if (sCrashOnBlocklistedPref) {
+#endif
         MOZ_CRASH_UNSAFE_PRINTF(
             "Should not access the preference '%s' in the Content Processes",
             Name());
@@ -1526,7 +1538,11 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
   nsresult GetValue(PrefValueKind aKind, float* aResult) const {
     nsAutoCString result;
     nsresult rv = GetValue(aKind, result);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref2_rv_ok(NS_SUCCEEDED(rv) ? 1 : 0) != 0) {
+#else
     if (NS_SUCCEEDED(rv)) {
+#endif
       // ParsePrefFloat() does a locale-independent conversion.
       // FIXME: Other `GetValue` overloads don't clobber `aResult` on error.
       *aResult = ParsePrefFloat(result, &rv);
@@ -1549,7 +1565,11 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
   bool UserValueToStringForSaving(nsCString& aStr,
                                   const nsIPrefOverrideMap* aPrefOverrideMap) {
     auto getPrefValue = [&]() -> Result<PrefValue, bool> {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref2_has_override(aPrefOverrideMap ? 1 : 0) != 0) {
+#else
       if (aPrefOverrideMap) {
+#endif
         auto& overrideMap =
             static_cast<const nsPrefOverrideMap*>(aPrefOverrideMap)->Ref();
         if (auto it = overrideMap.lookup(NameString())) {
@@ -1565,7 +1585,11 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
         }
       }
       // Use the user value.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref2_no_user_val(HasUserValue() ? 1 : 0) != 0) {
+#else
       if (!HasUserValue()) {
+#endif
         return Err(false);
       }
       return GetValue();
@@ -1576,7 +1600,11 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
     // default value, or it is sticky.
     if (!ValueMatches(PrefValueKind::Default, Type(), prefValue) ||
         IsSticky()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref2_is_string(IsTypeString() ? 1 : 0) != 0) {
+#else
       if (IsTypeString()) {
+#endif
         StrEscape(prefValue.Get<nsDependentCString>().get(), aStr);
 
       } else if (IsTypeInt()) {
@@ -1600,7 +1628,11 @@ class MOZ_STACK_CLASS PrefWrapper : public PrefWrapperBase {
 
   bool ValueMatches(PrefValueKind aKind, PrefType aType,
                     const PrefValue& aValue) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref2_wrong_type(IsType(aType) ? 1 : 0) != 0) {
+#else
     if (!IsType(aType)) {
+#endif
       return false;
     }
     if (!(aKind == PrefValueKind::Default ? HasDefaultValue()
@@ -1648,10 +1680,18 @@ void Pref::FromWrapper(PrefWrapper& aWrapper) {
   mHasDefaultValue = pref.HasDefaultValue();
   mHasUserValue = pref.HasUserValue();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pref2_has_default(mHasDefaultValue ? 1 : 0) != 0) {
+#else
   if (mHasDefaultValue) {
+#endif
     mDefaultValue.Init(Type(), aWrapper.GetValue(PrefValueKind::Default));
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pref2_has_user(mHasUserValue ? 1 : 0) != 0) {
+#else
   if (mHasUserValue) {
+#endif
     mUserValue.Init(Type(), aWrapper.GetValue(PrefValueKind::User));
   }
 }

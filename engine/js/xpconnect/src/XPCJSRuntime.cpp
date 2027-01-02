@@ -1382,7 +1382,11 @@ static void GetRealmName(JS::Realm* realm, nsCString& name, int* anonymizeID,
     // A hack: replace forward slashes with '\\' so they aren't
     // treated as path separators.  Users of the reporters
     // (such as about:memory) have to undo this change.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcrt9_replace_slash(replaceSlashes ? 1 : 0) != 0) {
+#else
     if (replaceSlashes) {
+#endif
       name.ReplaceChar('/', '\\');
     }
   } else {
@@ -1392,7 +1396,11 @@ static void GetRealmName(JS::Realm* realm, nsCString& name, int* anonymizeID,
 
 extern void xpc::GetCurrentRealmName(JSContext* cx, nsCString& name) {
   RootedObject global(cx, JS::CurrentGlobalOrNull(cx));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt9_no_global_a(global ? 1 : 0) != 0) {
+#else
   if (!global) {
+#endif
     name.AssignLiteral("no global");
     return;
   }
@@ -1846,7 +1854,11 @@ static void ReportZoneStats(const JS::ZoneStats& zStats,
         "is refreshed.");
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt9_dedup_trunc(zStats.stringsDeduplicationTruncated ? 1 : 0) != 0) {
+#else
   if (zStats.stringsDeduplicationTruncated) {
+#endif
     MOZ_ASSERT(!zStats.isTotals);
     nsAutoCString desc;
     desc.AppendPrintf(
@@ -1939,7 +1951,11 @@ static void ReportZoneStats(const JS::ZoneStats& zStats,
                  "be worth showing individually.");
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt9_has_gctot_a(gcTotalOut ? 1 : 0) != 0) {
+#else
   if (gcTotalOut) {
+#endif
     *gcTotalOut += gcTotal;
   }
 
@@ -2224,7 +2240,11 @@ static void ReportRealmStats(const JS::RealmStats& realmStats,
         "be worth showing individually.");
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt9_has_gctot_b(gcTotalOut ? 1 : 0) != 0) {
+#else
   if (gcTotalOut) {
+#endif
     *gcTotalOut += gcTotal;
   }
 }
@@ -2336,7 +2356,11 @@ void ReportJSRuntimeExplicitTreeStats(const JS::RuntimeStats& rtStats,
     // about:memory) will convert them back to / after doing path
     // splitting.
     nsCString escapedFilename;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcrt9_anonymize(anonymize ? 1 : 0) != 0) {
+#else
     if (anonymize) {
+#endif
       escapedFilename.AppendPrintf("<anonymized-source-%d>", int(i));
     } else {
       nsDependentCString filename(scriptSourceInfo.filename_.get());
@@ -2393,7 +2417,11 @@ void ReportJSRuntimeExplicitTreeStats(const JS::RuntimeStats& rtStats,
                 rtStats.runtime.jitHints,
                 "The map of hints used to speed up JIT compilation.");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt9_has_rttot(rtTotalOut ? 1 : 0) != 0) {
+#else
   if (rtTotalOut) {
+#endif
     *rtTotalOut = rtTotal;
   }
 
@@ -2564,9 +2592,17 @@ class XPCJSRuntimeStats : public JS::RuntimeStats {
 
     // Get some global in this zone.
     Rooted<Realm*> realm(dom::RootingCx(), js::GetAnyRealmInZone(zone));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcrt9_has_realm(realm ? 1 : 0) != 0) {
+#else
     if (realm) {
+#endif
       RootedObject global(dom::RootingCx(), JS::GetRealmGlobalOrNull(realm));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcrt9_has_global_b(global ? 1 : 0) != 0) {
+#else
       if (global) {
+#endif
         RefPtr<nsGlobalWindowInner> window;
         if (NS_SUCCEEDED(UNWRAP_NON_WRAPPER_OBJECT(Window, global, window))) {
           // The global is a |window| object.  Use the path prefix that
@@ -2594,7 +2630,11 @@ class XPCJSRuntimeStats : public JS::RuntimeStats {
     // Get the realm's global.
     bool needZone = true;
     RootedObject global(dom::RootingCx(), JS::GetRealmGlobalOrNull(realm));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcrt9_has_global_c(global ? 1 : 0) != 0) {
+#else
     if (global) {
+#endif
       RefPtr<nsGlobalWindowInner> window;
       if (NS_SUCCEEDED(UNWRAP_NON_WRAPPER_OBJECT(Window, global, window))) {
         // The global is a |window| object.  Use the path prefix that

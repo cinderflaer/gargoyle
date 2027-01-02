@@ -1370,14 +1370,22 @@ class ActivePS {
     }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_has_power(ProfilerFeature::HasPower(aFeatures) ? 1 : 0) != 0) {
+#else
     if (ProfilerFeature::HasPower(aFeatures)) {
+#endif
       mMaybePowerCounters = new PowerCounters();
       for (const auto& powerCounter : mMaybePowerCounters->GetCounters()) {
         locked_profiler_add_sampled_counter(aLock, powerCounter.get());
       }
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_has_cpufreq(ProfilerFeature::HasCPUFrequency(aFeatures) ? 1 : 0) != 0) {
+#else
     if (ProfilerFeature::HasCPUFrequency(aFeatures)) {
+#endif
       mMaybeCPUFreq = new ProfilerCPUFreq();
     }
   }
@@ -1418,7 +1426,11 @@ class ActivePS {
     unregister_profiler_memory_callbacks();
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_has_chunk_mgr(mProfileBufferChunkManager ? 1 : 0) != 0) {
+#else
     if (mProfileBufferChunkManager) {
+#endif
       // We still control the chunk manager, remove it from the core buffer.
       profiler_get_core_buffer().ResetChunkManager();
     }
@@ -1427,7 +1439,11 @@ class ActivePS {
   }
 
   bool ThreadSelected(const char* aThreadName) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_filters_empty(mFiltersLowered.empty() ? 1 : 0) != 0) {
+#else
     if (mFiltersLowered.empty()) {
+#endif
       return true;
     }
 
@@ -1444,12 +1460,20 @@ class ActivePS {
       }
 
       // Crude, non UTF-8 compatible, case insensitive substring search
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pplt2_name_match((name.find(filter) != std::string::npos) ? 1 : 0) != 0) {
+#else
       if (name.find(filter) != std::string::npos) {
+#endif
         return true;
       }
 
       // If the filter is "pid:<my pid>", profile all threads.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pplt2_filter_pid(mozilla::profiler::detail::FilterHasPid(filter.c_str()) ? 1 : 0) != 0) {
+#else
       if (mozilla::profiler::detail::FilterHasPid(filter.c_str())) {
+#endif
         return true;
       }
     }
@@ -1610,13 +1634,25 @@ class ActivePS {
       return ThreadProfilingFeatures::Any;
     }
     ThreadProfilingFeatures features = ThreadProfilingFeatures::NotProfiled;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_feat_cpu_all(ActivePS::FeatureCPUAllThreads(aLock) ? 1 : 0) != 0) {
+#else
     if (ActivePS::FeatureCPUAllThreads(aLock)) {
+#endif
       features = Combine(features, ThreadProfilingFeatures::CPUUtilization);
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_feat_samp_all(ActivePS::FeatureSamplingAllThreads(aLock) ? 1 : 0) != 0) {
+#else
     if (ActivePS::FeatureSamplingAllThreads(aLock)) {
+#endif
       features = Combine(features, ThreadProfilingFeatures::Sampling);
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_feat_mark_all(ActivePS::FeatureMarkersAllThreads(aLock) ? 1 : 0) != 0) {
+#else
     if (ActivePS::FeatureMarkersAllThreads(aLock)) {
+#endif
       features = Combine(features, ThreadProfilingFeatures::Markers);
     }
     return features;
@@ -1629,7 +1665,11 @@ class ActivePS {
   static void WriteActiveConfiguration(
       PSLockRef /*aLock*/, JSONWriter& aWriter,
       const Span<const char>& aPropertyName = MakeStringSpan("")) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt2_no_instance(sInstance ? 1 : 0) != 0) {
+#else
     if (!sInstance) {
+#endif
       if (!aPropertyName.empty()) {
         aWriter.NullProperty(aPropertyName);
       } else {

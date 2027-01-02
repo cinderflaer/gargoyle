@@ -1408,7 +1408,11 @@ nsScriptSecurityManager::CheckLoadURIStrWithPrincipal(
   // an nsIURI, we may well end up fixing it up before loading.
   // Note: This needs to stay in sync with the nsIURIFixup api.
   nsCOMPtr<nsIURIFixup> fixup = components::URIFixup::Service();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_no_fixup(fixup ? 1 : 0) != 0) {
+#else
   if (!fixup) {
+#endif
     return rv;
   }
 
@@ -1460,7 +1464,11 @@ nsScriptSecurityManager::CheckLoadURIWithPrincipalFromJS(
 
   nsresult rv =
       CheckLoadURIWithPrincipal(aPrincipal, aTargetURI, aFlags, aInnerWindowID);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_rv_fail(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     nsAutoCString uriStr;
     (void)aTargetURI->GetSpec(uriStr);
 
@@ -1469,7 +1477,11 @@ nsScriptSecurityManager::CheckLoadURIWithPrincipalFromJS(
 
     nsAutoCString principalStr;
     (void)aPrincipal->GetSpec(principalStr);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_ssm8_prin_nonempty(principalStr.IsEmpty() ? 1 : 0) != 0) {
+#else
     if (!principalStr.IsEmpty()) {
+#endif
       message.AppendPrintf(" from %s", principalStr.get());
     }
 
@@ -1563,13 +1575,21 @@ NS_IMETHODIMP
 nsScriptSecurityManager::PrincipalToJSON(nsIPrincipal* aPrincipal,
                                          nsACString& aJSON) {
   aJSON.Truncate();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_no_prin_a(aPrincipal ? 1 : 0) != 0) {
+#else
   if (!aPrincipal) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
   BasePrincipal::Cast(aPrincipal)->ToJSON(aJSON);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_json_empty_a(aJSON.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (aJSON.IsEmpty()) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1579,13 +1599,21 @@ nsScriptSecurityManager::PrincipalToJSON(nsIPrincipal* aPrincipal,
 NS_IMETHODIMP
 nsScriptSecurityManager::JSONToPrincipal(const nsACString& aJSON,
                                          nsIPrincipal** aPrincipal) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_json_empty_b(aJSON.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (aJSON.IsEmpty()) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
   nsCOMPtr<nsIPrincipal> principal = BasePrincipal::FromJSON(aJSON);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_no_prin_b(principal ? 1 : 0) != 0) {
+#else
   if (!principal) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -1636,10 +1664,18 @@ NS_IMETHODIMP
 nsScriptSecurityManager::PrincipalWithOA(
     nsIPrincipal* aPrincipal, JS::Handle<JS::Value> aOriginAttributes,
     JSContext* aCx, nsIPrincipal** aReturnPrincipal) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_no_prin_c(aPrincipal ? 1 : 0) != 0) {
+#else
   if (!aPrincipal) {
+#endif
     return NS_OK;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_is_content_prin(aPrincipal->GetIsContentPrincipal() ? 1 : 0) != 0) {
+#else
   if (aPrincipal->GetIsContentPrincipal()) {
+#endif
     OriginAttributes attrs;
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_mod_ssm5_bad_oa_c(aOriginAttributes.isObject() ? 1 : 0, (aOriginAttributes.isObject() && attrs.Init(aCx, aOriginAttributes)) ? 1 : 0) != 0) {
@@ -1686,7 +1722,11 @@ nsScriptSecurityManager::CanCreateWrapper(JSContext* cx, const nsIID& aIID,
   nsIPrincipal* subjectPrincipal = nsContentUtils::SubjectPrincipal();
   GetPrincipalDomainOrigin(subjectPrincipal, originUTF8);
   nsAutoCString classInfoNameUTF8;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm8_has_class_info(aClassInfo ? 1 : 0) != 0) {
+#else
   if (aClassInfo) {
+#endif
     aClassInfo->GetClassDescription(classInfoNameUTF8);
   }
   if (classInfoNameUTF8.IsEmpty()) {
