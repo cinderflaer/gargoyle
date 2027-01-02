@@ -2639,7 +2639,11 @@ class XPCJSRuntimeStats : public JS::RuntimeStats {
       if (NS_SUCCEEDED(UNWRAP_NON_WRAPPER_OBJECT(Window, global, window))) {
         // The global is a |window| object.  Use the path prefix that
         // we should have already created for it.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcrt10_got_win_path(mWindowPaths->Get(window->WindowID(), &extras->jsPathPrefix) ? 1 : 0) != 0) {
+#else
         if (mWindowPaths->Get(window->WindowID(), &extras->jsPathPrefix)) {
+#endif
           extras->domPathPrefix.Assign(extras->jsPathPrefix);
           extras->domPathPrefix.AppendLiteral("/dom/");
           extras->jsPathPrefix.AppendLiteral("/js-");
@@ -2659,7 +2663,11 @@ class XPCJSRuntimeStats : public JS::RuntimeStats {
       extras->domPathPrefix.AssignLiteral("explicit/dom/no-global?!/");
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_xpcrt10_need_zone(needZone ? 1 : 0) != 0) {
+#else
     if (needZone) {
+#endif
       extras->jsPathPrefix +=
           nsPrintfCString("zone(0x%p)/", (void*)js::GetRealmZone(realm));
     }
@@ -2700,7 +2708,11 @@ void JSReporter::CollectReports(WindowPaths* windowPaths,
   XPCJSRuntimeStats rtStats(windowPaths, topWindowPaths, anonymize);
   OrphanReporter orphanReporter(XPCConvert::GetISupportsFromJSObject);
   JSContext* cx = XPCJSContext::Get()->Context();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt10_rt_stats_fail(JS::CollectRuntimeStats(cx, &rtStats, &orphanReporter, anonymize) ? 1 : 0) != 0) {
+#else
   if (!JS::CollectRuntimeStats(cx, &rtStats, &orphanReporter, anonymize)) {
+#endif
     return;
   }
 
@@ -2708,7 +2720,11 @@ void JSReporter::CollectReports(WindowPaths* windowPaths,
   // global tracelogger data. We do this here in JSReporter::CollectReports
   // as this is used for the main Runtime in process.
   JS::GlobalStats gStats(JSMallocSizeOf);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt10_glob_stats_fail(JS::CollectGlobalStats(&gStats) ? 1 : 0) != 0) {
+#else
   if (!JS::CollectGlobalStats(&gStats)) {
+#endif
     return;
   }
 
@@ -3016,7 +3032,11 @@ static nsresult JSSizeOfTab(JSObject* obj, size_t* jsObjectsSize,
                             size_t* jsOtherSize) {
   JSContext* cx = XPCJSContext::Get()->Context();
   JS::Zone* zone = JS::GetObjectZone(obj);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt10_inc_gc(JS::IsIncrementalGCInProgress(cx) ? 1 : 0) != 0) {
+#else
   if (JS::IsIncrementalGCInProgress(cx)) {
+#endif
     JS::FinishIncrementalGC(cx, JS::GCReason::PREPARE_FOR_TRACING);
   }
   JS::AutoCheckCannotGC nogc(cx);
@@ -3175,7 +3195,11 @@ static void AccumulateTelemetryCallback(JSMetric id,
           sample.as<size_t>());
       break;
     case JSMetric::GC_IS_COMPARTMENTAL:
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcrt10_sample_a(sample.as<bool>() ? 1 : 0) != 0) {
+#else
       if (sample.as<bool>()) {
+#endif
         glean::javascript_gc::is_zone_gc
             .EnumGet(glean::javascript_gc::IsZoneGcLabel::eTrue)
             .Add(1);
@@ -3186,7 +3210,11 @@ static void AccumulateTelemetryCallback(JSMetric id,
       }
       break;
     case JSMetric::GC_GRAY_BITS_VALID:
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcrt10_sample_b(sample.as<bool>() ? 1 : 0) != 0) {
+#else
       if (sample.as<bool>()) {
+#endif
         glean::javascript_gc::gray_bits_valid
             .EnumGet(glean::javascript_gc::GrayBitsValidLabel::eTrue)
             .Add(1);
@@ -3197,7 +3225,11 @@ static void AccumulateTelemetryCallback(JSMetric id,
       }
       break;
     case JSMetric::GC_BUDGET_WAS_INCREASED:
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcrt10_sample_c(sample.as<bool>() ? 1 : 0) != 0) {
+#else
       if (sample.as<bool>()) {
+#endif
         glean::javascript_gc::budget_was_increased
             .EnumGet(glean::javascript_gc::BudgetWasIncreasedLabel::eTrue)
             .Add(1);
@@ -3500,7 +3532,11 @@ static nsresult ReadSourceFromFilename(JSContext* cx, const char* filename,
   uint64_t rawLen;
   rv = scriptStream->Available(&rawLen);
   NS_ENSURE_SUCCESS(rv, rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt10_zero_raw_len(rawLen ? 1 : 0) != 0) {
+#else
   if (!rawLen) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -3519,7 +3555,11 @@ static nsresult ReadSourceFromFilename(JSContext* cx, const char* filename,
   // contents of the file.  Use the JS allocator so that if UTF-8 source was
   // requested, we can return this memory directly.
   JS::UniqueChars buf(js_pod_malloc<char>(static_cast<size_t>(rawLen)));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcrt10_no_buf(buf ? 1 : 0) != 0) {
+#else
   if (!buf) {
+#endif
     return NS_ERROR_OUT_OF_MEMORY;
   }
 

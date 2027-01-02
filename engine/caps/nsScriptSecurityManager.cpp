@@ -1729,13 +1729,21 @@ nsScriptSecurityManager::CanCreateWrapper(JSContext* cx, const nsIID& aIID,
 #endif
     aClassInfo->GetClassDescription(classInfoNameUTF8);
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_ci_empty(classInfoNameUTF8.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (classInfoNameUTF8.IsEmpty()) {
+#endif
     classInfoNameUTF8.AssignLiteral("UnnamedClass");
   }
 
   nsresult rv;
   nsAutoString errorMsg;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_origin_empty(originUTF8.IsEmpty() ? 1 : 0) != 0) {
+#else
   if (originUTF8.IsEmpty()) {
+#endif
     rv = nsContentUtils::FormatFluentString(
         FluentResourceFile::DOM_SECURITY, "security-create-wrapper-denied"_ns,
         {{"className"_ns, classInfoNameUTF8}}, errorMsg);
@@ -1754,7 +1762,11 @@ nsScriptSecurityManager::CanCreateWrapper(JSContext* cx, const nsIID& aIID,
 
 NS_IMETHODIMP
 nsScriptSecurityManager::CanCreateInstance(JSContext* cx, const nsCID& aCID) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_chrome_a(nsContentUtils::IsCallerChrome() ? 1 : 0) != 0) {
+#else
   if (nsContentUtils::IsCallerChrome()) {
+#endif
     return NS_OK;
   }
 
@@ -1769,7 +1781,11 @@ nsScriptSecurityManager::CanCreateInstance(JSContext* cx, const nsCID& aCID) {
 
 NS_IMETHODIMP
 nsScriptSecurityManager::CanGetService(JSContext* cx, const nsCID& aCID) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_chrome_b(nsContentUtils::IsCallerChrome() ? 1 : 0) != 0) {
+#else
   if (nsContentUtils::IsCallerChrome()) {
+#endif
     return NS_OK;
   }
 
@@ -1803,7 +1819,11 @@ nsScriptSecurityManager::nsScriptSecurityManager(void)
 nsresult nsScriptSecurityManager::Init() {
   nsresult rv;
   RefPtr<nsIIOService> io = mozilla::components::IO::Service(&rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_rv_fail_a(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   sIOService = std::move(io);
@@ -1843,7 +1863,11 @@ static StaticRefPtr<nsScriptSecurityManager> gScriptSecMan;
 nsScriptSecurityManager::~nsScriptSecurityManager(void) {
   Preferences::UnregisterPrefixCallbacks(
       nsScriptSecurityManager::ScriptSecurityPrefChanged, kObservedPrefs, this);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_has_dom_pol_a(mDomainPolicy ? 1 : 0) != 0) {
+#else
   if (mDomainPolicy) {
+#endif
     mDomainPolicy->Deactivate();
   }
   // ContentChild might hold a reference to the domain policy,
@@ -1865,7 +1889,11 @@ nsScriptSecurityManager* nsScriptSecurityManager::GetScriptSecurityManager() {
 void nsScriptSecurityManager::InitStatics() {
   RefPtr<nsScriptSecurityManager> ssManager = new nsScriptSecurityManager();
   nsresult rv = ssManager->Init();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_rv_fail_b(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     MOZ_CRASH("ssManager->Init() failed");
   }
 
@@ -1972,12 +2000,20 @@ void nsScriptSecurityManager::AddSitesToFileURIAllowlist(
     // Convert it to a URI and add it to our list.
     nsCOMPtr<nsIURI> uri;
     nsresult rv = NS_NewURI(getter_AddRefs(uri), site);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_ssm9_rv_ok(NS_SUCCEEDED(rv) ? 1 : 0) != 0) {
+#else
     if (NS_SUCCEEDED(rv)) {
+#endif
       mFileURIAllowlist.ref().AppendElement(uri);
     } else {
       nsCOMPtr<nsIConsoleService> console(
           do_GetService("@mozilla.org/consoleservice;1"));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_ssm9_has_console(console ? 1 : 0) != 0) {
+#else
       if (console) {
+#endif
         nsAutoString msg =
             u"Unable to to add site to file:// URI allowlist: "_ns +
             NS_ConvertASCIItoUTF16(site);
@@ -2011,7 +2047,11 @@ nsScriptSecurityManager::GetDomainPolicyActive(bool* aRv) {
 
 NS_IMETHODIMP
 nsScriptSecurityManager::ActivateDomainPolicy(nsIDomainPolicy** aRv) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_ssm9_not_parent(XRE_IsParentProcess() ? 1 : 0) != 0) {
+#else
   if (!XRE_IsParentProcess()) {
+#endif
     return NS_ERROR_SERVICE_NOT_AVAILABLE;
   }
 

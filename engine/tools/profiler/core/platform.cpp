@@ -1678,7 +1678,11 @@ class ActivePS {
       return;
     };
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt3_prop_nonempty(aPropertyName.empty() ? 1 : 0) != 0) {
+#else
     if (!aPropertyName.empty()) {
+#endif
       aWriter.StartObjectProperty(aPropertyName);
     } else {
       aWriter.StartObjectElement();
@@ -1821,7 +1825,11 @@ class ActivePS {
       ProfiledThreadData* profiledThreadData =
           offThreadRef.UnlockedRWForLockedProfilerRef().GetProfiledThreadData(
               aLock);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pplt3_no_thread_data(profiledThreadData ? 1 : 0) != 0) {
+#else
       if (!profiledThreadData) {
+#endif
         // This thread was not profiled, continue with the next one.
         continue;
       }
@@ -2453,7 +2461,11 @@ struct AutoWalkJSStack {
   }
 
   ~AutoWalkJSStack() {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt3_walk_allowed(walkAllowed ? 1 : 0) != 0) {
+#else
     if (walkAllowed) {
+#endif
       WALKING_JS_STACK = false;
     }
   }
@@ -2573,7 +2585,11 @@ static uint32_t ExtractJsFrames(
 #endif
     AutoWalkJSStack autoWalkJSStack;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pplt3_auto_walk(autoWalkJSStack.walkAllowed ? 1 : 0) != 0) {
+#else
     if (autoWalkJSStack.walkAllowed) {
+#endif
       JS::ProfilingFrameIterator::RegisterState registerState;
       registerState.pc = aRegs.mPC;
       registerState.sp = aRegs.mSP;
@@ -2602,7 +2618,11 @@ static uint32_t ExtractJsFrames(
       // ProfilingFrameIterator to avoid incorrectly resetting the buffer
       // position of sampled JIT frames inside the JS engine.
       Maybe<uint64_t> samplePosInBuffer;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pplt3_async_a(aIsSynchronous ? 1 : 0) != 0) {
+#else
       if (!aIsSynchronous) {
+#endif
         // aCollector.SamplePositionInBuffer() will return Nothing() when
         // profiler_suspend_and_sample_thread is called from the background hang
         // reporter.
@@ -2630,7 +2650,11 @@ static uint32_t ExtractJsFrames(
         } else {
           Maybe<JS::ProfilingFrameIterator::Frame> frame =
               jsIter.getPhysicalFrameWithoutLabel();
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pplt3_frame_some(frame.isSome() ? 1 : 0) != 0) {
+#else
           if (frame.isSome()) {
+#endif
             aJsFrames[jsFramesCount++] = std::move(frame).ref();
 #ifdef MOZ_FIREBLOOD_GECKO
             if (fb_mod_prof3_js_frames_full(
@@ -2645,7 +2669,11 @@ static uint32_t ExtractJsFrames(
         }
 
         if constexpr (StackWalkControl::scIsSupported) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pplt3_walk_ctrl(aStackWalkControlIfSupported ? 1 : 0) != 0) {
+#else
           if (aStackWalkControlIfSupported) {
+#endif
             jsIter.getCppEntryRegisters().apply(
                 [&](const JS::ProfilingFrameIterator::RegisterState&
                         aCppEntry) {
@@ -2728,7 +2756,11 @@ static void MergeStacks(
       // To avoid both the profiling stack frame and jit frame being recorded
       // (and showing up twice), the interpreter marks the interpreter
       // profiling stack frame as JS_OSR to ensure that it doesn't get counted.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pplt3_is_osr(profilingStackFrame.isOSRFrame() ? 1 : 0) != 0) {
+#else
       if (profilingStackFrame.isOSRFrame()) {
+#endif
         profilingStackIndex++;
         continue;
       }
@@ -2784,7 +2816,11 @@ static void MergeStacks(
 
       // Sp marker frames are just annotations and should not be recorded in
       // the profile.
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pplt3_not_sp_marker(profilingStackFrame.isSpMarkerFrame() ? 1 : 0) != 0) {
+#else
       if (!profilingStackFrame.isSpMarkerFrame()) {
+#endif
         // The JIT only allows the top-most frame to have a nullptr pc.
         MOZ_ASSERT_IF(
             profilingStackFrame.isJsFrame() && profilingStackFrame.script() &&
@@ -2891,7 +2927,11 @@ static void MergeStacks(
   // synchronous samples, and we also don't want to do it for calls to
   // profiler_suspend_and_sample_thread() from the background hang reporter -
   // in that case, aCollector.BufferRangeStart() will return Nothing().
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pplt3_async_b(aIsSynchronous ? 1 : 0) != 0) {
+#else
   if (!aIsSynchronous) {
+#endif
     aCollector.BufferRangeStart().apply(
         [&aThreadData](uint64_t aBufferRangeStart) {
           JSContext* context = aThreadData.GetJSContext();

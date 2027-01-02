@@ -1968,7 +1968,11 @@ bool Connection::operationSupported(ConnectionOperation aOperationType) {
 
 nsresult Connection::ensureOperationSupported(
     ConnectionOperation aOperationType) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn3_op_unsupported(operationSupported(aOperationType) ? 1 : 0) != 0) {
+#else
   if (NS_WARN_IF(!operationSupported(aOperationType))) {
+#endif
 #ifdef DEBUG
     if (NS_IsMainThread()) {
       nsCOMPtr<nsIXPConnect> xpc = nsIXPConnect::XPConnect();
@@ -2024,7 +2028,11 @@ bool Connection::isClosed(MutexAutoLock& /*lock*/) {
 
 bool Connection::isAsyncExecutionThreadAvailable() {
   MOZ_ASSERT(IsOnCurrentSerialEventTarget(eventTargetOpenedOn));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn3_no_async_thr(mAsyncExecutionThread ? 1 : 0) != 0) {
+#else
   if (!mAsyncExecutionThread) {
+#endif
     return false;
   }
   MutexAutoLock lockedScope(sharedAsyncExecutionMutex);
@@ -2173,9 +2181,17 @@ int Connection::stepStatement(sqlite3* aNativeConnection,
 
   int srv;
   while ((srv = ::sqlite3_step(aStatement)) == SQLITE_LOCKED_SHAREDCACHE) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_mconn3_unchecked_mt_a(checkedMainThread ? 1 : 0) != 0) {
+#else
     if (!checkedMainThread) {
+#endif
       checkedMainThread = true;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_mconn3_is_mt_a(::NS_IsMainThread() ? 1 : 0) != 0) {
+#else
       if (::NS_IsMainThread()) {
+#endif
         NS_WARNING("We won't allow blocking on the main thread!");
         break;
       }
@@ -2231,9 +2247,17 @@ int Connection::prepareStatement(sqlite3* aNativeConnection,
   int srv;
   while ((srv = ::sqlite3_prepare_v2(aNativeConnection, aSQL.get(), -1, _stmt,
                                      nullptr)) == SQLITE_LOCKED_SHAREDCACHE) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_mconn3_unchecked_mt_b(checkedMainThread ? 1 : 0) != 0) {
+#else
     if (!checkedMainThread) {
+#endif
       checkedMainThread = true;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_mconn3_is_mt_b(::NS_IsMainThread() ? 1 : 0) != 0) {
+#else
       if (::NS_IsMainThread()) {
+#endif
         NS_WARNING("We won't allow blocking on the main thread!");
         break;
       }
@@ -2324,14 +2348,22 @@ Connection::GetInterface(const nsIID& aIID, void** _result) {
 NS_IMETHODIMP
 Connection::Close() {
   nsresult rv = ensureOperationSupported(SYNCHRONOUS);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn3_rv_fail_a(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   return synchronousClose();
 }
 
 nsresult Connection::synchronousClose() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn3_not_ready_a(connectionReady() ? 1 : 0) != 0) {
+#else
   if (!connectionReady()) {
+#endif
     return NS_ERROR_NOT_INITIALIZED;
   }
 
@@ -2345,7 +2377,11 @@ nsresult Connection::synchronousClose() {
   // Make sure we have not executed any asynchronous statements.
   // If this fails, the mDBConn may be left open, resulting in a leak.
   // We'll try to finalize the pending statements and close the connection.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn3_async_avail(isAsyncExecutionThreadAvailable() ? 1 : 0) != 0) {
+#else
   if (isAsyncExecutionThreadAvailable()) {
+#endif
 #ifdef DEBUG
     if (NS_IsMainThread()) {
       nsCOMPtr<nsIXPConnect> xpc = nsIXPConnect::XPConnect();
@@ -2373,7 +2409,11 @@ nsresult Connection::synchronousClose() {
 NS_IMETHODIMP
 Connection::SpinningSynchronousClose() {
   nsresult rv = ensureOperationSupported(SYNCHRONOUS);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_mconn3_rv_fail_b(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return rv;
   }
   if (!IsOnCurrentSerialEventTarget(eventTargetOpenedOn)) {

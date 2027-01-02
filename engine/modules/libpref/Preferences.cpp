@@ -1828,15 +1828,27 @@ class CallbackNode : public CallbackData {
   // not the shorter stem name.
   bool MatchesTerminalPref(const nsACString& aPrefName,
                            bool aPrefHasTrailingDot) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_trailing_dot(aPrefHasTrailingDot ? 1 : 0) != 0) {
+#else
     if (aPrefHasTrailingDot) {
+#endif
       return true;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_is_cstr_a(mDomain.is<nsCString>() ? 1 : 0) != 0) {
+#else
     if (mDomain.is<nsCString>()) {
+#endif
       return !mSingleDomainHadTrailingDot;
     }
     // Array entries keep their dots, so an exact one still matches.
     for (const nsCString& domain : mDomain.as<CallbackDomains>().mNames) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref4_name_eq_dom(aPrefName.Equals(domain) ? 1 : 0) != 0) {
+#else
       if (aPrefName.Equals(domain)) {
+#endif
         return true;
       }
     }
@@ -1851,7 +1863,11 @@ class CallbackNode : public CallbackData {
 #endif
 
   bool DomainIs(const nsACString& aDomain) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_not_cstr(mDomain.is<nsCString>() ? 1 : 0) != 0) {
+#else
     if (!mDomain.is<nsCString>()) {
+#endif
       return false;
     }
     // mDomain is already stripped of any trailing dot at construction time.
@@ -1869,7 +1885,11 @@ class CallbackNode : public CallbackData {
   }
 
   bool DomainIs(Span<const char* const> aPrefs) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_not_cb_dom(mDomain.is<CallbackDomains>() ? 1 : 0) != 0) {
+#else
     if (!mDomain.is<CallbackDomains>()) {
+#endif
       return false;
     }
 
@@ -1881,7 +1901,11 @@ class CallbackNode : public CallbackData {
 
   void AddSizeOfIncludingThis(MallocSizeOf aMallocSizeOf, PrefsSizes& aSizes) {
     aSizes.mCallbacksObjects += aMallocSizeOf(this);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_is_cstr_b(mDomain.is<nsCString>() ? 1 : 0) != 0) {
+#else
     if (mDomain.is<nsCString>()) {
+#endif
       aSizes.mCallbacksDomains +=
           mDomain.as<nsCString>().SizeOfExcludingThisIfUnshared(aMallocSizeOf);
     } else {
@@ -1963,7 +1987,11 @@ struct CallbackTrieNode {
   // The child for aSegment, inserting one (keeping mChildren sorted) if absent.
   CallbackTrieNode& GetOrCreateChild(const nsACString& aSegment) {
     size_t idx;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_found_child(FindChildIndex(aSegment, idx) ? 1 : 0) != 0) {
+#else
     if (FindChildIndex(aSegment, idx)) {
+#endif
       return *mChildren[idx].mNode;
     }
     return *mChildren
@@ -2026,12 +2054,20 @@ class CallbackTrie {
             !StringBeginsWith(aNode->Domain().as<nsCString>(), "."_ns),
         "Pref callback domain must not start with '.'");
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pref4_node_cstr_a(aNode->Domain().is<nsCString>() ? 1 : 0) != 0) {
+#else
     if (aNode->Domain().is<nsCString>()) {
+#endif
       // Domain is already stripped of trailing dot by CallbackNode ctor.
       NodeFor(aNode->Domain().as<nsCString>()).mCallbacks.AppendElement(aNode);
     } else {
       const auto& domains = aNode->Domain().as<CallbackDomains>().mNames;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref4_doms_empty(domains.IsEmpty() ? 1 : 0) != 0) {
+#else
       if (domains.IsEmpty()) {
+#endif
         return;
       }
       for (const nsCString& domain : domains) {
@@ -2136,7 +2172,11 @@ class CallbackTrie {
                  uint32_t* aCallbackCount = nullptr) {
     nsTHashSet<CallbackNode*> seen;
     ForEachCallback([&](CallbackNode* aNode) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pref4_seen_inserted(seen.EnsureInserted(aNode) ? 1 : 0) != 0) {
+#else
       if (seen.EnsureInserted(aNode)) {
+#endif
         aNode->AddSizeOfIncludingThis(aMallocSizeOf, aSizes);
         if (aCallbackCount) ++*aCallbackCount;
       }
