@@ -25731,6 +25731,58 @@ uint8_t fb_widget_te2_dit_inside(uint32_t ins_off, uint32_t unmask_end);
 uint32_t fb_widget_te2_dit_len_inside(uint32_t unmask_len, uint32_t ins_len);
 uint32_t fb_widget_te2_dit_len_after(uint32_t ins_off, uint32_t ins_len, uint32_t unmask_start);
 
+/* Wave 93: HTMLAbsPositionEditor.cpp (50 exports: fb_widget_hap_*) */
+uint8_t fb_widget_hap_sasa_no_host(uint8_t has_host);
+uint8_t fb_widget_hap_sasa_rv_fail(uint8_t failed);
+uint8_t fb_widget_hap_sasa_res_err(uint8_t is_err);
+uint8_t fb_widget_hap_gaps_cant_handle(uint8_t can_handle);
+uint8_t fb_widget_hap_gaps_no_sel(uint8_t has_el);
+uint8_t fb_widget_hap_gaps_is_html(uint8_t is_html);
+uint8_t fb_widget_hap_gaps_changed(uint8_t destroyed, uint8_t same_parent);
+uint8_t fb_widget_hap_az_no_change(int32_t change);
+uint8_t fb_widget_hap_az_destroyed(uint8_t destroyed);
+uint8_t fb_widget_hap_az_is_destroyed_rv(int32_t rv, int32_t destroyed_rv);
+uint8_t fb_widget_hap_aza_rv_fail(uint8_t failed);
+uint8_t fb_widget_hap_gz_cant_handle(uint8_t can_handle);
+uint8_t fb_widget_hap_gz_no_parent(uint8_t has_parent);
+uint8_t fb_widget_hap_gz_is_body(uint8_t is_body);
+uint8_t fb_widget_hap_gz_changed(uint8_t destroyed, uint8_t same_parent);
+uint8_t fb_widget_hap_cgi_has_grabber(uint8_t has_grabber);
+uint8_t fb_widget_hap_cgi_no_grabber(uint8_t has_grabber);
+uint8_t fb_widget_hap_rgi_no_obj(uint8_t has_obj);
+uint8_t fb_widget_hap_rgi_obj_diff(uint8_t same_obj);
+uint8_t fb_widget_hap_rgi_no_styled(uint8_t has_styled);
+int32_t fb_widget_hap_rgi_grabber_x(int32_t x);
+int32_t fb_widget_hap_rgi_grabber_y(int32_t y);
+uint8_t fb_widget_hap_rgi_destroyed(uint8_t destroyed);
+uint8_t fb_widget_hap_rgi_grabber_diff(uint8_t same_g);
+uint8_t fb_widget_hap_hgi_no_obj(uint8_t has_obj);
+uint8_t fb_widget_hap_hgi_dragging(uint8_t grab_clicked, uint8_t is_moving);
+uint8_t fb_widget_hap_hgi_has_listener(uint8_t has_listener);
+uint8_t fb_widget_hap_hgi_has_grabber(uint8_t has_grabber);
+uint8_t fb_widget_hap_hgi_has_shadow(uint8_t has_shadow);
+uint8_t fb_widget_hap_sgi_host_bad(uint8_t has_host, uint8_t is_desc);
+uint8_t fb_widget_hap_sgi_has_grabber(uint8_t has_grabber);
+uint8_t fb_widget_hap_sgi_no_parent(uint8_t has_parent);
+uint8_t fb_widget_hap_sm_bad_refs(uint8_t has_parent, uint8_t has_obj);
+uint8_t fb_widget_hap_sm_no_shadow(uint8_t has_shadow);
+uint8_t fb_widget_hap_sm_no_obj(uint8_t has_obj);
+uint8_t fb_widget_hap_sm_is_destroyed_rv(int32_t rv, int32_t destroyed_rv);
+uint8_t fb_widget_hap_snap_enabled(uint8_t enabled, uint32_t grid_size);
+uint8_t fb_widget_hap_gc_no_listener(uint8_t has_listener);
+uint8_t fb_widget_hap_em_has_shadow(uint8_t has_shadow);
+uint8_t fb_widget_hap_em_no_presshell(uint8_t has_ps);
+uint8_t fb_widget_hap_em_has_listener(uint8_t has_listener);
+int32_t fb_widget_hap_sfp_coord(int32_t pos, int32_t cur, int32_t orig, int32_t border, int32_t margin);
+uint8_t fb_widget_hap_sfp_no_obj(uint8_t has_obj);
+uint8_t fb_widget_hap_sfp_is_destroyed_rv(int32_t rv, int32_t destroyed_rv);
+uint8_t fb_widget_hap_spa_no_styled(uint8_t has_styled);
+uint8_t fb_widget_hap_spa_single_child(uint32_t child_count);
+uint8_t fb_widget_hap_sps_skip_size(uint8_t is_img);
+uint8_t fb_widget_hap_sps_skip_unwrap(uint8_t is_div, uint8_t has_attr);
+uint8_t fb_widget_hap_sps_skip_collapse(uint8_t allows, uint8_t is_set);
+uint8_t fb_widget_hap_temp_bg_black(uint8_t r, uint8_t g, uint8_t b, uint8_t thresh);
+
 /* Wave 47: StandardURL, Cache2 Metadata/Chunk/Telemetry/AltData & TXTToHTML (Pure Blood) */
 int32_t fb_url_is_ascii_domain_safe(
     const uint8_t *host_ptr,

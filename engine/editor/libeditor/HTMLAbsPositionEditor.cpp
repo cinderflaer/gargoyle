@@ -55,28 +55,52 @@ nsresult HTMLEditor::SetSelectionToAbsoluteOrStaticAsAction(
   AutoEditActionDataSetter editActionData(
       *this, EditAction::eSetPositionToAbsoluteOrStatic, aPrincipal);
   nsresult rv = editActionData.CanHandleAndMaybeDispatchBeforeInputEvent();
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sasa_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING_ASSERTION(rv == NS_ERROR_EDITOR_ACTION_CANCELED,
                          "CanHandleAndMaybeDispatchBeforeInputEvent(), failed");
     return rv;
   }
 
   const RefPtr<Element> editingHost = ComputeEditingHost();
-  if (!editingHost) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sasa_no_host(editingHost ? 1 : 0)
+#else
+      !editingHost
+#endif
+  ) {
     return NS_SUCCESS_DOM_NO_OPERATION;
   }
 
   if (aEnabled) {
     Result<EditActionResult, nsresult> result =
         SetSelectionToAbsoluteAsSubAction(*editingHost);
-    if (MOZ_UNLIKELY(result.isErr())) {
+    if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_hap_sasa_res_err(result.isErr() ? 1 : 0)
+#else
+            result.isErr()
+#endif
+                )) {
       NS_WARNING("HTMLEditor::SetSelectionToAbsoluteAsSubAction() failed");
       return result.unwrapErr();
     }
     return NS_OK;
   }
   Result<EditActionResult, nsresult> result = SetSelectionToStaticAsSubAction();
-  if (MOZ_UNLIKELY(result.isErr())) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_sasa_res_err(result.isErr() ? 1 : 0)
+#else
+          result.isErr()
+#endif
+              )) {
     NS_WARNING("HTMLEditor::SetSelectionToStaticAsSubAction() failed");
     return result.unwrapErr();
   }
@@ -86,12 +110,24 @@ nsresult HTMLEditor::SetSelectionToAbsoluteOrStaticAsAction(
 already_AddRefed<Element>
 HTMLEditor::GetAbsolutelyPositionedSelectionContainer() const {
   AutoEditActionDataSetter editActionData(*this, EditAction::eNotEditing);
-  if (NS_WARN_IF(!editActionData.CanHandle())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_gaps_cant_handle(editActionData.CanHandle() ? 1 : 0)
+#else
+          !editActionData.CanHandle()
+#endif
+              )) {
     return nullptr;
   }
 
   Element* selectionContainerElement = GetSelectionContainerElement();
-  if (NS_WARN_IF(!selectionContainerElement)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_gaps_no_sel(selectionContainerElement ? 1 : 0)
+#else
+          !selectionContainerElement
+#endif
+              )) {
     return nullptr;
   }
 
@@ -104,7 +140,14 @@ HTMLEditor::GetAbsolutelyPositionedSelectionContainer() const {
   nsAutoString positionValue;
   for (RefPtr<Element> element = selectionContainerElement; element;
        element = element->GetParentElement()) {
-    if (element->IsHTMLElement(nsGkAtoms::html)) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_gaps_is_html(
+            element->IsHTMLElement(nsGkAtoms::html) ? 1 : 0)
+#else
+        element->IsHTMLElement(nsGkAtoms::html)
+#endif
+    ) {
       NS_WARNING(
           "HTMLEditor::GetAbsolutelyPositionedSelectionContainer() reached "
           "<html> element");
@@ -118,8 +161,15 @@ HTMLEditor::GetAbsolutelyPositionedSelectionContainer() const {
           "CSSEditUtils::GetComputedProperty(nsGkAtoms::position) failed");
       return nullptr;
     }
-    if (NS_WARN_IF(Destroyed()) ||
-        NS_WARN_IF(parentNode != element->GetParentNode())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_hap_gaps_changed(
+                Destroyed() ? 1 : 0,
+                parentNode == element->GetParentNode() ? 1 : 0)
+#else
+            Destroyed() || parentNode != element->GetParentNode()
+#endif
+                )) {
       return nullptr;
     }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -153,12 +203,24 @@ NS_IMETHODIMP HTMLEditor::GetIsAbsolutePositioningActive(bool* aIsActive) {
 
 Result<int32_t, nsresult> HTMLEditor::AddZIndexWithTransaction(
     nsStyledElement& aStyledElement, int32_t aChange) {
-  if (!aChange) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_az_no_change(aChange)
+#else
+      !aChange
+#endif
+  ) {
     return 0;  // XXX Why don't we return current z-index value in this case?
   }
 
   int32_t zIndex = GetZIndex(aStyledElement);
-  if (NS_WARN_IF(Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_az_destroyed(Destroyed() ? 1 : 0)
+#else
+          Destroyed()
+#endif
+              )) {
     return Err(NS_ERROR_EDITOR_DESTROYED);
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -167,7 +229,15 @@ Result<int32_t, nsresult> HTMLEditor::AddZIndexWithTransaction(
   zIndex = std::max(zIndex + aChange, 0);
 #endif
   nsresult rv = SetZIndexWithTransaction(aStyledElement, zIndex);
-  if (rv == NS_ERROR_EDITOR_DESTROYED) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_az_is_destroyed_rv(
+          static_cast<int32_t>(rv),
+          static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+      rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+  ) {
     NS_WARNING("HTMLEditor::SetZIndexWithTransaction() destroyed the editor");
     return Err(NS_ERROR_EDITOR_DESTROYED);
   }
@@ -184,7 +254,15 @@ nsresult HTMLEditor::SetZIndexWithTransaction(nsStyledElement& aStyledElement,
 
   nsresult rv = CSSEditUtils::SetCSSPropertyWithTransaction(
       *this, aStyledElement, *nsGkAtoms::z_index, zIndexValue);
-  if (rv == NS_ERROR_EDITOR_DESTROYED) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_az_is_destroyed_rv(
+          static_cast<int32_t>(rv),
+          static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+      rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+  ) {
     NS_WARNING(
         "CSSEditUtils::SetCSSPropertyWithTransaction(nsGkAtoms::z_index) "
         "destroyed the editor");
@@ -203,7 +281,13 @@ nsresult HTMLEditor::AddZIndexAsAction(int32_t aChange,
   AutoEditActionDataSetter editActionData(
       *this, EditAction::eIncreaseOrDecreaseZIndex, aPrincipal);
   nsresult rv = editActionData.CanHandleAndMaybeDispatchBeforeInputEvent();
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_aza_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING_ASSERTION(rv == NS_ERROR_EDITOR_ACTION_CANCELED,
                          "CanHandleAndMaybeDispatchBeforeInputEvent(), failed");
     return EditorBase::ToGenericNSResult(rv);
@@ -219,7 +303,13 @@ nsresult HTMLEditor::AddZIndexAsAction(int32_t aChange,
 
 int32_t HTMLEditor::GetZIndex(Element& aElement) {
   AutoEditActionDataSetter editActionData(*this, EditAction::eNotEditing);
-  if (NS_WARN_IF(!editActionData.CanHandle())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_gz_cant_handle(editActionData.CanHandle() ? 1 : 0)
+#else
+          !editActionData.CanHandle()
+#endif
+              )) {
     return 0;
   }
 
@@ -238,7 +328,13 @@ int32_t HTMLEditor::GetZIndex(Element& aElement) {
 #else
   if (zIndexValue.EqualsLiteral("auto")) {
 #endif
-    if (!aElement.GetParentElement()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_gz_no_parent(aElement.GetParentElement() ? 1 : 0)
+#else
+        !aElement.GetParentElement()
+#endif
+    ) {
       NS_WARNING("aElement was an orphan node or the root node");
       return 0;
     }
@@ -247,7 +343,14 @@ int32_t HTMLEditor::GetZIndex(Element& aElement) {
     nsAutoString positionValue;
     for (RefPtr<Element> element = aElement.GetParentElement(); element;
          element = element->GetParentElement()) {
-      if (element->IsHTMLElement(nsGkAtoms::body)) {
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_gz_is_body(
+              element->IsHTMLElement(nsGkAtoms::body) ? 1 : 0)
+#else
+          element->IsHTMLElement(nsGkAtoms::body)
+#endif
+      ) {
         return 0;
       }
       nsCOMPtr<nsINode> parentNode = element->GetParentElement();
@@ -258,8 +361,15 @@ int32_t HTMLEditor::GetZIndex(Element& aElement) {
             "CSSEditUtils::GetComputedProperty(nsGkAtoms::position) failed");
         return 0;
       }
-      if (NS_WARN_IF(Destroyed()) ||
-          NS_WARN_IF(parentNode != element->GetParentNode())) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_hap_gz_changed(
+                  Destroyed() ? 1 : 0,
+                  parentNode == element->GetParentNode() ? 1 : 0)
+#else
+              Destroyed() || parentNode != element->GetParentNode()
+#endif
+                  )) {
         return 0;
       }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -280,8 +390,15 @@ int32_t HTMLEditor::GetZIndex(Element& aElement) {
             "CSSEditUtils::GetComputedProperty(nsGkAtoms::z_index) failed");
         return 0;
       }
-      if (NS_WARN_IF(Destroyed()) ||
-          NS_WARN_IF(parentNode != element->GetParentNode())) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_hap_gz_changed(
+                  Destroyed() ? 1 : 0,
+                  parentNode == element->GetParentNode() ? 1 : 0)
+#else
+              Destroyed() || parentNode != element->GetParentNode()
+#endif
+                  )) {
         return 0;
       }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -314,7 +431,13 @@ int32_t HTMLEditor::GetZIndex(Element& aElement) {
 }
 
 bool HTMLEditor::CreateGrabberInternal(nsIContent& aParentContent) {
-  if (NS_WARN_IF(mGrabber)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_cgi_has_grabber(mGrabber ? 1 : 0)
+#else
+          mGrabber
+#endif
+              )) {
     return false;
   }
 
@@ -325,7 +448,13 @@ bool HTMLEditor::CreateGrabberInternal(nsIContent& aParentContent) {
 
   // mGrabber may be destroyed during creation due to there may be
   // mutation event listener.
-  if (!mGrabber) [[unlikely]] {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_cgi_no_grabber(mGrabber ? 1 : 0)
+#else
+      !mGrabber
+#endif
+  ) [[unlikely]] {
     NS_WARNING(
         "HTMLEditor::CreateAnonymousElement(nsGkAtoms::span, mozGrabber) "
         "failed");
@@ -343,7 +472,13 @@ bool HTMLEditor::CreateGrabberInternal(nsIContent& aParentContent) {
 nsresult HTMLEditor::RefreshGrabberInternal() {
   MOZ_ASSERT(IsEditActionDataAvailable());
 
-  if (!mAbsolutelyPositionedObject) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_rgi_no_obj(mAbsolutelyPositionedObject ? 1 : 0)
+#else
+      !mAbsolutelyPositionedObject
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -358,18 +493,44 @@ nsresult HTMLEditor::RefreshGrabberInternal() {
     NS_WARNING("HTMLEditor::GetPositionAndDimensions() failed");
     return rv;
   }
-  if (NS_WARN_IF(absolutelyPositionedObject != mAbsolutelyPositionedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_rgi_obj_diff(
+              absolutelyPositionedObject == mAbsolutelyPositionedObject ? 1 : 0)
+#else
+          absolutelyPositionedObject != mAbsolutelyPositionedObject
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
   RefPtr<nsStyledElement> grabberStyledElement =
       nsStyledElement::FromNodeOrNull(mGrabber.get());
-  if (!grabberStyledElement) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_rgi_no_styled(grabberStyledElement ? 1 : 0)
+#else
+      !grabberStyledElement
+#endif
+  ) {
     return NS_OK;
   }
   rv = SetAnonymousElementPositionWithoutTransaction(
-      *grabberStyledElement, mPositionedObjectX + 12, mPositionedObjectY - 14);
-  if (NS_WARN_IF(Destroyed())) {
+      *grabberStyledElement,
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_rgi_grabber_x(mPositionedObjectX),
+      fb_widget_hap_rgi_grabber_y(mPositionedObjectY)
+#else
+      mPositionedObjectX + 12, mPositionedObjectY - 14
+#endif
+  );
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_rgi_destroyed(Destroyed() ? 1 : 0)
+#else
+          Destroyed()
+#endif
+              )) {
     return NS_ERROR_EDITOR_DESTROYED;
   }
   if (NS_FAILED(rv)) {
@@ -377,14 +538,27 @@ nsresult HTMLEditor::RefreshGrabberInternal() {
         "HTMLEditor::SetAnonymousElementPositionWithoutTransaction() failed");
     return rv;
   }
-  if (NS_WARN_IF(grabberStyledElement != mGrabber.get())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_rgi_grabber_diff(
+              grabberStyledElement == mGrabber.get() ? 1 : 0)
+#else
+          grabberStyledElement != mGrabber.get()
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   return NS_OK;
 }
 
 void HTMLEditor::HideGrabberInternal() {
-  if (NS_WARN_IF(!mAbsolutelyPositionedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_hgi_no_obj(mAbsolutelyPositionedObject ? 1 : 0)
+#else
+          !mAbsolutelyPositionedObject
+#endif
+              )) {
     return;
   }
 
@@ -397,10 +571,22 @@ void HTMLEditor::HideGrabberInternal() {
 
   // If we're still in dragging mode, it means that the dragging is canceled
   // by the web app.
-  if (mGrabberClicked || mIsMoving) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_hgi_dragging(mGrabberClicked ? 1 : 0, mIsMoving ? 1 : 0)
+#else
+      mGrabberClicked || mIsMoving
+#endif
+  ) {
     mGrabberClicked = false;
     mIsMoving = false;
-    if (mEventListener) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_hgi_has_listener(mEventListener ? 1 : 0)
+#else
+        mEventListener
+#endif
+    ) {
       DebugOnly<nsresult> rvIgnored =
           static_cast<HTMLEditorEventListener*>(mEventListener.get())
               ->ListenToMouseMoveEventForGrabber(false);
@@ -425,10 +611,22 @@ void HTMLEditor::HideGrabberInternal() {
   // are no document observers to notify, but we still want to
   // UnbindFromTree.
   RefPtr<PresShell> presShell = GetPresShell();
-  if (grabber) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_hgi_has_grabber(grabber ? 1 : 0)
+#else
+      grabber
+#endif
+  ) {
     DeleteRefToAnonymousNode(std::move(grabber), presShell);
   }
-  if (positioningShadow) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_hgi_has_shadow(positioningShadow ? 1 : 0)
+#else
+      positioningShadow
+#endif
+  ) {
     DeleteRefToAnonymousNode(std::move(positioningShadow), presShell);
   }
 }
@@ -437,12 +635,27 @@ nsresult HTMLEditor::ShowGrabberInternal(Element& aElement) {
   MOZ_ASSERT(IsEditActionDataAvailable());
 
   const RefPtr<Element> editingHost = ComputeEditingHost();
-  if (NS_WARN_IF(!editingHost) ||
-      NS_WARN_IF(!aElement.IsInclusiveDescendantOf(editingHost))) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_sgi_host_bad(
+              editingHost ? 1 : 0,
+              (editingHost && aElement.IsInclusiveDescendantOf(editingHost))
+                  ? 1
+                  : 0)
+#else
+          !editingHost || !aElement.IsInclusiveDescendantOf(editingHost)
+#endif
+              )) {
     return NS_ERROR_UNEXPECTED;
   }
 
-  if (NS_WARN_IF(mGrabber)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_sgi_has_grabber(mGrabber ? 1 : 0)
+#else
+          mGrabber
+#endif
+              )) {
     return NS_ERROR_UNEXPECTED;
   }
 
@@ -471,7 +684,13 @@ nsresult HTMLEditor::ShowGrabberInternal(Element& aElement) {
   mAbsolutelyPositionedObject = &aElement;
 
   Element* parentElement = aElement.GetParentElement();
-  if (NS_WARN_IF(!parentElement)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_sgi_no_parent(parentElement ? 1 : 0)
+#else
+          !parentElement
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
@@ -495,18 +714,37 @@ nsresult HTMLEditor::StartMoving() {
   MOZ_ASSERT(mGrabber);
 
   RefPtr<Element> parentElement = mGrabber->GetParentElement();
-  if (NS_WARN_IF(!parentElement) || NS_WARN_IF(!mAbsolutelyPositionedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_sm_bad_refs(parentElement ? 1 : 0,
+                                    mAbsolutelyPositionedObject ? 1 : 0)
+#else
+          !parentElement || !mAbsolutelyPositionedObject
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
   // now, let's create the resizing shadow
   mPositioningShadow =
       CreateShadow(*parentElement, *mAbsolutelyPositionedObject);
-  if (!mPositioningShadow) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sm_no_shadow(mPositioningShadow ? 1 : 0)
+#else
+      !mPositioningShadow
+#endif
+  ) {
     NS_WARNING("HTMLEditor::CreateShadow() failed");
     return NS_ERROR_FAILURE;
   }
-  if (!mAbsolutelyPositionedObject) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sm_no_obj(mAbsolutelyPositionedObject ? 1 : 0)
+#else
+      !mAbsolutelyPositionedObject
+#endif
+  ) {
     NS_WARNING("The target has gone during HTMLEditor::CreateShadow()");
     return NS_ERROR_FAILURE;
   }
@@ -534,7 +772,15 @@ nsresult HTMLEditor::StartMoving() {
     rv = CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
         *this, *positioningShadowStyledElement, *nsGkAtoms::width,
         mPositionedObjectWidth);
-    if (rv == NS_ERROR_EDITOR_DESTROYED) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_sm_is_destroyed_rv(
+            static_cast<int32_t>(rv),
+            static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+        rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction("
           "nsGkAtoms::width) destroyed the editor");
@@ -546,7 +792,15 @@ nsresult HTMLEditor::StartMoving() {
     rv = CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
         *this, *positioningShadowStyledElement, *nsGkAtoms::height,
         mPositionedObjectHeight);
-    if (rv == NS_ERROR_EDITOR_DESTROYED) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_sm_is_destroyed_rv(
+            static_cast<int32_t>(rv),
+            static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+        rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction("
           "nsGkAtoms::height) destroyed the editor");
@@ -562,14 +816,26 @@ nsresult HTMLEditor::StartMoving() {
 }
 
 void HTMLEditor::SnapToGrid(int32_t& newX, int32_t& newY) const {
-  if (mSnapToGridEnabled && mGridSize) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_snap_enabled(mSnapToGridEnabled ? 1 : 0, mGridSize)
+#else
+      mSnapToGridEnabled && mGridSize
+#endif
+  ) {
     newX = (int32_t)floor(((float)newX / (float)mGridSize) + 0.5f) * mGridSize;
     newY = (int32_t)floor(((float)newY / (float)mGridSize) + 0.5f) * mGridSize;
   }
 }
 
 nsresult HTMLEditor::GrabberClicked() {
-  if (NS_WARN_IF(!mEventListener)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_gc_no_listener(mEventListener ? 1 : 0)
+#else
+          !mEventListener
+#endif
+              )) {
     return NS_ERROR_NOT_INITIALIZED;
   }
   nsresult rv = static_cast<HTMLEditorEventListener*>(mEventListener.get())
@@ -585,9 +851,21 @@ nsresult HTMLEditor::GrabberClicked() {
 }
 
 nsresult HTMLEditor::EndMoving() {
-  if (mPositioningShadow) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_em_has_shadow(mPositioningShadow ? 1 : 0)
+#else
+      mPositioningShadow
+#endif
+  ) {
     RefPtr<PresShell> presShell = GetPresShell();
-    if (NS_WARN_IF(!presShell)) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_hap_em_no_presshell(presShell ? 1 : 0)
+#else
+            !presShell
+#endif
+                )) {
       return NS_ERROR_NOT_INITIALIZED;
     }
 
@@ -596,7 +874,13 @@ nsresult HTMLEditor::EndMoving() {
     mPositioningShadow = nullptr;
   }
 
-  if (mEventListener) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_em_has_listener(mEventListener ? 1 : 0)
+#else
+      mEventListener
+#endif
+  ) {
     DebugOnly<nsresult> rvIgnored =
         static_cast<HTMLEditorEventListener*>(mEventListener.get())
             ->ListenToMouseMoveEventForGrabber(false);
@@ -625,10 +909,19 @@ nsresult HTMLEditor::SetFinalPosition(int32_t aX, int32_t aY) {
   // we have now to set the new width and height of the resized object
   // we don't set the x and y position because we don't control that in
   // a normal HTML layout
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t newX = fb_widget_hap_sfp_coord(
+      mPositionedObjectX, aX, mOriginalX, mPositionedObjectBorderLeft,
+      mPositionedObjectMarginLeft);
+  int32_t newY = fb_widget_hap_sfp_coord(
+      mPositionedObjectY, aY, mOriginalY, mPositionedObjectBorderTop,
+      mPositionedObjectMarginTop);
+#else
   int32_t newX = mPositionedObjectX + aX - mOriginalX -
                  (mPositionedObjectBorderLeft + mPositionedObjectMarginLeft);
   int32_t newY = mPositionedObjectY + aY - mOriginalY -
                  (mPositionedObjectBorderTop + mPositionedObjectMarginTop);
+#endif
 
   SnapToGrid(newX, newY);
 
@@ -640,7 +933,13 @@ nsresult HTMLEditor::SetFinalPosition(int32_t aX, int32_t aY) {
   AutoPlaceholderBatch treatAsOneTransaction(
       *this, ScrollSelectionIntoView::Yes, __FUNCTION__);
 
-  if (NS_WARN_IF(!mAbsolutelyPositionedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hap_sfp_no_obj(mAbsolutelyPositionedObject ? 1 : 0)
+#else
+          !mAbsolutelyPositionedObject
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   if (RefPtr<nsStyledElement> styledAbsolutelyPositionedElement =
@@ -648,7 +947,15 @@ nsresult HTMLEditor::SetFinalPosition(int32_t aX, int32_t aY) {
     nsresult rv;
     rv = CSSEditUtils::SetCSSPropertyPixelsWithTransaction(
         *this, *styledAbsolutelyPositionedElement, *nsGkAtoms::top, newY);
-    if (rv == NS_ERROR_EDITOR_DESTROYED) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_sfp_is_destroyed_rv(
+            static_cast<int32_t>(rv),
+            static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+        rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithTransaction(nsGkAtoms::top) "
           "destroyed the editor");
@@ -660,7 +967,15 @@ nsresult HTMLEditor::SetFinalPosition(int32_t aX, int32_t aY) {
         "failed, but ignored");
     rv = CSSEditUtils::SetCSSPropertyPixelsWithTransaction(
         *this, *styledAbsolutelyPositionedElement, *nsGkAtoms::left, newX);
-    if (rv == NS_ERROR_EDITOR_DESTROYED) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hap_sfp_is_destroyed_rv(
+            static_cast<int32_t>(rv),
+            static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+        rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithTransaction(nsGkAtoms::left) "
           "destroyed the editor");
@@ -725,7 +1040,13 @@ nsresult HTMLEditor::SetPositionToAbsolute(Element& aElement) {
                        "HTMLEditor::GetElementOrigin() failed, but ignored");
 
   nsStyledElement* styledElement = nsStyledElement::FromNode(&aElement);
-  if (styledElement) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_spa_no_styled(styledElement ? 1 : 0) == 0
+#else
+      styledElement
+#endif
+  ) {
     // MOZ_KnownLive(*styledElement): aElement's lifetime must be guarantted
     // by the caller because of MOZ_CAN_RUN_SCRIPT method.
     nsresult rv = CSSEditUtils::SetCSSPropertyWithTransaction(
@@ -744,7 +1065,13 @@ nsresult HTMLEditor::SetPositionToAbsolute(Element& aElement) {
   }
 
   SnapToGrid(x, y);
-  if (styledElement) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_spa_no_styled(styledElement ? 1 : 0) == 0
+#else
+      styledElement
+#endif
+  ) {
     // MOZ_KnownLive(*styledElement): aElement's lifetime must be guarantted
     // by the caller because of MOZ_CAN_RUN_SCRIPT method.
     nsresult rv =
@@ -758,7 +1085,13 @@ nsresult HTMLEditor::SetPositionToAbsolute(Element& aElement) {
   // we may need to create a br if the positioned element is alone in its
   // container
   nsINode* parentNode = aElement.GetParentNode();
-  if (parentNode->GetChildCount() != 1) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_spa_single_child(parentNode->GetChildCount())
+#else
+      parentNode->GetChildCount() != 1
+#endif
+  ) {
     return NS_OK;
   }
   Result<CreateLineBreakResult, nsresult> insertBRElementResultOrError =
@@ -849,7 +1182,14 @@ nsresult HTMLEditor::SetPositionToStatic(Element& aElement) {
       "CSSEditUtils::RemoveCSSPropertyWithTransaction(nsGkAtoms::z_index) "
       "failed, but ignored");
 
-  if (!HTMLEditUtils::IsImageElement(*styledElement)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sps_skip_size(
+          HTMLEditUtils::IsImageElement(*styledElement) ? 1 : 0)
+#else
+      !HTMLEditUtils::IsImageElement(*styledElement)
+#endif
+  ) {
     // MOZ_KnownLive(*styledElement): aElement's lifetime must be guarantted
     // by the caller because of MOZ_CAN_RUN_SCRIPT method.
     rv = CSSEditUtils::RemoveCSSPropertyWithTransaction(
@@ -880,8 +1220,16 @@ nsresult HTMLEditor::SetPositionToStatic(Element& aElement) {
         "failed, but ignored");
   }
 
-  if (!styledElement->IsHTMLElement(nsGkAtoms::div) ||
-      HTMLEditor::HasStyleOrIdOrClassAttribute(*styledElement)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sps_skip_unwrap(
+          styledElement->IsHTMLElement(nsGkAtoms::div) ? 1 : 0,
+          HTMLEditor::HasStyleOrIdOrClassAttribute(*styledElement) ? 1 : 0)
+#else
+      !styledElement->IsHTMLElement(nsGkAtoms::div) ||
+      HTMLEditor::HasStyleOrIdOrClassAttribute(*styledElement)
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -933,7 +1281,15 @@ nsresult HTMLEditor::SetPositionToStatic(Element& aElement) {
       pointToPutCaret = unwrapStyledElementResult.unwrap();
     }
   }
-  if (!AllowsTransactionsToChangeSelection() || !pointToPutCaret.IsSet()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_sps_skip_collapse(
+          AllowsTransactionsToChangeSelection() ? 1 : 0,
+          pointToPutCaret.IsSet() ? 1 : 0)
+#else
+      !AllowsTransactionsToChangeSelection() || !pointToPutCaret.IsSet()
+#endif
+  ) {
     return NS_OK;
   }
   rv = CollapseSelectionTo(pointToPutCaret);
@@ -1047,9 +1403,16 @@ nsresult HTMLEditor::GetTemporaryStyleForFocusedPositionedElement(
   static const uint8_t kBlackBgTrigger = 0xd0;
 
   auto color = style->StyleText()->mColor.ToColor();
-  if (NS_GET_R(color) >= kBlackBgTrigger &&
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hap_temp_bg_black(NS_GET_R(color), NS_GET_G(color),
+                                  NS_GET_B(color), kBlackBgTrigger)
+#else
+      NS_GET_R(color) >= kBlackBgTrigger &&
       NS_GET_G(color) >= kBlackBgTrigger &&
-      NS_GET_B(color) >= kBlackBgTrigger) {
+      NS_GET_B(color) >= kBlackBgTrigger
+#endif
+  ) {
     aReturn.AssignLiteral("black");
   } else {
     aReturn.AssignLiteral("white");
