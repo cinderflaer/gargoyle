@@ -97,10 +97,20 @@ SessionHistoryInfo::SessionHistoryInfo(nsDocShellLoadState* aLoadState,
   MOZ_DIAGNOSTIC_ASSERT(!mURI->SchemeIs("javascript"));
 
   // Verify the documented purpose of mBaseURI.
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_DIAGNOSTIC_ASSERT(
+      fb_media_she2_is_base_uri_assert_ok(
+          !mBaseURI ? 1 : 0, mSrcdocData ? 1 : 0,
+          (aLoadState->TriggeringPrincipal() &&
+           aLoadState->TriggeringPrincipal()->IsSystemPrincipal())
+              ? 1
+              : 0) != 0);
+#else
   MOZ_DIAGNOSTIC_ASSERT(
       !mBaseURI || mSrcdocData ||
       (aLoadState->TriggeringPrincipal() &&
        aLoadState->TriggeringPrincipal()->IsSystemPrincipal()));
+#endif
 
   // Pull the upload stream off of the channel instead of the load state, as
   // ownership has already been transferred from the load state to the channel.
@@ -131,7 +141,15 @@ SessionHistoryInfo::SessionHistoryInfo(nsDocShellLoadState* aLoadState,
 SessionHistoryInfo::SessionHistoryInfo(
     const SessionHistoryInfo& aSharedStateFrom, nsIURI* aURI)
     : mURI(aURI), mSharedState(aSharedStateFrom.mSharedState) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_DIAGNOSTIC_ASSERT(
+      fb_media_she2_is_not_js_uri(mURI ? 1 : 0,
+                                  (mURI && mURI->SchemeIs("javascript")) ? 1
+                                                                         : 0) !=
+      0);
+#else
   MOZ_DIAGNOSTIC_ASSERT(!mURI || !mURI->SchemeIs("javascript"));
+#endif
   MaybeUpdateTitleFromURI();
   mHasUserInteraction = aSharedStateFrom.mHasUserInteraction;
 }
@@ -270,10 +288,18 @@ nsILayoutHistoryState* SessionHistoryInfo::GetLayoutHistoryState() {
 
 void SessionHistoryInfo::SetLayoutHistoryState(nsILayoutHistoryState* aState) {
   mSharedState.Get()->mLayoutHistoryState = aState;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_ptr_nn(mSharedState.Get()->mLayoutHistoryState ? 1 : 0)) {
+    mSharedState.Get()->mLayoutHistoryState->SetScrollPositionOnly(
+        fb_media_she2_is_scroll_pos_only(
+            mSharedState.Get()->mSaveLayoutState ? 1 : 0) != 0);
+  }
+#else
   if (mSharedState.Get()->mLayoutHistoryState) {
     mSharedState.Get()->mLayoutHistoryState->SetScrollPositionOnly(
         !mSharedState.Get()->mSaveLayoutState);
   }
+#endif
 }
 
 nsIPrincipal* SessionHistoryInfo::GetTriggeringPrincipal() const {
@@ -351,7 +377,12 @@ void SessionHistoryInfo::FillLoadInfo(nsDocShellLoadState& aLoadState) const {
   nsAutoString srcdoc;
   if (mSrcdocData) {
     srcdoc = mSrcdocData.value();
+#ifdef MOZ_FIREBLOOD_GECKO
+    flags = fb_media_she2_or_srcdoc_flag(
+        flags, nsDocShell::InternalLoad::INTERNAL_LOAD_FLAGS_IS_SRCDOC);
+#else
     flags |= nsDocShell::InternalLoad::INTERNAL_LOAD_FLAGS_IS_SRCDOC;
+#endif
   } else {
     srcdoc = VoidString();
   }
@@ -364,7 +395,12 @@ void SessionHistoryInfo::FillLoadInfo(nsDocShellLoadState& aLoadState) const {
   // https-first was able to upgrade the request from http to https. There is no
   // point in re-retrying to upgrade. On a reload we still want to check,
   // because the exemptions set by the user could have changed.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_not_reload_cmd(mLoadType,
+                                      nsIDocShell::LOAD_CMD_RELOAD)) {
+#else
   if ((mLoadType & nsIDocShell::LOAD_CMD_RELOAD) == 0) {
+#endif
     aLoadState.SetIsExemptFromHTTPSFirstMode(true);
   }
 }
@@ -412,8 +448,13 @@ SessionHistoryInfo::SharedState::~SharedState() {
 
 SessionHistoryInfo::SharedState& SessionHistoryInfo::SharedState::operator=(
     const SessionHistoryInfo::SharedState& aOther) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_diff_shared_state(this == &aOther ? 1 : 0)) {
+    if (fb_media_she2_is_is_parent_proc(XRE_IsParentProcess() ? 1 : 0)) {
+#else
   if (this != &aOther) {
     if (XRE_IsParentProcess()) {
+#endif
       mParent = aOther.mParent;
     } else {
       mChild = std::make_unique<SHEntrySharedState>(*aOther.mChild);
@@ -500,7 +541,11 @@ static uint32_t gEntryID;
 SessionHistoryEntry::LoadingEntry* SessionHistoryEntry::GetByLoadId(
     uint64_t aLoadId) {
   MOZ_ASSERT(XRE_IsParentProcess());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_ptr_null(sLoadIdToEntry ? 1 : 0)) {
+#else
   if (!sLoadIdToEntry) {
+#endif
     return nullptr;
   }
 
@@ -561,8 +606,15 @@ SessionHistoryEntry::~SessionHistoryEntry() {
   }
 
   if (sLoadIdToEntry) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    sLoadIdToEntry->RemoveIf([this](auto& aIter) {
+      return fb_media_she2_is_remove_load_id_match(
+                 aIter.Data().mEntry == this ? 1 : 0) != 0;
+    });
+#else
     sLoadIdToEntry->RemoveIf(
         [this](auto& aIter) { return aIter.Data().mEntry == this; });
+#endif
     if (sLoadIdToEntry->IsEmpty()) {
       delete sLoadIdToEntry;
       sLoadIdToEntry = nullptr;
@@ -646,7 +698,12 @@ SessionHistoryEntry::GetTitle(nsAString& aTitle) {
 
 NS_IMETHODIMP
 SessionHistoryEntry::SetTitle(const nsAString& aTitle) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_title_unchanged(
+          aTitle.Equals(mInfo->GetTitle()) ? 1 : 0)) {
+#else
   if (aTitle.Equals(mInfo->GetTitle())) {
+#endif
     return NS_OK;
   }
 
@@ -690,7 +747,11 @@ NS_IMETHODIMP
 SessionHistoryEntry::GetHasUserInteraction(bool* aFlag) {
   // The back button and menulist deal with root/top-level
   // session history entries, thus we annotate only the root entry.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_parent_entry_null(mParent ? 1 : 0)) {
+#else
   if (!mParent) {
+#endif
     *aFlag = mInfo->mHasUserInteraction;
   } else {
     nsCOMPtr<nsISHEntry> root = nsSHistory::GetRootSHEntry(this);
@@ -739,7 +800,11 @@ SessionHistoryEntry::SetReferrerInfo(nsIReferrerInfo* aReferrerInfo) {
 
 NS_IMETHODIMP
 SessionHistoryEntry::GetIsInBFCache(bool* aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  *aResult = fb_media_she2_is_in_bfcache(SharedInfo()->mFrameLoader ? 1 : 0) != 0;
+#else
   *aResult = !!SharedInfo()->mFrameLoader;
+#endif
   return NS_OK;
 }
 
@@ -1052,7 +1117,13 @@ SessionHistoryEntry::GetShistory(nsISHistory** aShistory) {
 NS_IMETHODIMP
 SessionHistoryEntry::SetShistory(nsISHistory* aShistory) {
   nsWeakPtr shistory = do_GetWeakReference(aShistory);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_shistory_conflict(
+          SharedInfo()->mSHistory ? 1 : 0,
+          SharedInfo()->mSHistory != shistory ? 1 : 0)) {
+#else
   if (SharedInfo()->mSHistory && (SharedInfo()->mSHistory != shistory)) {
+#endif
     MOZ_DIAGNOSTIC_CRASH("mSHistory cannot be changed once it's set");
     return NS_ERROR_FAILURE;
   }
@@ -1117,7 +1188,12 @@ SessionHistoryEntry::SetViewerBounds(const nsIntRect& bounds) {
 NS_IMETHODIMP
 SessionHistoryEntry::InitLayoutHistoryState(
     nsILayoutHistoryState** aLayoutHistoryState) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_has_layout_state(
+          SharedInfo()->mLayoutHistoryState ? 1 : 0)) {
+#else
   if (!SharedInfo()->mLayoutHistoryState) {
+#endif
     nsCOMPtr<nsILayoutHistoryState> historyState;
     historyState = NS_NewLayoutHistoryState();
     SetLayoutHistoryState(historyState);
@@ -1153,14 +1229,25 @@ void SessionHistoryEntry::SetWireframe(const Maybe<Wireframe>& aWireframe) {
 }
 
 void SessionHistoryEntry::SetIsDynamicallyAdded(bool aDynamic) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_ASSERT(fb_media_she2_is_dyn_flag_assert_ok(
+                 SharedInfo()->mDynamicallyCreated ? 1 : 0, aDynamic ? 1 : 0) !=
+             0);
+#else
   MOZ_ASSERT_IF(SharedInfo()->mDynamicallyCreated, aDynamic);
+#endif
   SharedInfo()->mDynamicallyCreated = aDynamic;
 }
 
 NS_IMETHODIMP
 SessionHistoryEntry::HasDynamicallyAddedChild(bool* aHasDynamicallyAddedChild) {
   for (const auto& child : mChildren) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_she2_is_dynamic_child(
+            child ? 1 : 0, (child && child->IsDynamicallyAdded()) ? 1 : 0)) {
+#else
     if (child && child->IsDynamicallyAdded()) {
+#endif
       *aHasDynamicallyAddedChild = true;
       return NS_OK;
     }
@@ -1171,13 +1258,24 @@ SessionHistoryEntry::HasDynamicallyAddedChild(bool* aHasDynamicallyAddedChild) {
 
 NS_IMETHODIMP_(bool)
 SessionHistoryEntry::HasBFCacheEntry(SHEntrySharedParentState* aEntry) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_media_she2_is_has_bfcache_entry(SharedInfo() == aEntry ? 1 : 0) != 0;
+#else
   return SharedInfo() == aEntry;
+#endif
 }
 
 NS_IMETHODIMP
 SessionHistoryEntry::AdoptBFCacheEntry(nsISHEntry* aEntry) {
   auto* entry = static_cast<SessionHistoryEntry*>(aEntry);
+#ifdef MOZ_FIREBLOOD_GECKO
+  NS_ENSURE_STATE(fb_media_she2_is_adopt_state_ok(
+                      entry ? 1 : 0,
+                      (entry && entry->mInfo->mSharedState.Get()) ? 1 : 0) !=
+                  0);
+#else
   NS_ENSURE_STATE(entry && entry->mInfo->mSharedState.Get());
+#endif
 
   mInfo->mSharedState = entry->mInfo->mSharedState;
 
@@ -1192,7 +1290,14 @@ SessionHistoryEntry::SharesDocumentWith(nsISHEntry* aEntry,
   MOZ_ASSERT_IF(entry->SharedInfo() != SharedInfo(),
                 entry->SharedInfo()->GetId() != SharedInfo()->GetId());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  *aSharesDocumentWith =
+      fb_media_she2_is_shares_doc_eq(entry->SharedInfo() == SharedInfo() ? 1
+                                                                         : 0) !=
+      0;
+#else
   *aSharesDocumentWith = entry->SharedInfo() == SharedInfo();
+#endif
   return NS_OK;
 }
 
@@ -1217,7 +1322,11 @@ void SessionHistoryEntry::AddChild(SessionHistoryEntry* aChild, int32_t aOffset,
     aChild->SetParent(this);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_offset_neg(aOffset)) {
+#else
   if (aOffset < 0) {
+#endif
     mChildren.AppendElement(aChild);
     return;
   }
@@ -1232,12 +1341,21 @@ void SessionHistoryEntry::AddChild(SessionHistoryEntry* aChild, int32_t aOffset,
   int32_t length = mChildren.Length();
 
   //  Assert that aOffset will not be so high as to grow us a lot.
+#ifdef MOZ_FIREBLOOD_GECKO
+  NS_ASSERTION(fb_media_she2_is_offset_assert_ok(aOffset, length) != 0,
+               "Large frames array!\n");
+#else
   NS_ASSERTION(aOffset < length + 1023, "Large frames array!\n");
+#endif
 
   // If the new child is dynamically added, try to add it to aOffset, but if
   // there are non-dynamically added children, the child must be after those.
   if (aChild && aChild->IsDynamicallyAdded()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t lastNonDyn = fb_media_she2_last_non_dyn_init(aOffset);
+#else
     int32_t lastNonDyn = aOffset - 1;
+#endif
     for (int32_t i = aOffset; i < length; ++i) {
       SessionHistoryEntry* entry = mChildren[i];
       if (entry) {
@@ -1250,11 +1368,20 @@ void SessionHistoryEntry::AddChild(SessionHistoryEntry* aChild, int32_t aOffset,
     }
 
     // If aOffset is larger than Length(), we must first truncate the array.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_she2_is_offset_gt_len(aOffset, length)) {
+      mChildren.SetLength(aOffset);
+    }
+
+    mChildren.InsertElementAt(fb_media_she2_insert_after_idx(lastNonDyn),
+                              aChild);
+#else
     if (aOffset > length) {
       mChildren.SetLength(aOffset);
     }
 
     mChildren.InsertElementAt(lastNonDyn + 1, aChild);
+#endif
 
     return;
   }
@@ -1282,6 +1409,37 @@ void SessionHistoryEntry::AddChild(SessionHistoryEntry* aChild, int32_t aOffset,
       }
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_she2_is_dyn_idx_found(dynEntryIndex)) {
+      mChildren.InsertElementsAt(
+          dynEntryIndex, fb_media_she2_dyn_insert_count(aOffset, dynEntryIndex));
+      NS_ASSERTION(mChildren[aOffset + 1] == dynEntry, "Whaat?");
+    }
+  }
+
+  // Make sure there isn't anything at aOffset.
+  if (fb_media_she2_is_offset_in_range_u32(
+          static_cast<uint32_t>(aOffset),
+          static_cast<uint32_t>(mChildren.Length()))) {
+    SessionHistoryEntry* oldChild = mChildren[aOffset];
+    if (fb_media_she2_is_old_child_diff(oldChild ? 1 : 0,
+                                        oldChild != aChild ? 1 : 0)) {
+      // Under Fission, this can happen when a network-created iframe starts
+      // out in-process, moves out-of-process, and then switches back. At that
+      // point, we'll create a new network-created DocShell at the same index
+      // where we already have an entry for the original network-created
+      // DocShell.
+      //
+      // This should ideally stop being an issue once the Fission-aware
+      // session history rewrite is complete.
+      NS_ASSERTION(
+          fb_media_she2_is_old_child_assert_ok(
+              aUseRemoteSubframes ? 1 : 0,
+              NS_IsAboutBlank(oldChild->Info().GetURI()) ? 1 : 0) != 0,
+          "Adding a child where we already have a child? This may misbehave");
+      oldChild->SetParent(nullptr);
+    }
+#else
     if (dynEntryIndex >= 0) {
       mChildren.InsertElementsAt(dynEntryIndex, aOffset - dynEntryIndex + 1);
       NS_ASSERTION(mChildren[aOffset + 1] == dynEntry, "Whaat?");
@@ -1305,6 +1463,7 @@ void SessionHistoryEntry::AddChild(SessionHistoryEntry* aChild, int32_t aOffset,
           "Adding a child where we already have a child? This may misbehave");
       oldChild->SetParent(nullptr);
     }
+#endif
   } else {
     mChildren.SetLength(aOffset + 1);
   }
@@ -1328,7 +1487,11 @@ void SessionHistoryEntry::RemoveChild(SessionHistoryEntry* aChild) {
     childRemoved = mChildren.RemoveElement(aChild);
   } else {
     int32_t index = mChildren.IndexOf(aChild);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_she2_is_remove_idx_valid(index)) {
+#else
     if (index >= 0) {
+#endif
       // Other alive non-dynamic child docshells still keep mChildOffset,
       // so we don't want to change the indices here.
       mChildren.ReplaceElementAt(index, nullptr);
@@ -1340,7 +1503,14 @@ void SessionHistoryEntry::RemoveChild(SessionHistoryEntry* aChild) {
     aChild->SetParent(nullptr);
 
     // reduce the child count, i.e. remove empty children at the end
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (int32_t i = mChildren.Length() - 1;
+         fb_media_she2_is_trim_trailing_null(i, (i >= 0 && !mChildren[i]) ? 1
+                                                                          : 0);
+         --i) {
+#else
     for (int32_t i = mChildren.Length() - 1; i >= 0 && !mChildren[i]; --i) {
+#endif
       mChildren.RemoveElementAt(i);
     }
   }
@@ -1371,7 +1541,14 @@ bool SessionHistoryEntry::ReplaceChild(SessionHistoryEntry* aNewChild) {
   const nsID& docshellID = aNewChild->DocshellID();
 
   for (uint32_t i = 0; i < mChildren.Length(); ++i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_she2_is_replace_child_match(
+            mChildren[i] ? 1 : 0,
+            (mChildren[i] && docshellID == mChildren[i]->DocshellID()) ? 1
+                                                                       : 0)) {
+#else
     if (mChildren[i] && docshellID == mChildren[i]->DocshellID()) {
+#endif
       mChildren[i]->SetParent(nullptr);
       mChildren.ReplaceElementAt(i, aNewChild);
       aNewChild->SetParent(this);
@@ -1387,7 +1564,11 @@ NS_IMETHODIMP_(void)
 SessionHistoryEntry::ClearEntry() {
   int32_t childCount = GetChildCount();
   // Remove all children of this entry
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (int32_t i = childCount; fb_media_she2_is_clear_loop_cond(i); --i) {
+#else
   for (int32_t i = childCount; i > 0; --i) {
+#endif
     nsCOMPtr<nsISHEntry> child;
     GetChildAt(i - 1, getter_AddRefs(child));
     RemoveChild(child);
@@ -1419,7 +1600,13 @@ SessionHistoryEntry::SetWireframe(JSContext* aCx, JS::Handle<JS::Value> aArg) {
   }
 
   Wireframe wireframe;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_wireframe_obj_init(
+          aArg.isObject() ? 1 : 0,
+          (aArg.isObject() && wireframe.Init(aCx, aArg)) ? 1 : 0)) {
+#else
   if (aArg.isObject() && wireframe.Init(aCx, aArg)) {
+#endif
     mWireframe = Some(std::move(wireframe));
     return NS_OK;
   }
@@ -1464,9 +1651,21 @@ SHEntrySharedParentState* SessionHistoryEntry::SharedInfo() const {
 }
 
 void SessionHistoryEntry::SetFrameLoader(nsFrameLoader* aFrameLoader) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_DIAGNOSTIC_ASSERT(
+      fb_media_she2_is_set_fl_assert_ok(!aFrameLoader ? 1 : 0,
+                                        !SharedInfo()->mFrameLoader ? 1 : 0) !=
+      0);
+  // If the pref is disabled, we still allow evicting the existing entries.
+  MOZ_RELEASE_ASSERT(
+      fb_media_she2_is_bfcache_release_ok(!aFrameLoader ? 1 : 0,
+                                          mozilla::BFCacheInParent() ? 1 : 0) !=
+      0);
+#else
   MOZ_DIAGNOSTIC_ASSERT(!aFrameLoader || !SharedInfo()->mFrameLoader);
   // If the pref is disabled, we still allow evicting the existing entries.
   MOZ_RELEASE_ASSERT(!aFrameLoader || mozilla::BFCacheInParent());
+#endif
   SharedInfo()->SetFrameLoader(aFrameLoader);
   if (aFrameLoader) {
     if (BrowsingContext* bc = aFrameLoader->GetMaybePendingBrowsingContext()) {
@@ -1496,7 +1695,11 @@ void SessionHistoryEntry::ReplaceInfo(SessionHistoryInfo* aInfo) {
   const RefPtr<SHEntrySharedParentState> oldState = SharedInfo();
   mInfo = std::make_unique<SessionHistoryInfo>(*aInfo);
   SHEntrySharedParentState* newState = SharedInfo();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_replace_same_state(newState == oldState ? 1 : 0)) {
+#else
   if (newState == oldState) {
+#endif
     return;
   }
   nsCOMPtr<nsISHistory> shistory = do_QueryReferent(oldState->mSHistory);
@@ -1509,7 +1712,12 @@ void SessionHistoryEntry::ReplaceInfo(SessionHistoryInfo* aInfo) {
 
 already_AddRefed<nsIURI>
 SessionHistoryInfo::GetURIOrInheritedForAboutBlankOrSrcdoc() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_about_blank_or_srcdoc(
+          mURI ? 1 : 0, (mURI && NS_IsAboutBlankOrSrcdoc(mURI)) ? 1 : 0)) {
+#else
   if (mURI && NS_IsAboutBlankOrSrcdoc(mURI)) {
+#endif
     auto* principal = GetPrincipalToInherit();
     if (principal) {
       return principal->GetURI();
@@ -1544,6 +1752,21 @@ PreviousSessionHistoryInfo::CreateValidatedPreviousEntry(
   // * navigationType is non-null; and
   // * navigationType is "reload" or previousEntryForActivation's document is
   //   not document,
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_prev_entry_missing(aPreviousEntryForActivation ? 1 : 0,
+                                          aNavigationType ? 1 : 0)) {
+    return Nothing();
+  }
+  bool isReload = *aNavigationType == NavigationType::Reload;
+  if (fb_media_she2_is_not_reload_same_doc(
+          isReload ? 1 : 0,
+          aCurrentEntry->Info().SharesDocumentWith(
+              aPreviousEntryForActivation->Info())
+              ? 1
+              : 0)) {
+    return Nothing();
+  }
+#else
   if (!aPreviousEntryForActivation || !aNavigationType) {
     return Nothing();
   }
@@ -1552,6 +1775,7 @@ PreviousSessionHistoryInfo::CreateValidatedPreviousEntry(
                        aPreviousEntryForActivation->Info())) {
     return Nothing();
   }
+#endif
 
   // 7.4 Otherwise, if all the following are true:
   //     navigationType is "replace";
@@ -1564,8 +1788,17 @@ PreviousSessionHistoryInfo::CreateValidatedPreviousEntry(
   // Content also needs this entry for step 7.3; on reload, it is the current
   // entry. The replace-only conditions in step 7.4 are checked in content.
   nsCOMPtr currentURI = aCurrentEntry->GetURIOrInheritedForAboutBlankOrSrcdoc();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_reload_or_same_origin(
+          isReload ? 1 : 0, aPreviousDocumentPrincipal ? 1 : 0,
+          (aPreviousDocumentPrincipal &&
+           aPreviousDocumentPrincipal->IsSameOrigin(currentURI))
+              ? 1
+              : 0)) {
+#else
   if (isReload || (aPreviousDocumentPrincipal &&
                    aPreviousDocumentPrincipal->IsSameOrigin(currentURI))) {
+#endif
     return Some(
         PreviousSessionHistoryInfo(aPreviousEntryForActivation->Info()));
   }
@@ -1579,6 +1812,22 @@ PreviousSessionHistoryInfo::CreateValidatedPreviousEntry(
     const Document& aCurrentDocument, const Document& aPreviousDocument,
     const SessionHistoryInfo* aPreviousEntryForActivation) {
   // https://html.spec.whatwg.org/#update-document-for-history-step-application
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_same_doc_ptr(
+          &aCurrentDocument == &aPreviousDocument ? 1 : 0)) {
+    return Nothing();
+  }
+
+  // Expose the replaced entry if the documents are same-origin and the
+  // previous document is past initial about:blank.
+  if (fb_media_she2_is_expose_replaced_entry(
+          aPreviousEntryForActivation ? 1 : 0,
+          !aPreviousDocument.IsInitialDocument() ? 1 : 0,
+          aPreviousDocument.NodePrincipal()->Equals(
+              aCurrentDocument.NodePrincipal())
+              ? 1
+              : 0)) {
+#else
   if (&aCurrentDocument == &aPreviousDocument) {
     return Nothing();
   }
@@ -1588,6 +1837,7 @@ PreviousSessionHistoryInfo::CreateValidatedPreviousEntry(
   if (aPreviousEntryForActivation && !aPreviousDocument.IsInitialDocument() &&
       aPreviousDocument.NodePrincipal()->Equals(
           aCurrentDocument.NodePrincipal())) {
+#endif
     return Some(PreviousSessionHistoryInfo(*aPreviousEntryForActivation));
   }
   return Some(PreviousSessionHistoryInfo{});
@@ -1672,7 +1922,13 @@ bool ParamTraits<mozilla::dom::SessionHistoryInfo>::Read(
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_ipc_js_uri_blocked(
+          aResult->mURI ? 1 : 0,
+          (aResult->mURI && aResult->mURI->SchemeIs("javascript")) ? 1 : 0)) {
+#else
   if (aResult->mURI && aResult->mURI->SchemeIs("javascript")) {
+#endif
     // Note: Session restore also skips javascript: URIs to avoid hitting this.
     aReader->FatalError("javascript: URIs should not enter session history");
     return false;
@@ -1697,7 +1953,15 @@ bool ParamTraits<mozilla::dom::SessionHistoryInfo>::Read(
   // from the nsHttpChannel (which forces streams to be cloneable), and future
   // streams in content will be wrapped in
   // nsMIMEInputStream(RemoteLazyInputStream) which is also cloneable.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_ipc_non_cloneable_post(
+          aResult->mPostData ? 1 : 0,
+          (aResult->mPostData && NS_InputStreamIsCloneable(aResult->mPostData))
+              ? 1
+              : 0)) {
+#else
   if (aResult->mPostData && !NS_InputStreamIsCloneable(aResult->mPostData)) {
+#endif
     aReader->FatalError(
         "Unexpected non-cloneable postData for SessionHistoryInfo");
     return false;
@@ -1708,7 +1972,11 @@ bool ParamTraits<mozilla::dom::SessionHistoryInfo>::Read(
     sharedState = mozilla::dom::SHEntrySharedParentState::Lookup(sharedId);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_ipc_shared_id_found(sharedState ? 1 : 0)) {
+#else
   if (sharedState) {
+#endif
     aResult->mSharedState.Set(sharedState);
 
     // The principals content sent are ignored. They can differ for state that
@@ -1722,7 +1990,12 @@ bool ParamTraits<mozilla::dom::SessionHistoryInfo>::Read(
                "We don't expect this to change!");
     MOZ_ASSERT(contentType.Equals(aResult->mSharedState.Get()->mContentType),
                "We don't expect this to change!");
+#ifdef MOZ_FIREBLOOD_GECKO
+  } else if (fb_media_she2_is_ipc_adopt_child_state(
+                 XRE_IsParentProcess() ? 1 : 0)) {
+#else
   } else if (!XRE_IsParentProcess()) {
+#endif
     aResult->mSharedState.ChangeId(sharedId);
     aResult->mSharedState.Get()->mTriggeringPrincipal =
         triggeringPrincipal.forget();
@@ -1787,10 +2060,27 @@ bool ParamTraits<nsILayoutHistoryState*>::Read(
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_she2_is_ipc_has_layout_state(hasLayoutHistoryState ? 1 : 0)) {
+#else
   if (hasLayoutHistoryState) {
+#endif
     bool scrollPositionOnly = false;
     nsTArray<nsCString> keys;
     nsTArray<mozilla::PresState> states;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_she2_is_ipc_read_fail_pair(
+            ReadParam(aReader, &scrollPositionOnly) ? 1 : 0,
+            (ReadParam(aReader, &keys) && ReadParam(aReader, &states)) ? 1
+                                                                       : 0)) {
+      aReader->FatalError("Error reading fields for nsILayoutHistoryState");
+      return false;
+    }
+
+    if (fb_media_she2_is_ipc_layout_len_mismatch(
+            static_cast<uint64_t>(keys.Length()),
+            static_cast<uint64_t>(states.Length()))) {
+#else
     if (!ReadParam(aReader, &scrollPositionOnly) ||
         !ReadParam(aReader, &keys) || !ReadParam(aReader, &states)) {
       aReader->FatalError("Error reading fields for nsILayoutHistoryState");
@@ -1798,6 +2088,7 @@ bool ParamTraits<nsILayoutHistoryState*>::Read(
     }
 
     if (keys.Length() != states.Length()) {
+#endif
       aReader->FatalError("Error reading fields for nsILayoutHistoryState");
       return false;
     }
