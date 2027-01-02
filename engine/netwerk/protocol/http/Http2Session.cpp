@@ -2024,7 +2024,11 @@ nsresult Http2Session::ResponseHeadersComplete() {
     MOZ_ASSERT(mInputFrameFinal);
     nsresult rv = mInputFrameDataStream->ConvertResponseTrailers(
         &mDecompressor, mDecompressBuffer);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s_trailer_failed(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       LOG3((
           "Http2Session::ResponseHeadersComplete trailer conversion failed\n"));
       return rv;
@@ -2361,7 +2365,13 @@ nsresult Http2Session::RecvSettings(Http2Session* self) {
 
   self->ResetDownstreamState();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s_settings_need_ack(
+          static_cast<uint32_t>(self->mInputFrameFlags),
+          static_cast<uint32_t>(kFlag_ACK)) != 0) {
+#else
   if (!(self->mInputFrameFlags & kFlag_ACK)) {
+#endif
     self->GenerateSettingsAck();
   } else if (self->mWaitingForSettingsAck) {
     self->mGoAwayOnPush = true;
@@ -2407,7 +2417,13 @@ nsresult Http2Session::RecvPing(Http2Session* self) {
   }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s_ping_is_ack(
+          static_cast<uint32_t>(self->mInputFrameFlags),
+          static_cast<uint32_t>(kFlag_ACK)) != 0) {
+#else
   if (self->mInputFrameFlags & kFlag_ACK) {
+#endif
     // presumably a reply to our timeout ping.. don't reply to it
     self->mPingSentEpoch = 0;
     // We need to reset mPreviousUsed. If we don't, the next time
@@ -2472,7 +2488,13 @@ nsresult Http2Session::RecvGoAway(Http2Session* self) {
     Http2StreamBase* stream =
         static_cast<Http2StreamBase*>(self->mGoAwayStreamsToRestart.PopFront());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s_goaway_is_h11_req(
+            static_cast<uint32_t>(self->mPeerGoAwayReason),
+            static_cast<uint32_t>(HTTP_1_1_REQUIRED)) != 0) {
+#else
     if (self->mPeerGoAwayReason == HTTP_1_1_REQUIRED) {
+#endif
       stream->DisableSpdy();
     }
     self->CloseStream(stream, NS_ERROR_NET_RESET);
@@ -2506,7 +2528,11 @@ nsresult Http2Session::RecvWindowUpdate(Http2Session* self) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   MOZ_ASSERT(self->mInputFrameType == FRAME_TYPE_WINDOW_UPDATE);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s_win_upd_bad_size(self->mInputFrameDataSize) != 0) {
+#else
   if (self->mInputFrameDataSize != 4) {
+#endif
     LOG3(("Http2Session::RecvWindowUpdate %p Window Update wrong length %d\n",
           self, self->mInputFrameDataSize));
     return self->SessionError(PROTOCOL_ERROR);
@@ -2528,14 +2554,23 @@ nsresult Http2Session::RecvWindowUpdate(Http2Session* self) {
       LOG3(("Http2Session::RecvWindowUpdate %p lookup streamID 0x%X failed.\n",
             self, self->mInputFrameID));
       // only reset the session if the ID is one we haven't ever opened
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_h2s_win_upd_unopened(self->mInputFrameID,
+                                    self->mNextStreamID) != 0) {
+#else
       if (self->mInputFrameID >= self->mNextStreamID) {
+#endif
         self->GenerateRstStream(PROTOCOL_ERROR, self->mInputFrameID);
       }
       self->ResetDownstreamState();
       return NS_OK;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s_win_upd_zero_delta(delta) != 0) {
+#else
     if (delta == 0) {
+#endif
       LOG3(("Http2Session::RecvWindowUpdate %p received 0 stream window update",
             self));
       self->CleanupStream(stream, NS_ERROR_ILLEGAL_VALUE, PROTOCOL_ERROR);
@@ -2579,7 +2614,11 @@ nsresult Http2Session::RecvWindowUpdate(Http2Session* self) {
     int64_t oldRemoteWindow = self->mServerSessionWindow;
     self->mServerSessionWindow += delta;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s_sess_win_overflow(self->mServerSessionWindow) != 0) {
+#else
     if (self->mServerSessionWindow >= 0x80000000) {
+#endif
       // a window cannot reach 2^31 and be in compliance. Our calculations
       // are 64 bit safe though.
       LOG3(
@@ -2589,13 +2628,24 @@ nsresult Http2Session::RecvWindowUpdate(Http2Session* self) {
       return self->SessionError(FLOW_CONTROL_ERROR);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s_sess_win_restart(oldRemoteWindow,
+                                    self->mServerSessionWindow) != 0) {
+#else
     if ((oldRemoteWindow <= 0) && (self->mServerSessionWindow > 0)) {
+#endif
       LOG3(
           ("Http2Session::RecvWindowUpdate %p restart session window\n", self));
       for (const auto& stream : self->mStreamTransactionHash.Values()) {
         MOZ_ASSERT(self->mServerSessionWindow > 0);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_h2s_skip_rwin_wake(
+                stream->BlockedOnRwin() ? 1u : 0u,
+                stream->ServerReceiveWindow()) != 0) {
+#else
         if (!stream->BlockedOnRwin() || stream->ServerReceiveWindow() <= 0) {
+#endif
           continue;
         }
 

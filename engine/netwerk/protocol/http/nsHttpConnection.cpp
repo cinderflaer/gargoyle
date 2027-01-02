@@ -1437,7 +1437,11 @@ nsresult nsHttpConnection::OnHeadersAvailable(nsAHttpTransaction* trans,
       cp = nsCRT::strcasestr(keepAlive.get(), "max=");
       if (cp) {
         int maxUses = atoi(cp + 4);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_hcon_ka_max_pos(maxUses) != 0) {
+#else
         if (maxUses > 0) {
+#endif
           foundKeepAliveMax = true;
           mRemainingConnectionUses = static_cast<uint32_t>(maxUses);
         }
@@ -1467,7 +1471,11 @@ nsresult nsHttpConnection::OnHeadersAvailable(nsAHttpTransaction* trans,
     default:
       if (requestHead->HasHeader(nsHttp::Upgrade)) {
         HandleWebSocketResponse(requestHead, responseHead, responseStatus);
+#ifdef MOZ_FIREBLOOD_GECKO
+      } else if (fb_net_hcon_unsolicited_101(responseStatus) != 0) {
+#else
       } else if (responseStatus == 101) {
+#endif
         // We got an 101 but we are not asking of a WebSsocket?
         Close(NS_ERROR_ABORT);
       }
@@ -1492,7 +1500,11 @@ void nsHttpConnection::HandleTunnelResponse(
 
   mProxyConnectResponseHead =
       MakeRefPtr<ProxyConnectResponseHead>(responseHead);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon_tunnel_ok(responseHead.Status()) != 0) {
+#else
   if (responseHead.Status() == 200) {
+#endif
     ChangeState(HttpConnectionState::REQUEST);
   }
   mProxyConnectStream = nullptr;
@@ -1513,8 +1525,15 @@ void nsHttpConnection::HandleTunnelResponse(
     nsresult rv;
     if (isHttps) {
       bool skipSSL = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_hcon_tunnel_use_sec_tls(
+              mConnInfo->UsingHttpsProxy() ? 1u : 0u,
+              static_cast<uint32_t>(mTransactionCaps),
+              static_cast<uint32_t>(NS_HTTP_TLS_TUNNEL)) != 0) {
+#else
       if (mConnInfo->UsingHttpsProxy() ||
           mTransactionCaps & NS_HTTP_TLS_TUNNEL) {
+#endif
         LOG(("%p SetupSecondaryTLS %s %d\n", this, mConnInfo->Origin(),
              mConnInfo->OriginPort()));
         SetupSecondaryTLS();
@@ -1583,9 +1602,20 @@ void nsHttpConnection::HandleWebSocketResponse(nsHttpRequestHead* requestHead,
     nsAutoCString upgradeResp;
     bool hasUpgradeResp =
         NS_SUCCEEDED(responseHead->GetHeader(nsHttp::Upgrade, upgradeResp));
+#ifdef MOZ_FIREBLOOD_GECKO
+    const bool fbBothUpgrade = hasUpgradeReq && hasUpgradeResp;
+    if (fb_net_hcon_upgrade_mismatch(
+            hasUpgradeReq ? 1u : 0u, hasUpgradeResp ? 1u : 0u,
+            (fbBothUpgrade &&
+             nsHttp::FindToken(upgradeResp.get(), upgradeReq.get(),
+                               HTTP_HEADER_VALUE_SEPS))
+                ? 1u
+                : 0u) != 0) {
+#else
     if (!hasUpgradeReq || !hasUpgradeResp ||
         !nsHttp::FindToken(upgradeResp.get(), upgradeReq.get(),
                            HTTP_HEADER_VALUE_SEPS)) {
+#endif
       LOG(("HTTP 101 Upgrade header mismatch req = %s, resp = %s\n",
            upgradeReq.get(),
            !upgradeResp.IsEmpty() ? upgradeResp.get()
@@ -1646,7 +1676,13 @@ nsresult nsHttpConnection::TakeTransport(nsISocketTransport** aTransport,
   if (mInputOverflow) mSocketIn = mInputOverflow.forget();
 
   // Change TCP Keepalive frequency to long-lived if currently short-lived.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon_ka_is_short_lived(
+          static_cast<uint32_t>(mTCPKeepaliveConfig),
+          static_cast<uint32_t>(kTCPKeepaliveShortLivedConfig)) != 0) {
+#else
   if (mTCPKeepaliveConfig == kTCPKeepaliveShortLivedConfig) {
+#endif
     if (mTCPKeepaliveTransitionTimer) {
       mTCPKeepaliveTransitionTimer->Cancel();
       mTCPKeepaliveTransitionTimer = nullptr;
@@ -1687,7 +1723,12 @@ uint32_t nsHttpConnection::ReadTimeoutTick(PRIntervalTime now) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
   // make sure timer didn't tick before Activate()
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon_tmo_no_tx(mTransaction ? 1u : 0u) != 0)
+    return UINT32_MAX;
+#else
   if (!mTransaction) return UINT32_MAX;
+#endif
 
   // Spdy implements some timeout handling using the SPDY ping frame.
   if (mSpdySession) {
@@ -1813,7 +1854,11 @@ void nsHttpConnection::GetTLSSocketControl(
 nsresult nsHttpConnection::PushBack(const char* data, uint32_t length) {
   LOG(("nsHttpConnection::PushBack [this=%p, length=%d]\n", this, length));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon_pushback_overflow(mInputOverflow ? 1u : 0u) != 0) {
+#else
   if (mInputOverflow) {
+#endif
     NS_ERROR("nsHttpConnection::PushBack only one buffer supported");
     return NS_ERROR_UNEXPECTED;
   }
@@ -1911,7 +1956,13 @@ nsresult nsHttpConnection::ResumeRecv() {
           do_QueryObject(mSocketTransport);
       if (tlsTransportLayer) {
         bool hasDataToRecv = tlsTransportLayer->HasDataToRecv();
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_hcon_force_recv_ready(
+                hasDataToRecv ? 1u : 0u,
+                (hasDataToRecv && NS_SUCCEEDED(ForceRecv())) ? 1u : 0u) != 0) {
+#else
         if (hasDataToRecv && NS_SUCCEEDED(ForceRecv())) {
+#endif
           return NS_OK;
         }
         (void)mSocketIn->AsyncWait(this, 0, 0, nullptr);
@@ -1944,7 +1995,11 @@ nsresult nsHttpConnection::MaybeForceSendIO() {
   // tick interval (kForceDelay) as a backup for those circumstances.
   static const uint32_t kForceDelay = 17;  // ms
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon_force_send_pending(mForceSendPending ? 1u : 0u) != 0) {
+#else
   if (mForceSendPending) {
+#endif
     return NS_OK;
   }
   MOZ_ASSERT(!mForceSendTimer);

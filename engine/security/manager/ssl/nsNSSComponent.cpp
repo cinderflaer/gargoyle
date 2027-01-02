@@ -1361,7 +1361,12 @@ static nsresult AttemptToRenamePKCS11ModuleDB(const nsACString& profilePath) {
   destModuleDBFilename.Append(".fips");
   nsCOMPtr<nsIFile> dbFile;
   nsresult rv = profileDir->Clone(getter_AddRefs(dbFile));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_clone_db_failed(NS_FAILED(rv) ? 1u : 0u,
+                                   dbFile ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv) || !dbFile) {
+#endif
     return NS_ERROR_FAILURE;
   }
   rv = dbFile->AppendNative(nsAutoCString(moduleDBFilename));
@@ -1375,14 +1380,23 @@ static nsresult AttemptToRenamePKCS11ModuleDB(const nsACString& profilePath) {
     return rv;
   }
   // This is strange, but not a catastrophic failure.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_moddb_missing(exists ? 1u : 0u) != 0) {
+#else
   if (!exists) {
+#endif
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug,
             ("%s doesn't exist?", moduleDBFilename));
     return NS_OK;
   }
   nsCOMPtr<nsIFile> destDBFile;
   rv = profileDir->Clone(getter_AddRefs(destDBFile));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_clone_dest_failed(NS_FAILED(rv) ? 1u : 0u,
+                                     destDBFile ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv) || !destDBFile) {
+#endif
     return NS_ERROR_FAILURE;
   }
   rv = destDBFile->AppendNative(destModuleDBFilename);
@@ -1396,7 +1410,11 @@ static nsresult AttemptToRenamePKCS11ModuleDB(const nsACString& profilePath) {
     return rv;
   }
   // Unfortunate, but not a catastrophic failure.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_dest_already_exists(exists ? 1u : 0u) != 0) {
+#else
   if (exists) {
+#endif
     MOZ_LOG(
         gPIPNSSLog, LogLevel::Debug,
         ("%s already exists - not overwriting", destModuleDBFilename.get()));
@@ -1450,7 +1468,11 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
       safeMode ? PKCS11DBConfig::DoNotLoadModules : PKCS11DBConfig::LoadModules;
   SECStatus srv = ::mozilla::psm::InitializeNSS(
       profilePath, NSSDBConfig::ReadWrite, safeModeDBConfig);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_init_rw_ok(srv, SECSuccess) != 0) {
+#else
   if (srv == SECSuccess) {
+#endif
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("initialized NSS in r/w mode"));
     return NS_OK;
   }
@@ -1461,7 +1483,11 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
   // That failed. Try read-only mode.
   srv = ::mozilla::psm::InitializeNSS(profilePath, NSSDBConfig::ReadOnly,
                                       safeModeDBConfig);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_init_ro_ok(srv, SECSuccess) != 0) {
+#else
   if (srv == SECSuccess) {
+#endif
     mozilla::glean::nss::initialization_fallbacks.Get("READ_ONLY"_ns).Add(1);
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("initialized NSS in r-o mode"));
     return NS_OK;
@@ -1496,7 +1522,11 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
     // read-write mode.
     srv = ::mozilla::psm::InitializeNSS(profilePath, NSSDBConfig::ReadWrite,
                                         PKCS11DBConfig::DoNotLoadModules);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_sec_nssc3_fips_nomod_ok(srv, SECSuccess) != 0) {
+#else
     if (srv == SECSuccess) {
+#endif
       MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("FIPS may be the problem"));
       // Unload NSS so we can attempt to fix this situation for the user.
       srv = NSS_Shutdown();
@@ -1615,7 +1645,11 @@ bool GetInSafeMode() {
   // There might not be an nsIXULRuntime in embedded situations. This will
   // default to assuming we are in safe mode (as a result, no external PKCS11
   // modules will be loaded).
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_has_xul_runtime(runtime ? 1u : 0u) != 0) {
+#else
   if (runtime) {
+#endif
     MOZ_ALWAYS_SUCCEEDS(runtime->GetInSafeMode(&inSafeMode));
   }
   return inSafeMode;
@@ -1638,7 +1672,11 @@ nsresult nsNSSComponent::InitializeNSS() {
   nsAutoCString profileStr;
   nsresult rv = GetNSSProfilePath(profileStr);
   MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_profile_path_failed(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     return NS_ERROR_NOT_AVAILABLE;
   }
 
@@ -1662,7 +1700,11 @@ nsresult nsNSSComponent::InitializeNSS() {
 
   rv = InitializeNSSWithFallbacks(profileStr, nocertdb, inSafeMode);
   MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssc3_fallback_init_failed(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("failed to initialize NSS"));
     return rv;
   }

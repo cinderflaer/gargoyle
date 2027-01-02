@@ -2102,7 +2102,14 @@ class WriteLogHelper {
 nsresult WriteLogHelper::AddEntry(CacheIndexEntry* aEntry) {
   nsresult rv;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_wlh_need_flush(
+          static_cast<uint64_t>(mBufPos),
+          static_cast<uint64_t>(sizeof(CacheIndexRecord)),
+          static_cast<uint64_t>(mBufSize)) != 0) {
+#else
   if (mBufPos + sizeof(CacheIndexRecord) > mBufSize) {
+#endif
     mHash->Update(mBuf, mBufPos);
 
     rv = FlushBuffer();
@@ -2120,7 +2127,14 @@ nsresult WriteLogHelper::Finish() {
   nsresult rv;
 
   mHash->Update(mBuf, mBufPos);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_wlh_finish_flush(
+          static_cast<uint64_t>(mBufPos),
+          static_cast<uint64_t>(sizeof(CacheHash::Hash32_t)),
+          static_cast<uint64_t>(mBufSize)) != 0) {
+#else
   if (mBufPos + sizeof(CacheHash::Hash32_t) > mBufSize) {
+#endif
     rv = FlushBuffer();
     NS_ENSURE_SUCCESS(rv, rv);
     MOZ_ASSERT(mBufPos + sizeof(CacheHash::Hash32_t) <= mBufSize);
@@ -2143,7 +2157,11 @@ nsresult WriteLogHelper::FlushBuffer() {
 
   int32_t bytesWritten = PR_Write(mFD, mBuf, mBufPos);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_wlh_short_write(bytesWritten, mBufPos) != 0) {
+#else
   if (bytesWritten != mBufPos) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -2208,7 +2226,11 @@ nsresult CacheIndex::WriteLogToDisk() {
   static_assert(2 * sizeof(uint32_t) == offsetof(CacheIndexHeader, mIsDirty),
                 "Unexpected offset of CacheIndexHeader::mIsDirty");
   int64_t offset = PR_Seek64(fd, 2 * sizeof(uint32_t), PR_SEEK_SET);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_seek_failed(offset) != 0) {
+#else
   if (offset == -1) {
+#endif
     PR_Close(fd);
     return NS_ERROR_FAILURE;
   }
@@ -2216,7 +2238,12 @@ nsresult CacheIndex::WriteLogToDisk() {
   uint32_t isDirty = 0;
   int32_t bytesWritten = PR_Write(fd, &isDirty, sizeof(isDirty));
   PR_Close(fd);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_dirty_short_write(
+          bytesWritten, static_cast<int32_t>(sizeof(isDirty))) != 0) {
+#else
   if (bytesWritten != sizeof(isDirty)) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -2443,7 +2470,11 @@ void CacheIndex::ParseRecords(const StaticMutexAutoLock& aProofOfLock) {
 
   mRWHash->Update(mRWBuf + hashOffset, pos - hashOffset);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_need_memmove(pos, mRWBufPos) != 0) {
+#else
   if (pos != mRWBufPos) {
+#endif
     memmove(mRWBuf, mRWBuf + pos, mRWBufPos - pos);
   }
 
@@ -2454,7 +2485,11 @@ void CacheIndex::ParseRecords(const StaticMutexAutoLock& aProofOfLock) {
                        mSkipEntries * sizeof(CacheIndexRecord) + mRWBufPos;
 
   MOZ_ASSERT(fileOffset <= mIndexHandle->FileSize());
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_parse_eof(fileOffset, mIndexHandle->FileSize()) != 0) {
+#else
   if (fileOffset == mIndexHandle->FileSize()) {
+#endif
     uint32_t expectedHash = NetworkEndian::readUint32(mRWBuf);
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_net_cidx2_parse_hash_match(mRWHash->GetHash(), expectedHash) == 0) {
@@ -2513,7 +2548,12 @@ void CacheIndex::StartReadingJournal(const StaticMutexAutoLock& aProofOfLock) {
   int64_t entriesSize =
       mJournalHandle->FileSize() - sizeof(CacheHash::Hash32_t);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cidx5_journal_corrupt(
+          entriesSize, static_cast<int64_t>(sizeof(CacheIndexRecord))) != 0) {
+#else
   if (entriesSize < 0 || entriesSize % sizeof(CacheIndexRecord)) {
+#endif
     LOG(("CacheIndex::StartReadingJournal() - Journal is corrupted"));
     FinishRead(false, aProofOfLock);
     return;
@@ -2551,8 +2591,16 @@ void CacheIndex::ParseJournal(const StaticMutexAutoLock& aProofOfLock) {
 
   uint32_t pos = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_net_cidx5_journal_loop_cont(
+             static_cast<uint64_t>(pos),
+             static_cast<uint64_t>(sizeof(CacheIndexRecord)),
+             static_cast<uint64_t>(mRWBufPos), mSkipEntries,
+             entryCnt) != 0) {
+#else
   while (pos + sizeof(CacheIndexRecord) <= mRWBufPos &&
          mSkipEntries != entryCnt) {
+#endif
     CacheIndexEntry tmpEntry(reinterpret_cast<SHA1Sum::Hash*>(mRWBuf + pos));
     tmpEntry.ReadFromBuf(mRWBuf + pos);
 
@@ -2591,7 +2639,12 @@ void CacheIndex::ParseJournal(const StaticMutexAutoLock& aProofOfLock) {
   MOZ_ASSERT(fileOffset <= mJournalHandle->FileSize());
   if (fileOffset == mJournalHandle->FileSize()) {
     uint32_t expectedHash = NetworkEndian::readUint32(mRWBuf);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cidx5_journal_hash_mismatch(mRWHash->GetHash(),
+                                           expectedHash) != 0) {
+#else
     if (mRWHash->GetHash() != expectedHash) {
+#endif
       LOG(("CacheIndex::ParseJournal() - Hash mismatch, [is %x, should be %x]",
            mRWHash->GetHash(), expectedHash));
       FinishRead(false, aProofOfLock);

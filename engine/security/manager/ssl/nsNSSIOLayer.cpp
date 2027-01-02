@@ -1264,7 +1264,11 @@ void nsSSLIOLayerHelpers::setInsecureFallbackSites(const nsCString& str) {
   mInsecureFallbackSites.Clear();
 
   for (const nsACString& host : nsCCharSeparatedTokenizer(str, ',').ToRange()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_sec_nssio_fallback_host_nonempty(host.IsEmpty() ? 1u : 0u) != 0) {
+#else
     if (!host.IsEmpty()) {
+#endif
       mInsecureFallbackSites.PutEntry(host);
     }
   }
@@ -1300,10 +1304,18 @@ FallbackPrefRemover::Run() {
   nsCString newValue;
   for (const nsACString& host :
        nsCCharSeparatedTokenizer(oldValue, ',').ToRange()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_sec_nssio_pref_host_match(host.Equals(mHost) ? 1u : 0u) != 0) {
+#else
     if (host.Equals(mHost)) {
+#endif
       continue;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_sec_nssio_pref_need_comma(newValue.IsEmpty() ? 1u : 0u) != 0) {
+#else
     if (!newValue.IsEmpty()) {
+#endif
       newValue.Append(',');
     }
     newValue.Append(host);
@@ -1322,7 +1334,11 @@ void nsSSLIOLayerHelpers::removeInsecureFallbackSite(const nsACString& hostname,
     }
     mInsecureFallbackSites.RemoveEntry(hostname);
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_skip_non_public(isPublic() ? 1u : 0u) != 0) {
+#else
   if (!isPublic()) {
+#endif
     return;
   }
   RefPtr runnable = MakeRefPtr<FallbackPrefRemover>(hostname);
@@ -1351,7 +1367,12 @@ nsresult nsSSLIOLayerNewSocket(int32_t family, const char* host, int32_t port,
                                bool forSTARTTLS, uint32_t flags,
                                uint32_t tlsFlags) {
   PRFileDesc* sock = PR_OpenTCPSocket(family);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_sock_null(sock ? 1u : 0u) != 0)
+    return NS_ERROR_OUT_OF_MEMORY;
+#else
   if (!sock) return NS_ERROR_OUT_OF_MEMORY;
+#endif
 
   nsresult rv =
       nsSSLIOLayerAddToSocket(family, host, port, proxy, originAttributes, sock,
@@ -1450,7 +1471,11 @@ void GatherCertificateCompressionTelemetry(SECStatus rv,
       break;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_comp_failed(rv, SECSuccess) != 0) {
+#else
   if (rv != SECSuccess) {
+#endif
     mozilla::glean::cert_compression::failures.Get(decoder).Add(1);
     return;
   }
@@ -1491,7 +1516,11 @@ SECStatus abridgedCertificateDecode(const SECItem* input, unsigned char* output,
   }
   // Pass 2 - Brotli with no dictionary
   UniqueSECItem tempBuffer(::SECITEM_AllocItem(nullptr, nullptr, outputLen));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_abridged_oom(tempBuffer ? 1u : 0u) != 0) {
+#else
   if (!tempBuffer) {
+#endif
     PR_SetError(SEC_ERROR_NO_MEMORY, 0);
     return SECFailure;
   }
@@ -1570,7 +1599,13 @@ SECStatus brotliCertificateDecode(const SECItem* input, unsigned char* output,
   BrotliDecoderResult result = BrotliDecoderDecompress(
       input->len, input->data, &uncompressedSize, output);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_brotli_failed(
+          static_cast<int32_t>(result),
+          static_cast<int32_t>(BROTLI_DECODER_RESULT_SUCCESS)) != 0) {
+#else
   if (result != BROTLI_DECODER_RESULT_SUCCESS) {
+#endif
     PR_SetError(SEC_ERROR_BAD_DATA, 0);
     return rv;
   }
@@ -1609,7 +1644,12 @@ static nsresult nsSSLIOLayerSetOptions(PRFileDesc* fd, bool forSTARTTLS,
                                        bool haveProxy, const char* host,
                                        int32_t port,
                                        NSSSocketControl* infoObject) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_disable_initial_sec(forSTARTTLS ? 1u : 0u,
+                                       haveProxy ? 1u : 0u) != 0) {
+#else
   if (forSTARTTLS || haveProxy) {
+#endif
     if (SECSuccess != SSL_OptionSet(fd, SSL_SECURITY, false)) {
       return NS_ERROR_FAILURE;
     }
@@ -1789,7 +1829,13 @@ static nsresult nsSSLIOLayerSetOptions(PRFileDesc* fd, bool forSTARTTLS,
   bool tls13 = range.max >= SSL_LIBRARY_VERSION_TLS_1_3;
 
   AutoTArray<SSLNamedGroup, 8> namedGroups;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_sec_nssio_enable_kyber(
+          StaticPrefs::security_tls_enable_kyber() ? 1u : 0u,
+          tls13 ? 1u : 0u) != 0) {
+#else
   if (StaticPrefs::security_tls_enable_kyber() && tls13) {
+#endif
     namedGroups.AppendElement(ssl_grp_kem_mlkem768x25519);
     additional_shares += 1;
   }
