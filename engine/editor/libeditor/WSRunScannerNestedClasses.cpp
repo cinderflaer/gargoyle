@@ -423,11 +423,29 @@ Maybe<WSRunScanner::TextFragmentData::BoundaryData> WSRunScanner::
   MOZ_ASSERT(aPoint.IsSetAndValid());
   MOZ_DIAGNOSTIC_ASSERT(aPoint.IsInTextNode());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool isWhiteSpaceCollapsible =
+      fb_widget_wsn2_end_ws_coll(
+          EditorUtils::IsWhiteSpacePreformatted(
+              *aPoint.template ContainerAs<Text>())
+              ? 1
+              : 0) != 0;
+  const bool isNewLineCollapsible =
+      fb_widget_wsn2_end_nl_coll(
+          isWhiteSpaceCollapsible ? 1 : 0,
+          isWhiteSpaceCollapsible
+              ? (EditorUtils::IsNewLinePreformatted(
+                     *aPoint.template ContainerAs<Text>())
+                     ? 1
+                     : 0)
+              : 0) != 0;
+#else
   const bool isWhiteSpaceCollapsible = !EditorUtils::IsWhiteSpacePreformatted(
       *aPoint.template ContainerAs<Text>());
   const bool isNewLineCollapsible =
       isWhiteSpaceCollapsible &&
       !EditorUtils::IsNewLinePreformatted(*aPoint.template ContainerAs<Text>());
+#endif
   const bool isNewLineLineBreak =
       EditorUtils::IsNewLinePreformatted(*aPoint.template ContainerAs<Text>());
   const CharacterDataBuffer& characterDataBuffer =
@@ -527,7 +545,11 @@ WSRunScanner::TextFragmentData::BoundaryData::ScanCollapsibleWhiteSpaceEndFrom(
   nsIContent* nextLeafContentOrBlock =
       HTMLEditUtils::GetNextLeafContentOrNextBlockElement(
           aPoint, leafNodeOptions, blockInlineCheck, &aAncestorLimiter);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_no_next(nextLeafContentOrBlock ? 1 : 0) != 0) {
+#else
   if (!nextLeafContentOrBlock) {
+#endif
     // No next content means that we reached aAncestorLimiter boundary.
     return BoundaryData(
         aPoint.template To<EditorDOMPoint>(),
@@ -538,29 +560,63 @@ WSRunScanner::TextFragmentData::BoundaryData::ScanCollapsibleWhiteSpaceEndFrom(
             : WSType::InlineEditingHostBoundary);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_shadow(
+          nextLeafContentOrBlock->GetShadowRootForSelection() ? 1 : 0) != 0)
+      [[unlikely]] {
+#else
   if (nextLeafContentOrBlock->GetShadowRootForSelection()) [[unlikely]] {
+#endif
     // If the leaf content is has a shadow root, we should treat the element is
     // an atomic content.
     return BoundaryData(aPoint, *nextLeafContentOrBlock,
                         WSType::SpecialContent);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_block(
+          HTMLEditUtils::IsBlockElement(
+              *nextLeafContentOrBlock,
+              UseComputedDisplayOutsideStyleIfAuto(blockInlineCheck))
+              ? 1
+              : 0) != 0) {
+#else
   if (HTMLEditUtils::IsBlockElement(
           *nextLeafContentOrBlock,
           UseComputedDisplayOutsideStyleIfAuto(blockInlineCheck))) {
+#endif
     // we encountered a new block.  therefore no more ws.
     return BoundaryData(aPoint, *nextLeafContentOrBlock,
                         WSType::OtherBlockBoundary);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_br(
+          nextLeafContentOrBlock->IsHTMLElement(nsGkAtoms::br) ? 1 : 0) != 0) {
+#else
   if (nextLeafContentOrBlock->IsHTMLElement(nsGkAtoms::br)) {
+#endif
     // <br>
     return BoundaryData(aPoint, *nextLeafContentOrBlock, WSType::BRElement);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool onlyEditNext = aOptions.contains(Option::OnlyEditableNodes);
+  if (fb_widget_wsn2_end_edit_mismatch(
+          onlyEditNext ? 1 : 0,
+          onlyEditNext
+              ? (HTMLEditUtils::IsSimplyEditableNode(*nextLeafContentOrBlock)
+                     ? 1
+                     : 0)
+              : 0,
+          onlyEditNext
+              ? (HTMLEditUtils::IsSimplyEditableNode(aAncestorLimiter) ? 1 : 0)
+              : 0) != 0) {
+#else
   if (aOptions.contains(Option::OnlyEditableNodes) &&
       HTMLEditUtils::IsSimplyEditableNode(*nextLeafContentOrBlock) !=
           HTMLEditUtils::IsSimplyEditableNode(aAncestorLimiter)) {
+#endif
     // Non-editable nodes (assuming the start content is editable).
     return BoundaryData(aPoint, *nextLeafContentOrBlock,
                         WSType::SpecialContent);
@@ -577,16 +633,26 @@ WSRunScanner::TextFragmentData::BoundaryData::ScanCollapsibleWhiteSpaceEndFrom(
                         WSType::EmptyInlineContainerElement);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_non_text(nextLeafContentOrBlock->IsText() ? 1 : 0) !=
+      0) {
+#else
   if (!nextLeafContentOrBlock->IsText()) {
+#endif
     // Other elements like <img>, etc.
     return BoundaryData(aPoint, *nextLeafContentOrBlock,
                         WSType::SpecialContent);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_empty_text(
+          nextLeafContentOrBlock->AsText()->DataBuffer().GetLength()) != 0) {
+#else
   if (!nextLeafContentOrBlock->AsText()->DataBuffer().GetLength()) {
+#endif
     // If it's an empty text node, keep looking for its next leaf content.
     // Note that even if the empty text node is preformatted, we should keep
-    // looking for the next one.
+    // looking for the previous one.
     return BoundaryData::ScanCollapsibleWhiteSpaceEndFrom(
         aOptions, EditorDOMPointInText(nextLeafContentOrBlock->AsText(), 0),
         aNBSPData, aAncestorLimiter);
@@ -595,7 +661,11 @@ WSRunScanner::TextFragmentData::BoundaryData::ScanCollapsibleWhiteSpaceEndFrom(
   Maybe<BoundaryData> endInTextNode =
       BoundaryData::ScanCollapsibleWhiteSpaceEndInTextNode(
           EditorDOMPointInText(nextLeafContentOrBlock->AsText(), 0), aNBSPData);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_end_has_in_text(endInTextNode.isSome() ? 1 : 0) != 0) {
+#else
   if (endInTextNode.isSome()) {
+#endif
     return endInTextNode.ref();
   }
 
@@ -609,19 +679,34 @@ WSRunScanner::TextFragmentData::BoundaryData::ScanCollapsibleWhiteSpaceEndFrom(
 
 const EditorDOMRange&
 WSRunScanner::TextFragmentData::InvisibleLeadingWhiteSpaceRangeRef() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_ilws_cached(mLeadingWhiteSpaceRange.isSome() ? 1 : 0) !=
+      0) {
+#else
   if (mLeadingWhiteSpaceRange.isSome()) {
+#endif
     return mLeadingWhiteSpaceRange.ref();
   }
 
   // If it's start of line, there is no invisible leading white-spaces.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_ilws_not_line_start(
+          StartsFromHardLineBreak() ? 1 : 0,
+          StartsFromInlineEditingHostBoundary() ? 1 : 0) != 0) {
+#else
   if (!StartsFromHardLineBreak() && !StartsFromInlineEditingHostBoundary()) {
+#endif
     mLeadingWhiteSpaceRange.emplace();
     return mLeadingWhiteSpaceRange.ref();
   }
 
   // If there is no NBSP, all of the given range is leading white-spaces.
   // Note that this result may be collapsed if there is no leading white-spaces.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_ilws_no_nbsp(mNBSPData.FoundNBSP() ? 1 : 0) != 0) {
+#else
   if (!mNBSPData.FoundNBSP()) {
+#endif
     MOZ_ASSERT(mStart.PointRef().IsSet() || mEnd.PointRef().IsSet());
     mLeadingWhiteSpaceRange.emplace(mStart.PointRef(), mEnd.PointRef());
     return mLeadingWhiteSpaceRange.ref();
@@ -637,14 +722,25 @@ WSRunScanner::TextFragmentData::InvisibleLeadingWhiteSpaceRangeRef() const {
 
 const EditorDOMRange&
 WSRunScanner::TextFragmentData::InvisibleTrailingWhiteSpaceRangeRef() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_itws_cached(mTrailingWhiteSpaceRange.isSome() ? 1 : 0) !=
+      0) {
+#else
   if (mTrailingWhiteSpaceRange.isSome()) {
+#endif
     return mTrailingWhiteSpaceRange.ref();
   }
 
   // If it's not immediately before a block boundary, there is no invisible
   // trailing white-spaces.  Note that a collapsible white-space before a <br>
   // element or a preformatted linefeed is visible.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_itws_not_line_end(
+          EndsByBlockBoundary() ? 1 : 0,
+          EndsByInlineEditingHostBoundary() ? 1 : 0) != 0) {
+#else
   if (!EndsByBlockBoundary() && !EndsByInlineEditingHostBoundary()) {
+#endif
     mTrailingWhiteSpaceRange.emplace();
     return mTrailingWhiteSpaceRange.ref();
   }
@@ -652,7 +748,11 @@ WSRunScanner::TextFragmentData::InvisibleTrailingWhiteSpaceRangeRef() const {
   // If there is no NBSP, all of the given range is trailing white-spaces.
   // Note that this result may be collapsed if there is no trailing white-
   // spaces.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_itws_no_nbsp(mNBSPData.FoundNBSP() ? 1 : 0) != 0) {
+#else
   if (!mNBSPData.FoundNBSP()) {
+#endif
     MOZ_ASSERT(mStart.PointRef().IsSet() || mEnd.PointRef().IsSet());
     mTrailingWhiteSpaceRange.emplace(mStart.PointRef(), mEnd.PointRef());
     return mTrailingWhiteSpaceRange.ref();
@@ -680,14 +780,26 @@ WSRunScanner::TextFragmentData::InvisibleTrailingWhiteSpaceRangeRef() const {
 EditorDOMRangeInTexts
 WSRunScanner::TextFragmentData::GetNonCollapsedRangeInTexts(
     const EditorDOMRange& aRange) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gncr_not_pos(aRange.IsPositioned() ? 1 : 0) != 0) {
+#else
   if (!aRange.IsPositioned()) {
+#endif
     return EditorDOMRangeInTexts();
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gncr_collapsed(aRange.Collapsed() ? 1 : 0) != 0) {
+#else
   if (aRange.Collapsed()) {
+#endif
     // If collapsed, we can do nothing.
     return EditorDOMRangeInTexts();
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gncr_in_texts(aRange.IsInTextNodes() ? 1 : 0) != 0) {
+#else
   if (aRange.IsInTextNodes()) {
+#endif
     // Note that this may return a range which don't include any invisible
     // white-spaces due to empty text nodes.
     return aRange.GetAsInTexts();
@@ -699,11 +811,20 @@ WSRunScanner::TextFragmentData::GetNonCollapsedRangeInTexts(
           : GetInclusiveNextCharPoint<EditorDOMPointInText>(
                 aRange.StartRef(),
                 ShouldIgnoreNonEditableSiblingsOrDescendants(mOptions));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gncr_no_first(firstPoint.IsSet() ? 1 : 0) != 0) {
+#else
   if (!firstPoint.IsSet()) {
+#endif
     return EditorDOMRangeInTexts();
   }
   EditorDOMPointInText endPoint;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gncr_end_in_text(aRange.EndRef().IsInTextNode() ? 1 : 0) !=
+      0) {
+#else
   if (aRange.EndRef().IsInTextNode()) {
+#endif
     endPoint = aRange.EndRef().AsInText();
   } else {
     // FYI: GetPreviousCharPoint() returns last character's point of preceding
@@ -715,7 +836,12 @@ WSRunScanner::TextFragmentData::GetNonCollapsedRangeInTexts(
       MOZ_ALWAYS_TRUE(endPoint.AdvanceOffset());
     }
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gncr_bad_end(endPoint.IsSet() ? 1 : 0,
+                                  firstPoint == endPoint ? 1 : 0) != 0) {
+#else
   if (!endPoint.IsSet() || firstPoint == endPoint) {
+#endif
     return EditorDOMRangeInTexts();
   }
   return EditorDOMRangeInTexts(firstPoint, endPoint);
@@ -723,7 +849,12 @@ WSRunScanner::TextFragmentData::GetNonCollapsedRangeInTexts(
 
 const WSRunScanner::VisibleWhiteSpacesData&
 WSRunScanner::TextFragmentData::VisibleWhiteSpacesDataRef() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_vws_cached(mVisibleWhiteSpacesData.isSome() ? 1 : 0) !=
+      0) {
+#else
   if (mVisibleWhiteSpacesData.isSome()) {
+#endif
     return mVisibleWhiteSpacesData.ref();
   }
 
@@ -747,7 +878,13 @@ WSRunScanner::TextFragmentData::VisibleWhiteSpacesDataRef() const {
         !EndsByBRElement() &&
         !EndsByPreformattedLineBreakFollowedByBlockBoundary();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_widget_wsn2_vws_all_vis(
+            mayHaveInvisibleLeadingSpace ? 1 : 0,
+            mayHaveInvisibleTrailingWhiteSpace ? 1 : 0) != 0) {
+#else
     if (!mayHaveInvisibleLeadingSpace && !mayHaveInvisibleTrailingWhiteSpace) {
+#endif
       VisibleWhiteSpacesData visibleWhiteSpaces;
       if (mStart.PointRef().IsSet()) {
         visibleWhiteSpaces.SetStartPoint(mStart.PointRef());
@@ -769,9 +906,16 @@ WSRunScanner::TextFragmentData::VisibleWhiteSpacesDataRef() const {
   const bool maybeHaveLeadingWhiteSpaces =
       leadingWhiteSpaceRange.StartRef().IsSet() ||
       leadingWhiteSpaceRange.EndRef().IsSet();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_vws_lead_covers(
+          maybeHaveLeadingWhiteSpaces ? 1 : 0,
+          leadingWhiteSpaceRange.StartRef() == mStart.PointRef() ? 1 : 0,
+          leadingWhiteSpaceRange.EndRef() == mEnd.PointRef() ? 1 : 0) != 0) {
+#else
   if (maybeHaveLeadingWhiteSpaces &&
       leadingWhiteSpaceRange.StartRef() == mStart.PointRef() &&
       leadingWhiteSpaceRange.EndRef() == mEnd.PointRef()) {
+#endif
     mVisibleWhiteSpacesData.emplace(VisibleWhiteSpacesData());
     return mVisibleWhiteSpacesData.ref();
   }
@@ -780,14 +924,27 @@ WSRunScanner::TextFragmentData::VisibleWhiteSpacesDataRef() const {
   const bool maybeHaveTrailingWhiteSpaces =
       trailingWhiteSpaceRange.StartRef().IsSet() ||
       trailingWhiteSpaceRange.EndRef().IsSet();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_vws_trail_covers(
+          maybeHaveTrailingWhiteSpaces ? 1 : 0,
+          trailingWhiteSpaceRange.StartRef() == mStart.PointRef() ? 1 : 0,
+          trailingWhiteSpaceRange.EndRef() == mEnd.PointRef() ? 1 : 0) != 0) {
+#else
   if (maybeHaveTrailingWhiteSpaces &&
       trailingWhiteSpaceRange.StartRef() == mStart.PointRef() &&
       trailingWhiteSpaceRange.EndRef() == mEnd.PointRef()) {
+#endif
     mVisibleWhiteSpacesData.emplace(VisibleWhiteSpacesData());
     return mVisibleWhiteSpacesData.ref();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_vws_not_line_start(
+          StartsFromHardLineBreak() ? 1 : 0,
+          StartsFromInlineEditingHostBoundary() ? 1 : 0) != 0) {
+#else
   if (!StartsFromHardLineBreak() && !StartsFromInlineEditingHostBoundary()) {
+#endif
     VisibleWhiteSpacesData visibleWhiteSpaces;
     if (mStart.PointRef().IsSet()) {
       visibleWhiteSpaces.SetStartPoint(mStart.PointRef());
@@ -816,7 +973,13 @@ WSRunScanner::TextFragmentData::VisibleWhiteSpacesDataRef() const {
     visibleWhiteSpaces.SetStartPoint(leadingWhiteSpaceRange.EndRef());
   }
   visibleWhiteSpaces.SetStartFromLeadingWhiteSpaces();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_vws_not_line_end(
+          EndsByBlockBoundary() ? 1 : 0,
+          EndsByInlineEditingHostBoundary() ? 1 : 0) != 0) {
+#else
   if (!EndsByBlockBoundary() && !EndsByInlineEditingHostBoundary()) {
+#endif
     // then no trailing ws.  this normal run ends the overall ws run.
     if (mEnd.PointRef().IsSet()) {
       visibleWhiteSpaces.SetEndPoint(mEnd.PointRef());
@@ -855,7 +1018,12 @@ WSRunScanner::TextFragmentData::GetReplaceRangeDataAtEndOfDeletionRange(
   MOZ_ASSERT(endToDelete.IsSetAndValid());
   MOZ_ASSERT(startToDelete.EqualsOrIsBefore(endToDelete));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grre_end_before(
+          EndRef().EqualsOrIsBefore(endToDelete) ? 1 : 0) != 0) {
+#else
   if (EndRef().EqualsOrIsBefore(endToDelete)) {
+#endif
     return ReplaceRangeData();
   }
 
@@ -863,7 +1031,12 @@ WSRunScanner::TextFragmentData::GetReplaceRangeDataAtEndOfDeletionRange(
   // to remove it for making them not visible.
   const EditorDOMRange invisibleTrailingWhiteSpaceRangeAtEnd =
       GetNewInvisibleTrailingWhiteSpaceRangeIfSplittingAt(endToDelete);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grre_inv_trail(
+          invisibleTrailingWhiteSpaceRangeAtEnd.IsPositioned() ? 1 : 0) != 0) {
+#else
   if (invisibleTrailingWhiteSpaceRangeAtEnd.IsPositioned()) {
+#endif
     if (invisibleTrailingWhiteSpaceRangeAtEnd.Collapsed()) {
       return ReplaceRangeData();
     }
@@ -877,15 +1050,32 @@ WSRunScanner::TextFragmentData::GetReplaceRangeDataAtEndOfDeletionRange(
   // white-spaces with an NBSP.
   const VisibleWhiteSpacesData& nonPreformattedVisibleWhiteSpacesAtEnd =
       VisibleWhiteSpacesDataRef();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grre_not_init(
+          nonPreformattedVisibleWhiteSpacesAtEnd.IsInitialized() ? 1 : 0) != 0) {
+#else
   if (!nonPreformattedVisibleWhiteSpacesAtEnd.IsInitialized()) {
+#endif
     return ReplaceRangeData();
   }
   const PointPosition pointPositionWithNonPreformattedVisibleWhiteSpacesAtEnd =
       nonPreformattedVisibleWhiteSpacesAtEnd.ComparePoint(endToDelete);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grre_bad_pos(
+          pointPositionWithNonPreformattedVisibleWhiteSpacesAtEnd ==
+                  PointPosition::StartOfFragment
+              ? 1
+              : 0,
+          pointPositionWithNonPreformattedVisibleWhiteSpacesAtEnd ==
+                  PointPosition::MiddleOfFragment
+              ? 1
+              : 0) != 0) {
+#else
   if (pointPositionWithNonPreformattedVisibleWhiteSpacesAtEnd !=
           PointPosition::StartOfFragment &&
       pointPositionWithNonPreformattedVisibleWhiteSpacesAtEnd !=
           PointPosition::MiddleOfFragment) {
+#endif
     return ReplaceRangeData();
   }
   // If start of deleting range follows white-spaces or end of delete
@@ -931,7 +1121,12 @@ WSRunScanner::TextFragmentData::GetReplaceRangeDataAtStartOfDeletionRange(
   MOZ_ASSERT(endToDelete.IsSetAndValid());
   MOZ_ASSERT(startToDelete.EqualsOrIsBefore(endToDelete));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grrs_start_before(
+          startToDelete.EqualsOrIsBefore(StartRef()) ? 1 : 0) != 0) {
+#else
   if (startToDelete.EqualsOrIsBefore(StartRef())) {
+#endif
     return ReplaceRangeData();
   }
 
@@ -940,7 +1135,12 @@ WSRunScanner::TextFragmentData::GetReplaceRangeDataAtStartOfDeletionRange(
 
   // If deleting range follows invisible leading white-spaces, we need to
   // remove them for making them not visible.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grrs_inv_lead(
+          invisibleLeadingWhiteSpaceRangeAtStart.IsPositioned() ? 1 : 0) != 0) {
+#else
   if (invisibleLeadingWhiteSpaceRangeAtStart.IsPositioned()) {
+#endif
     if (invisibleLeadingWhiteSpaceRangeAtStart.Collapsed()) {
       return ReplaceRangeData();
     }
@@ -954,16 +1154,34 @@ WSRunScanner::TextFragmentData::GetReplaceRangeDataAtStartOfDeletionRange(
   // an NBSP.
   const VisibleWhiteSpacesData& nonPreformattedVisibleWhiteSpacesAtStart =
       VisibleWhiteSpacesDataRef();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grrs_not_init(
+          nonPreformattedVisibleWhiteSpacesAtStart.IsInitialized() ? 1 : 0) !=
+      0) {
+#else
   if (!nonPreformattedVisibleWhiteSpacesAtStart.IsInitialized()) {
+#endif
     return ReplaceRangeData();
   }
   const PointPosition
       pointPositionWithNonPreformattedVisibleWhiteSpacesAtStart =
           nonPreformattedVisibleWhiteSpacesAtStart.ComparePoint(startToDelete);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_grrs_bad_pos(
+          pointPositionWithNonPreformattedVisibleWhiteSpacesAtStart ==
+                  PointPosition::MiddleOfFragment
+              ? 1
+              : 0,
+          pointPositionWithNonPreformattedVisibleWhiteSpacesAtStart ==
+                  PointPosition::EndOfFragment
+              ? 1
+              : 0) != 0) {
+#else
   if (pointPositionWithNonPreformattedVisibleWhiteSpacesAtStart !=
           PointPosition::MiddleOfFragment &&
       pointPositionWithNonPreformattedVisibleWhiteSpacesAtStart !=
           PointPosition::EndOfFragment) {
+#endif
     return ReplaceRangeData();
   }
   // If end of the deleting range is (was) followed by white-spaces or
@@ -1006,7 +1224,13 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetInclusiveNextCharPoint(
     const nsIContent* aFollowingLimiterContent /* = nullptr */) {
   MOZ_ASSERT(aPoint.IsSetAndValid());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_widget_wsn2_ginc_not_content(aPoint.IsInContentNode() ? 1
+                                                                        : 0) !=
+                 0)) {
+#else
   if (NS_WARN_IF(!aPoint.IsInContentNode())) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1061,7 +1285,11 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetInclusiveNextCharPoint(
     }
     return EditorRawDOMPoint(leafContent, 0);
   }();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_ginc_no_child(point.IsSet() ? 1 : 0) != 0) {
+#else
   if (!point.IsSet()) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1075,7 +1303,12 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetInclusiveNextCharPoint(
     return EditorDOMPointType(point.ContainerAs<Text>(), point.Offset());
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_ginc_is_limiter(
+          point.GetContainer() == aFollowingLimiterContent ? 1 : 0) != 0) {
+#else
   if (point.GetContainer() == aFollowingLimiterContent) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1088,8 +1321,15 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetInclusiveNextCharPoint(
                   ? kScanEditableRootAncestorTypes
                   : kScanAnyRootAncestorTypes,
               blockInlineCheck);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_widget_wsn2_ginc_no_root(
+                     editableBlockElementOrInlineEditingHostOrNonEditableRootElement
+                         ? 1
+                         : 0) != 0)) {
+#else
   if (NS_WARN_IF(
           !editableBlockElementOrInlineEditingHostOrNonEditableRootElement)) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1130,7 +1370,13 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetPreviousCharPoint(
     const nsIContent* aPrecedingLimiterContent /* = nullptr */) {
   MOZ_ASSERT(aPoint.IsSetAndValid());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_widget_wsn2_gpc_not_content(aPoint.IsInContentNode() ? 1
+                                                                       : 0) !=
+                 0)) {
+#else
   if (NS_WARN_IF(!aPoint.IsInContentNode())) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1187,7 +1433,11 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetPreviousCharPoint(
     }
     return EditorRawDOMPoint::AtEndOf(*leafContent);
   }();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gpc_no_point(point.IsSet() ? 1 : 0) != 0) {
+#else
   if (!point.IsSet()) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1202,7 +1452,12 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetPreviousCharPoint(
     return EditorDOMPointType(point.ContainerAs<Text>(), point.Offset() - 1);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gpc_is_limiter(
+          point.GetContainer() == aPrecedingLimiterContent ? 1 : 0) != 0) {
+#else
   if (point.GetContainer() == aPrecedingLimiterContent) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1215,8 +1470,15 @@ EditorDOMPointType WSRunScanner::TextFragmentData::GetPreviousCharPoint(
                   ? kScanEditableRootAncestorTypes
                   : kScanAnyRootAncestorTypes,
               blockInlineCheck);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_widget_wsn2_gpc_no_root(
+                     editableBlockElementOrInlineEditingHostOrNonEditableRootElement
+                         ? 1
+                         : 0) != 0)) {
+#else
   if (NS_WARN_IF(
           !editableBlockElementOrInlineEditingHostOrNonEditableRootElement)) {
+#endif
     return EditorDOMPointType();
   }
 
@@ -1317,7 +1579,12 @@ WSRunScanner::TextFragmentData::GetEndOfCollapsibleASCIIWhiteSpaces(
 
   // If it's not the last character in the text node, let's scan following
   // characters in it.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gec_not_last(
+          aPointAtASCIIWhiteSpace.IsAtLastContent() ? 1 : 0) != 0) {
+#else
   if (!aPointAtASCIIWhiteSpace.IsAtLastContent()) {
+#endif
     const EditorDOMPointInText atNextVisibleChar(
         ScanNextNonCollapsibleChar(aPointAtASCIIWhiteSpace));
     if (atNextVisibleChar.IsSet()) {
@@ -1437,7 +1704,12 @@ WSRunScanner::TextFragmentData::GetFirstASCIIWhiteSpacePointCollapsedTo(
   };
 
   // If there is some characters before it, scan it in the text node first.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gfc_not_start(
+          aPointAtASCIIWhiteSpace.IsStartOfContainer() ? 1 : 0) != 0) {
+#else
   if (!aPointAtASCIIWhiteSpace.IsStartOfContainer()) {
+#endif
     EditorDOMPointInText atFirstASCIIWhiteSpace(
         ScanPreviousNonCollapsibleChar(aPointAtASCIIWhiteSpace));
     if (atFirstASCIIWhiteSpace.IsSet()) {
@@ -1505,10 +1777,27 @@ EditorDOMPointInText WSRunScanner::TextFragmentData::
   // inserted object.
   const auto atPreviousChar = GetPreviousCharPoint<EditorDOMPointInText>(
       aPointToInsert, ShouldIgnoreNonEditableSiblingsOrDescendants(mOptions));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_gpnb_skip(
+          atPreviousChar.IsSet() ? 1 : 0,
+          atPreviousChar.IsSet() ? (atPreviousChar.IsEndOfContainer() ? 1 : 0)
+                                 : 0,
+          atPreviousChar.IsSet() && !atPreviousChar.IsEndOfContainer()
+              ? (atPreviousChar.IsCharNBSP() ? 1 : 0)
+              : 0,
+          atPreviousChar.IsSet() && !atPreviousChar.IsEndOfContainer() &&
+                  atPreviousChar.IsCharNBSP()
+              ? (EditorUtils::IsWhiteSpacePreformatted(
+                     *atPreviousChar.ContainerAs<Text>())
+                     ? 1
+                     : 0)
+              : 0) != 0) {
+#else
   if (!atPreviousChar.IsSet() || atPreviousChar.IsEndOfContainer() ||
       !atPreviousChar.IsCharNBSP() ||
       EditorUtils::IsWhiteSpacePreformatted(
           *atPreviousChar.ContainerAs<Text>())) {
+#endif
     return EditorDOMPointInText();
   }
 
@@ -1519,10 +1808,25 @@ EditorDOMPointInText WSRunScanner::TextFragmentData::
   if (atPreviousCharOfPreviousChar.IsSet()) {
     // If the previous char is in different text node and it's preformatted,
     // we shouldn't touch it.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_widget_wsn2_gpnb_diff_pre(
+            atPreviousChar.ContainerAs<Text>() !=
+                    atPreviousCharOfPreviousChar.ContainerAs<Text>()
+                ? 1
+                : 0,
+            atPreviousChar.ContainerAs<Text>() !=
+                    atPreviousCharOfPreviousChar.ContainerAs<Text>()
+                ? (EditorUtils::IsWhiteSpacePreformatted(
+                       *atPreviousCharOfPreviousChar.ContainerAs<Text>())
+                       ? 1
+                       : 0)
+                : 0) != 0) {
+#else
     if (atPreviousChar.ContainerAs<Text>() !=
             atPreviousCharOfPreviousChar.ContainerAs<Text>() &&
         EditorUtils::IsWhiteSpacePreformatted(
             *atPreviousCharOfPreviousChar.ContainerAs<Text>())) {
+#endif
       return EditorDOMPointInText();
     }
     // If the previous char of the NBSP at previous position of aPointToInsert
@@ -1566,9 +1870,25 @@ EditorDOMPointInText WSRunScanner::TextFragmentData::
   // before it.  What is before it now will end up before the inserted text.
   const auto atNextChar = GetInclusiveNextCharPoint<EditorDOMPointInText>(
       aPointToInsert, ShouldIgnoreNonEditableSiblingsOrDescendants(mOptions));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_widget_wsn2_ginb_skip(
+          atNextChar.IsSet() ? 1 : 0,
+          atNextChar.IsSet() ? (atNextChar.IsEndOfContainer() ? 1 : 0) : 0,
+          atNextChar.IsSet() && !atNextChar.IsEndOfContainer()
+              ? (atNextChar.IsCharNBSP() ? 1 : 0)
+              : 0,
+          atNextChar.IsSet() && !atNextChar.IsEndOfContainer() &&
+                  atNextChar.IsCharNBSP()
+              ? (EditorUtils::IsWhiteSpacePreformatted(
+                     *atNextChar.ContainerAs<Text>())
+                     ? 1
+                     : 0)
+              : 0) != 0) {
+#else
   if (!atNextChar.IsSet() || NS_WARN_IF(atNextChar.IsEndOfContainer()) ||
       !atNextChar.IsCharNBSP() ||
       EditorUtils::IsWhiteSpacePreformatted(*atNextChar.ContainerAs<Text>())) {
+#endif
     return EditorDOMPointInText();
   }
 
@@ -1579,10 +1899,25 @@ EditorDOMPointInText WSRunScanner::TextFragmentData::
   if (atNextCharOfNextCharOfNBSP.IsSet()) {
     // If the next char is in different text node and it's preformatted,
     // we shouldn't touch it.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_widget_wsn2_ginb_diff_pre(
+            atNextChar.ContainerAs<Text>() !=
+                    atNextCharOfNextCharOfNBSP.ContainerAs<Text>()
+                ? 1
+                : 0,
+            atNextChar.ContainerAs<Text>() !=
+                    atNextCharOfNextCharOfNBSP.ContainerAs<Text>()
+                ? (EditorUtils::IsWhiteSpacePreformatted(
+                       *atNextCharOfNextCharOfNBSP.ContainerAs<Text>())
+                       ? 1
+                       : 0)
+                : 0) != 0) {
+#else
     if (atNextChar.ContainerAs<Text>() !=
             atNextCharOfNextCharOfNBSP.ContainerAs<Text>() &&
         EditorUtils::IsWhiteSpacePreformatted(
             *atNextCharOfNextCharOfNBSP.ContainerAs<Text>())) {
+#endif
       return EditorDOMPointInText();
     }
     // If following character of an NBSP is an ASCII white-space, we don't

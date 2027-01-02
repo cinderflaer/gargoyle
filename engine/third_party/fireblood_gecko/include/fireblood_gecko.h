@@ -25576,6 +25576,56 @@ uint8_t fb_widget_acra_eafr_no_ext(uint8_t has_ext, uint8_t positioned);
 uint8_t fb_widget_acra_meaf_skip_pref(uint8_t pref_on, uint8_t is_dbl);
 uint8_t fb_widget_acra_meaf_no_range(uint8_t has_r, uint8_t pos, uint8_t collapsed);
 uint8_t fb_widget_acra_meaf_ws_skip(uint8_t is_nothing, uint8_t is_text, uint8_t is_end);
+uint8_t fb_widget_wsn2_end_ws_coll(uint8_t is_pre);
+uint8_t fb_widget_wsn2_end_nl_coll(uint8_t ws_coll, uint8_t nl_pre);
+uint8_t fb_widget_wsn2_end_no_next(uint8_t has_next);
+uint8_t fb_widget_wsn2_end_shadow(uint8_t has_sr);
+uint8_t fb_widget_wsn2_end_block(uint8_t is_block);
+uint8_t fb_widget_wsn2_end_br(uint8_t is_br);
+uint8_t fb_widget_wsn2_end_edit_mismatch(uint8_t only_ed, uint8_t leaf_ed, uint8_t anc_ed);
+uint8_t fb_widget_wsn2_end_non_text(uint8_t is_text);
+uint8_t fb_widget_wsn2_end_empty_text(uint32_t len);
+uint8_t fb_widget_wsn2_end_has_in_text(uint8_t is_some);
+uint8_t fb_widget_wsn2_ilws_cached(uint8_t is_some);
+uint8_t fb_widget_wsn2_ilws_not_line_start(uint8_t hard_lb, uint8_t inline_host);
+uint8_t fb_widget_wsn2_ilws_no_nbsp(uint8_t found);
+uint8_t fb_widget_wsn2_itws_cached(uint8_t is_some);
+uint8_t fb_widget_wsn2_itws_not_line_end(uint8_t block_b, uint8_t inline_host);
+uint8_t fb_widget_wsn2_itws_no_nbsp(uint8_t found);
+uint8_t fb_widget_wsn2_gncr_not_pos(uint8_t pos);
+uint8_t fb_widget_wsn2_gncr_collapsed(uint8_t coll);
+uint8_t fb_widget_wsn2_gncr_in_texts(uint8_t in_texts);
+uint8_t fb_widget_wsn2_gncr_no_first(uint8_t is_set);
+uint8_t fb_widget_wsn2_gncr_end_in_text(uint8_t in_text);
+uint8_t fb_widget_wsn2_gncr_bad_end(uint8_t is_set, uint8_t eq_first);
+uint8_t fb_widget_wsn2_vws_cached(uint8_t is_some);
+uint8_t fb_widget_wsn2_vws_all_vis(uint8_t may_lead, uint8_t may_trail);
+uint8_t fb_widget_wsn2_vws_lead_covers(uint8_t maybe, uint8_t s_eq, uint8_t e_eq);
+uint8_t fb_widget_wsn2_vws_trail_covers(uint8_t maybe, uint8_t s_eq, uint8_t e_eq);
+uint8_t fb_widget_wsn2_vws_not_line_start(uint8_t hard_lb, uint8_t inline_host);
+uint8_t fb_widget_wsn2_vws_not_line_end(uint8_t block_b, uint8_t inline_host);
+uint8_t fb_widget_wsn2_grre_end_before(uint8_t is_before);
+uint8_t fb_widget_wsn2_grre_inv_trail(uint8_t pos);
+uint8_t fb_widget_wsn2_grre_not_init(uint8_t is_init);
+uint8_t fb_widget_wsn2_grre_bad_pos(uint8_t is_start, uint8_t is_mid);
+uint8_t fb_widget_wsn2_grrs_start_before(uint8_t is_before);
+uint8_t fb_widget_wsn2_grrs_inv_lead(uint8_t pos);
+uint8_t fb_widget_wsn2_grrs_not_init(uint8_t is_init);
+uint8_t fb_widget_wsn2_grrs_bad_pos(uint8_t is_mid, uint8_t is_end);
+uint8_t fb_widget_wsn2_ginc_not_content(uint8_t in_content);
+uint8_t fb_widget_wsn2_ginc_no_child(uint8_t is_set);
+uint8_t fb_widget_wsn2_ginc_is_limiter(uint8_t same);
+uint8_t fb_widget_wsn2_ginc_no_root(uint8_t has_root);
+uint8_t fb_widget_wsn2_gpc_not_content(uint8_t in_content);
+uint8_t fb_widget_wsn2_gpc_no_point(uint8_t is_set);
+uint8_t fb_widget_wsn2_gpc_is_limiter(uint8_t same);
+uint8_t fb_widget_wsn2_gpc_no_root(uint8_t has_root);
+uint8_t fb_widget_wsn2_gec_not_last(uint8_t is_last);
+uint8_t fb_widget_wsn2_gfc_not_start(uint8_t is_start);
+uint8_t fb_widget_wsn2_gpnb_skip(uint8_t is_set, uint8_t is_end, uint8_t is_nbsp, uint8_t is_pre);
+uint8_t fb_widget_wsn2_gpnb_diff_pre(uint8_t diff_node, uint8_t is_pre);
+uint8_t fb_widget_wsn2_ginb_skip(uint8_t is_set, uint8_t is_end, uint8_t is_nbsp, uint8_t is_pre);
+uint8_t fb_widget_wsn2_ginb_diff_pre(uint8_t diff_node, uint8_t is_pre);
 
 /* Wave 47: StandardURL, Cache2 Metadata/Chunk/Telemetry/AltData & TXTToHTML (Pure Blood) */
 int32_t fb_url_is_ascii_domain_safe(
@@ -32027,6 +32077,62 @@ int32_t fb_net_wsc_deflate_eligible(uint32_t has_comp, uint32_t is_str, uint32_t
 int32_t fb_net_wsc_dynamic_grow(uint32_t dyn_size, uint32_t need_size);
 int32_t fb_net_wsc_cleanup_rm_log(uint32_t has_svc, uint32_t is_pb);
 int32_t fb_net_wsc_stop_already(uint32_t stopped);
+
+/* ---------- GARGO Wave 126: DocumentLoadListener, Http3Session, nsHostResolver, CacheEntry, WebSocketChannel ---------- */
+int32_t fb_net_dll4_clone_with_load_ctx(uint32_t has_base_channel, uint32_t has_load_ctx);
+int32_t fb_net_dll4_valid_open_where(int32_t where_val, int32_t cur_win, int32_t new_win, int32_t new_tab);
+int32_t fb_net_dll4_non_doc_open_current(uint32_t is_doc_load);
+int32_t fb_net_dll4_not_attachment(uint32_t disp_failed, uint32_t disp, uint32_t attachment_disp);
+int32_t fb_net_dll4_toplevel_switch_blocked(uint32_t has_elem, uint32_t has_attr);
+int32_t fb_net_dll4_windowless_no_switch(uint32_t has_elem, uint32_t is_windowless);
+int32_t fb_net_dll4_remote_type_compatible(uint32_t types_eq, uint32_t replace_bc);
+int32_t fb_net_dll4_subframe_non_remote(uint32_t has_parent_win, uint32_t target_is_not_remote);
+int32_t fb_net_dll4_switching_to_parent(uint32_t target_is_not_remote, uint32_t cur_is_not_remote);
+int32_t fb_net_dll4_upgrade_bc_invalid(uint32_t is_discarded, uint32_t parent_mismatch);
+
+int32_t fb_net_h3s3_has_bytes_written(uint64_t bytes_written);
+int32_t fb_net_h3s3_has_0rtt_timeout(uint32_t timeout);
+int32_t fb_net_h3s3_0rtt_expired(double elapsed_ms, double timeout_ms);
+int32_t fb_net_h3s3_timer_is_noop(uint64_t timeout_us, uint64_t max_u64);
+int32_t fb_net_h3s3_cap_0rtt_timeout(uint32_t rem_pos, uint32_t timeout_gt_rem);
+int32_t fb_net_h3s3_new_connect_udp(uint32_t has_trans, uint32_t is_h3_proxy, uint32_t is_in_tunnel);
+int32_t fb_net_h3s3_arm_trr_no_input(uint32_t is_trr, uint32_t no_input_null);
+int32_t fb_net_h3s3_can_reuse(uint32_t can_send, uint32_t goaway, uint32_t should_close, uint32_t has_wt);
+int32_t fb_net_h3s3_blocked_queue_empty(uint64_t queue_size);
+int32_t fb_net_h3s3_reuse_idle_conn(uint64_t tx_count, uint32_t hash_empty);
+
+int32_t fb_net_hres3_should_trr_lookup(uint32_t mode, uint32_t disabled_mode, uint32_t flags, uint32_t disable_trr_flag, uint32_t svc_not_ready);
+int32_t fb_net_hres3_should_refresh(uint32_t is_grace, uint32_t refresh_neg, uint32_t is_resolving, uint32_t refresh_for_neg);
+int32_t fb_net_hres3_rrset_null(uint32_t has_r1, uint32_t has_r2);
+int32_t fb_net_hres3_rrset_resolver_diff(uint32_t t1, uint32_t t2);
+int32_t fb_net_hres3_rrset_trr_type_diff(uint32_t t1, uint32_t t2);
+int32_t fb_net_hres3_rrset_len_diff(uint64_t len1, uint64_t len2);
+int32_t fb_net_hres3_skip_trr_retry(uint32_t status_ok, uint32_t mode, uint32_t trr_first_mode, uint32_t status, uint32_t def_unknown);
+int32_t fb_net_hres3_trr_attempts_exceeded(uint32_t attempts);
+int32_t fb_net_hres3_resolve_again(uint32_t flag_set, uint32_t status, uint32_t abort_status, uint32_t res_type, uint32_t native_type);
+int32_t fb_net_hres3_trr_non_host_error(uint32_t failed, uint32_t status, uint32_t err_unknown, uint32_t err_def_unknown);
+
+int32_t fb_net_ce3_use_phantom_out(uint32_t has_stream, uint32_t is_doomed);
+int32_t fb_net_ce3_promote_to_ready(uint32_t state, uint32_t ready_state);
+int32_t fb_net_ce3_alt_out_unavail(uint32_t has_data, uint32_t state, uint32_t ready_state, uint32_t has_out, uint32_t is_doomed);
+int32_t fb_net_ce3_already_dooming(uint32_t is_doomed, uint32_t has_cb);
+int32_t fb_net_ce3_is_writing_state(uint32_t state, uint32_t writing_state);
+int32_t fb_net_ce3_skip_purge_mem_only(uint32_t use_disk);
+int32_t fb_net_ce3_purge_busy_or_fresh(uint32_t state, uint32_t writing_state, uint32_t loading_state, double frecency);
+int32_t fb_net_ce3_doom_should_kill(uint32_t handles, uint32_t has_writer);
+int32_t fb_net_ce3_bg_op_dispatch(uint32_t on_mgmt, uint32_t force_async);
+int32_t fb_net_ce3_has_frecency_op(uint32_t ops, uint32_t frecency_flag);
+
+int32_t fb_net_wsc6_abort_is_stopped(uint32_t stopped);
+int32_t fb_net_wsc6_need_inc_session(uint32_t incremented);
+int32_t fb_net_wsc6_ext_invalid_head(uint32_t has_tokens, uint32_t is_pmd);
+int32_t fb_net_wsc6_ext_no_delim(int32_t delim_pos, int32_t not_found);
+int32_t fb_net_wsc6_ext_srv_win_dup(int32_t win_bits);
+int32_t fb_net_wsc6_ext_cli_win_unset(int32_t win_bits);
+int32_t fb_net_wsc6_handle_ext_failed(uint32_t rv_failed);
+int32_t fb_net_wsc6_setup_has_origin(uint32_t origin_empty);
+int32_t fb_net_wsc6_setup_has_proto(uint32_t proto_empty);
+int32_t fb_net_wsc6_admission_no_proxy(uint32_t has_pps);
 
 /* ---------- GARGO Wave 4: PLDHashTable / nsTArray / Props / WildCard ---------- */
 
