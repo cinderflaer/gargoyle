@@ -25887,6 +25887,58 @@ int32_t fb_widget_tesah2_mt_trunc_len(int32_t max_len, uint32_t new_len);
 int32_t fb_widget_tesah2_mt_surr_adjust(int32_t len, uint8_t is_pair);
 uint8_t fb_widget_tesah2_can_echo_pw(uint8_t echo_pref, uint8_t prevented, uint8_t is_drop, uint8_t is_paste);
 
+/* Wave 96: CSSEditUtils.cpp (50 exports: fb_widget_ceu_*) */
+uint8_t fb_widget_ceu_same_has_in(uint8_t has_in);
+uint8_t fb_widget_ceu_ext_has_in(uint8_t has_in);
+uint8_t fb_widget_ceu_ext_has_pre(uint8_t has_pre);
+uint8_t fb_widget_ceu_ext_has_app(uint8_t has_app);
+uint8_t fb_widget_ceu_len_has_pct(int32_t find_res);
+uint8_t fb_widget_ceu_is_css_inline_font(uint8_t is_font, uint8_t is_color, uint8_t is_face);
+uint8_t fb_widget_ceu_is_css_body_attr(uint8_t is_body, uint8_t is_text, uint8_t is_bg, uint8_t is_bgc);
+uint8_t fb_widget_ceu_is_css_td_th(uint8_t is_td, uint8_t is_th, uint8_t is_h, uint8_t is_w, uint8_t is_nw);
+uint8_t fb_widget_ceu_is_css_table_dim(uint8_t is_tbl, uint8_t is_h, uint8_t is_w);
+uint8_t fb_widget_ceu_is_css_hr_dim(uint8_t is_hr, uint8_t is_sz, uint8_t is_w);
+uint8_t fb_widget_ceu_is_css_list_type(uint8_t is_type, uint8_t is_ol, uint8_t is_ul, uint8_t is_li);
+uint8_t fb_widget_ceu_is_css_img_attr(uint8_t is_img, uint8_t is_b, uint8_t is_w, uint8_t is_h);
+uint8_t fb_widget_ceu_set_suppress(uint8_t suppress);
+uint8_t fb_widget_ceu_set_destroyed(uint8_t destroyed);
+uint8_t fb_widget_ceu_set_px_fail(uint8_t failed);
+uint8_t fb_widget_ceu_rm_suppress(uint8_t suppress);
+uint8_t fb_widget_ceu_rm_destroyed(uint8_t destroyed);
+uint8_t fb_widget_ceu_comp_no_el(uint8_t has_el);
+uint8_t fb_widget_ceu_comp_no_style(uint8_t has_st);
+uint8_t fb_widget_ceu_spec_no_el(uint8_t has_el);
+uint8_t fb_widget_ceu_spec_no_decl(uint8_t has_decl);
+uint8_t fb_widget_ceu_gcs_no_doc(uint8_t has_doc);
+uint8_t fb_widget_ceu_rcss_fail(uint8_t failed);
+uint8_t fb_widget_ceu_rcss_skip_unwrap(uint8_t is_span, uint8_t has_attr);
+uint8_t fb_widget_ceu_dbg_custom_colors(uint8_t use_custom);
+uint8_t fb_widget_ceu_dbg_doc_color_use(int32_t mode);
+uint8_t fb_widget_ceu_pl_is_empty(uint8_t is_empty);
+int32_t fb_widget_ceu_pl_sign(uint16_t ch);
+uint8_t fb_widget_ceu_pl_is_digit(uint16_t ch);
+uint8_t fb_widget_ceu_pl_is_dot(uint16_t ch, uint8_t found_dot);
+int32_t fb_widget_ceu_pl_tail_len(int32_t total, int32_t idx);
+uint8_t fb_widget_ceu_gcd_gettable(uint8_t is_set, uint8_t gettable);
+uint8_t fb_widget_ceu_gcd_case_val(uint8_t is_set, uint8_t case_sens);
+uint8_t fb_widget_ceu_gcd_has_atom(uint8_t has_atom);
+uint8_t fb_widget_ceu_gcd_no_attr(uint8_t has_attr);
+uint8_t fb_widget_ceu_set_eq_fail(uint8_t failed);
+uint8_t fb_widget_ceu_rm_eq_fail(uint8_t failed);
+uint8_t fb_widget_ceu_geq_rv_fail(uint8_t failed);
+uint8_t fb_widget_ceu_geq_need_space(uint8_t is_empty);
+uint8_t fb_widget_ceu_ieq_destroyed(uint8_t destroyed);
+uint8_t fb_widget_ceu_ieq_rv_fail(uint8_t failed);
+uint8_t fb_widget_ceu_ieq_parent_diff(uint8_t same_p);
+uint8_t fb_widget_ceu_ieq_val_empty(uint8_t is_empty);
+uint8_t fb_widget_ceu_ieq_is_bold_weight(int32_t weight);
+uint8_t fb_widget_ceu_heq_destroyed(uint8_t destroyed);
+uint8_t fb_widget_ceu_heq_rv_fail(uint8_t failed);
+uint8_t fb_widget_ceu_heq_parent_diff(uint8_t same_p);
+uint8_t fb_widget_ceu_same_has_id(uint8_t id1, uint8_t id2);
+uint8_t fb_widget_ceu_same_one_class(uint8_t c1, uint8_t c2);
+uint8_t fb_widget_ceu_same_len_diff(uint32_t len1, uint32_t len2);
+
 /* Wave 47: StandardURL, Cache2 Metadata/Chunk/Telemetry/AltData & TXTToHTML (Pure Blood) */
 int32_t fb_url_is_ascii_domain_safe(
     const uint8_t *host_ptr,

@@ -82,7 +82,13 @@ static void ProcessSameValue(const nsAString* aInputString,
                              const char* /*aDefaultValueString*/,
                              const char* /*aPrependString*/,
                              const char* /*aAppendString*/) {
-  if (aInputString) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_same_has_in(aInputString ? 1 : 0)
+#else
+      aInputString
+#endif
+  ) {
     aOutputString.Assign(*aInputString);
   } else
     aOutputString.Truncate();
@@ -94,12 +100,30 @@ static void ProcessExtendedValue(const nsAString* aInputString,
                                  const char* aPrependString,
                                  const char* aAppendString) {
   aOutputString.Truncate();
-  if (aInputString) {
-    if (aPrependString) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_ext_has_in(aInputString ? 1 : 0)
+#else
+      aInputString
+#endif
+  ) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_ext_has_pre(aPrependString ? 1 : 0)
+#else
+        aPrependString
+#endif
+    ) {
       AppendASCIItoUTF16(MakeStringSpan(aPrependString), aOutputString);
     }
     aOutputString.Append(*aInputString);
-    if (aAppendString) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_ext_has_app(aAppendString ? 1 : 0)
+#else
+        aAppendString
+#endif
+    ) {
       AppendASCIItoUTF16(MakeStringSpan(aAppendString), aOutputString);
     }
   }
@@ -113,7 +137,13 @@ static void ProcessLengthValue(const nsAString* aInputString,
   aOutputString.Truncate();
   if (aInputString) {
     aOutputString.Append(*aInputString);
-    if (-1 == aOutputString.FindChar(char16_t('%'))) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_len_has_pct(aOutputString.FindChar(char16_t('%')))
+#else
+        -1 == aOutputString.FindChar(char16_t('%'))
+#endif
+    ) {
       aOutputString.AppendLiteral("px");
     }
   }
@@ -365,9 +395,17 @@ bool CSSEditUtils::IsCSSEditableStyle(const nsAtom& aTagName,
   if (nsGkAtoms::b == htmlProperty || nsGkAtoms::i == htmlProperty ||
       nsGkAtoms::tt == htmlProperty || nsGkAtoms::u == htmlProperty ||
       nsGkAtoms::strike == htmlProperty ||
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_inline_font(
+          nsGkAtoms::font == htmlProperty ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::color ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::face ? 1 : 0)
+#else
       (nsGkAtoms::font == htmlProperty &&
        (attributeOrStyle == nsGkAtoms::color ||
-        attributeOrStyle == nsGkAtoms::face))) {
+        attributeOrStyle == nsGkAtoms::face))
+#endif
+  ) {
     return true;
   }
 
@@ -397,10 +435,20 @@ bool CSSEditUtils::IsCSSEditableStyle(const nsAtom& aTagName,
   }
 
   // attributes TEXT, BACKGROUND and BGCOLOR on <body>
-  if (&aTagName == nsGkAtoms::body &&
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_body_attr(
+          &aTagName == nsGkAtoms::body ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::text ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::background ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::bgcolor ? 1 : 0)
+#else
+      &aTagName == nsGkAtoms::body &&
       (attributeOrStyle == nsGkAtoms::text ||
        attributeOrStyle == nsGkAtoms::background ||
-       attributeOrStyle == nsGkAtoms::bgcolor)) {
+       attributeOrStyle == nsGkAtoms::bgcolor)
+#endif
+  ) {
     return true;
   }
 
@@ -410,35 +458,84 @@ bool CSSEditUtils::IsCSSEditableStyle(const nsAtom& aTagName,
   }
 
   // attributes HEIGHT, WIDTH and NOWRAP on <td> and <th>
-  if ((&aTagName == nsGkAtoms::td || &aTagName == nsGkAtoms::th) &&
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_td_th(
+          &aTagName == nsGkAtoms::td ? 1 : 0,
+          &aTagName == nsGkAtoms::th ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::height ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::width ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::nowrap ? 1 : 0)
+#else
+      (&aTagName == nsGkAtoms::td || &aTagName == nsGkAtoms::th) &&
       (attributeOrStyle == nsGkAtoms::height ||
        attributeOrStyle == nsGkAtoms::width ||
-       attributeOrStyle == nsGkAtoms::nowrap)) {
+       attributeOrStyle == nsGkAtoms::nowrap)
+#endif
+  ) {
     return true;
   }
 
   // attributes HEIGHT and WIDTH on <table>
-  if (&aTagName == nsGkAtoms::table && (attributeOrStyle == nsGkAtoms::height ||
-                                        attributeOrStyle == nsGkAtoms::width)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_table_dim(
+          &aTagName == nsGkAtoms::table ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::height ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::width ? 1 : 0)
+#else
+      &aTagName == nsGkAtoms::table && (attributeOrStyle == nsGkAtoms::height ||
+                                        attributeOrStyle == nsGkAtoms::width)
+#endif
+  ) {
     return true;
   }
 
   // attributes SIZE and WIDTH on <hr>
-  if (&aTagName == nsGkAtoms::hr && (attributeOrStyle == nsGkAtoms::size ||
-                                     attributeOrStyle == nsGkAtoms::width)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_hr_dim(
+          &aTagName == nsGkAtoms::hr ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::size ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::width ? 1 : 0)
+#else
+      &aTagName == nsGkAtoms::hr && (attributeOrStyle == nsGkAtoms::size ||
+                                     attributeOrStyle == nsGkAtoms::width)
+#endif
+  ) {
     return true;
   }
 
   // attribute TYPE on <ol>, <ul> and <li>
-  if (attributeOrStyle == nsGkAtoms::type &&
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_list_type(
+          attributeOrStyle == nsGkAtoms::type ? 1 : 0,
+          &aTagName == nsGkAtoms::ol ? 1 : 0,
+          &aTagName == nsGkAtoms::ul ? 1 : 0,
+          &aTagName == nsGkAtoms::li ? 1 : 0)
+#else
+      attributeOrStyle == nsGkAtoms::type &&
       (&aTagName == nsGkAtoms::ol || &aTagName == nsGkAtoms::ul ||
-       &aTagName == nsGkAtoms::li)) {
+       &aTagName == nsGkAtoms::li)
+#endif
+  ) {
     return true;
   }
 
-  if (&aTagName == nsGkAtoms::img && (attributeOrStyle == nsGkAtoms::border ||
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_is_css_img_attr(
+          &aTagName == nsGkAtoms::img ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::border ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::width ? 1 : 0,
+          attributeOrStyle == nsGkAtoms::height ? 1 : 0)
+#else
+      &aTagName == nsGkAtoms::img && (attributeOrStyle == nsGkAtoms::border ||
                                       attributeOrStyle == nsGkAtoms::width ||
-                                      attributeOrStyle == nsGkAtoms::height)) {
+                                      attributeOrStyle == nsGkAtoms::height)
+#endif
+  ) {
     return true;
   }
 
@@ -467,14 +564,26 @@ nsresult CSSEditUtils::SetCSSPropertyInternal(HTMLEditor& aHTMLEditor,
   const RefPtr<ChangeStyleTransaction> transaction =
       ChangeStyleTransaction::Create(aHTMLEditor, aStyledElement, aProperty,
                                      aValue);
-  if (aSuppressTxn) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_set_suppress(aSuppressTxn ? 1 : 0)
+#else
+      aSuppressTxn
+#endif
+  ) {
     nsresult rv = transaction->DoTransaction();
     NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
                          "ChangeStyleTransaction::DoTransaction() failed");
     return rv;
   }
   nsresult rv = aHTMLEditor.DoTransactionInternal(transaction);
-  if (NS_WARN_IF(aHTMLEditor.Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_set_destroyed(aHTMLEditor.Destroyed() ? 1 : 0)
+#else
+          aHTMLEditor.Destroyed()
+#endif
+              )) {
     return NS_ERROR_EDITOR_DESTROYED;
   }
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
@@ -508,7 +617,13 @@ nsresult CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
 
   nsresult rv = AutoCSSDeclarationAPIWrapper(aHTMLEditor, aStyledElement)
                     .SetProperty(propertyNameString, s, EmptyCString());
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_set_px_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("AutoCSSDeclarationAPIWrapper::SetProperty() failed");
     return rv;
   }
@@ -527,14 +642,26 @@ nsresult CSSEditUtils::RemoveCSSPropertyInternal(
   const RefPtr<ChangeStyleTransaction> transaction =
       ChangeStyleTransaction::CreateToRemove(aHTMLEditor, aStyledElement,
                                              aProperty, aValue);
-  if (aSuppressTxn) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_rm_suppress(aSuppressTxn ? 1 : 0)
+#else
+      aSuppressTxn
+#endif
+  ) {
     nsresult rv = transaction->DoTransaction();
     NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
                          "ChangeStyleTransaction::DoTransaction() failed");
     return rv;
   }
   nsresult rv = aHTMLEditor.DoTransactionInternal(transaction);
-  if (NS_WARN_IF(aHTMLEditor.Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_rm_destroyed(aHTMLEditor.Destroyed() ? 1 : 0)
+#else
+          aHTMLEditor.Destroyed()
+#endif
+              )) {
     return NS_ERROR_EDITOR_DESTROYED;
   }
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
@@ -573,13 +700,25 @@ nsresult CSSEditUtils::GetComputedCSSInlinePropertyBase(nsIContent& aContent,
   aValue.Truncate();
 
   RefPtr<Element> element = aContent.GetAsElementOrParentElement();
-  if (NS_WARN_IF(!element)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_comp_no_el(element ? 1 : 0)
+#else
+          !element
+#endif
+              )) {
     return NS_ERROR_INVALID_ARG;
   }
 
   // Get the all the computed css styles attached to the element node
   RefPtr<nsComputedDOMStyle> computedDOMStyle = GetComputedStyle(element);
-  if (NS_WARN_IF(!computedDOMStyle)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_comp_no_style(computedDOMStyle ? 1 : 0)
+#else
+          !computedDOMStyle
+#endif
+              )) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -603,12 +742,24 @@ nsresult CSSEditUtils::GetSpecifiedCSSInlinePropertyBase(nsIContent& aContent,
   aValue.Truncate();
 
   RefPtr<Element> element = aContent.GetAsElementOrParentElement();
-  if (NS_WARN_IF(!element)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_spec_no_el(element ? 1 : 0)
+#else
+          !element
+#endif
+              )) {
     return NS_ERROR_INVALID_ARG;
   }
 
   RefPtr decl = element->GetInlineStyleDeclaration();
-  if (!decl) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_spec_no_decl(decl ? 1 : 0)
+#else
+      !decl
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -629,7 +780,13 @@ already_AddRefed<nsComputedDOMStyle> CSSEditUtils::GetComputedStyle(
   MOZ_ASSERT(aElement);
 
   Document* document = aElement->GetComposedDoc();
-  if (NS_WARN_IF(!document)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_gcs_no_doc(document ? 1 : 0)
+#else
+          !document
+#endif
+              )) {
     return nullptr;
   }
 
@@ -650,13 +807,27 @@ CSSEditUtils::RemoveCSSInlineStyleWithTransaction(
   // remove the property from the style attribute
   nsresult rv = RemoveCSSPropertyWithTransaction(aHTMLEditor, aStyledElement,
                                                  *aProperty, aPropertyValue);
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_rcss_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("CSSEditUtils::RemoveCSSPropertyWithTransaction() failed");
     return Err(rv);
   }
 
-  if (!aStyledElement.IsHTMLElement(nsGkAtoms::span) ||
-      HTMLEditUtils::ElementHasAttribute(aStyledElement)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_rcss_skip_unwrap(
+          aStyledElement.IsHTMLElement(nsGkAtoms::span) ? 1 : 0,
+          HTMLEditUtils::ElementHasAttribute(aStyledElement) ? 1 : 0)
+#else
+      !aStyledElement.IsHTMLElement(nsGkAtoms::span) ||
+      HTMLEditUtils::ElementHasAttribute(aStyledElement)
+#endif
+  ) {
     return EditorDOMPoint();
   }
 
@@ -674,7 +845,14 @@ CSSEditUtils::RemoveCSSInlineStyleWithTransaction(
 void CSSEditUtils::GetDefaultBackgroundColor(nsAString& aColor) {
   aColor.AssignLiteral("#ffffff");  // Default to white
 
-  if (MOZ_UNLIKELY(StaticPrefs::editor_use_custom_colors())) {
+  if (MOZ_UNLIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_dbg_custom_colors(
+              StaticPrefs::editor_use_custom_colors() ? 1 : 0)
+#else
+          StaticPrefs::editor_use_custom_colors()
+#endif
+              )) {
     DebugOnly<nsresult> rv =
         Preferences::GetString("editor.background_color", aColor);
     // XXX Why don't you validate the pref value?
@@ -683,7 +861,14 @@ void CSSEditUtils::GetDefaultBackgroundColor(nsAString& aColor) {
     return;
   }
 
-  if (StaticPrefs::browser_display_document_color_use() != 2) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_dbg_doc_color_use(
+          StaticPrefs::browser_display_document_color_use())
+#else
+      StaticPrefs::browser_display_document_color_use() != 2
+#endif
+  ) {
     return;
   }
 
@@ -697,7 +882,13 @@ void CSSEditUtils::GetDefaultBackgroundColor(nsAString& aColor) {
 // static
 void CSSEditUtils::ParseLength(const nsAString& aString, float* aValue,
                                nsAtom** aUnit) {
-  if (aString.IsEmpty()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_pl_is_empty(aString.IsEmpty() ? 1 : 0)
+#else
+      aString.IsEmpty()
+#endif
+  ) {
     *aValue = 0;
     *aUnit = NS_Atomize(aString).take();
     return;
@@ -712,6 +903,31 @@ void CSSEditUtils::ParseLength(const nsAString& aString, float* aValue,
   char16_t c;
   bool floatingPointFound = false;
   c = *iter;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const int32_t signKind = fb_widget_ceu_pl_sign(static_cast<uint16_t>(c));
+  if (signKind != 0) {
+    sign = static_cast<int8_t>(signKind);
+    iter++;
+    i++;
+  }
+  while (i < j) {
+    c = *iter;
+    if (fb_widget_ceu_pl_is_digit(static_cast<uint16_t>(c))) {
+      value = (value * a) + (b * (c - char16_t('0')));
+      b = b / 10 * a;
+    } else if (fb_widget_ceu_pl_is_dot(static_cast<uint16_t>(c),
+                                       floatingPointFound ? 1 : 0)) {
+      floatingPointFound = true;
+      a = 1.0f;
+      b = 0.1f;
+    } else
+      break;
+    iter++;
+    i++;
+  }
+  *aValue = value * sign;
+  *aUnit = NS_Atomize(StringTail(aString, fb_widget_ceu_pl_tail_len(j, i))).take();
+#else
   if (char16_t('-') == c) {
     sign = -1;
     iter++;
@@ -739,6 +955,7 @@ void CSSEditUtils::ParseLength(const nsAString& aString, float* aValue,
   }
   *aValue = value * sign;
   *aUnit = NS_Atomize(StringTail(aString, j - i)).take();
+#endif
 }
 
 // static
@@ -811,20 +1028,42 @@ void CSSEditUtils::GetCSSDeclarations(
     if (!cssProperty) {
       break;
     }
-    if (aHandlingFor == HandlingFor::SettingStyle ||
-        aEquivTable[index].gettable) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_gcd_gettable(
+            aHandlingFor == HandlingFor::SettingStyle ? 1 : 0,
+            aEquivTable[index].gettable ? 1 : 0)
+#else
+        aHandlingFor == HandlingFor::SettingStyle ||
+        aEquivTable[index].gettable
+#endif
+    ) {
       nsAutoString cssValue, cssPropertyString;
       // find the equivalent css value for the index-th property in
       // the equivalence table
       (*aEquivTable[index].processValueFunctor)(
-          (aHandlingFor == HandlingFor::SettingStyle ||
-           aEquivTable[index].caseSensitiveValue)
+          (
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_ceu_gcd_case_val(
+                  aHandlingFor == HandlingFor::SettingStyle ? 1 : 0,
+                  aEquivTable[index].caseSensitiveValue ? 1 : 0)
+#else
+              aHandlingFor == HandlingFor::SettingStyle ||
+              aEquivTable[index].caseSensitiveValue
+#endif
+              )
               ? &value
               : &lowerCasedValue,
           cssValue, aEquivTable[index].defaultValue,
           aEquivTable[index].prependValue, aEquivTable[index].appendValue);
       nsStaticAtom* const propertyAtom = GetCSSPropertyAtom(cssProperty);
-      if (MOZ_LIKELY(propertyAtom)) {
+      if (MOZ_LIKELY(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_ceu_gcd_has_atom(propertyAtom ? 1 : 0)
+#else
+              propertyAtom
+#endif
+                  )) {
         aOutCSSDeclarations.AppendElement(
             CSSDeclaration{*propertyAtom, cssValue});
       }
@@ -859,7 +1098,13 @@ void CSSEditUtils::GetCSSDeclarations(
     if (nsGkAtoms::tt == htmlProperty) {
       return ttEquivTable;
     }
-    if (!attributeOrStyle) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_gcd_no_attr(attributeOrStyle ? 1 : 0)
+#else
+        !attributeOrStyle
+#endif
+    ) {
       return nullptr;
     }
     if (nsGkAtoms::font == htmlProperty) {
@@ -946,7 +1191,13 @@ Result<size_t, nsresult> CSSEditUtils::SetCSSEquivalentToStyle(
     nsresult rv = SetCSSPropertyInternal(
         aHTMLEditor, aStyledElement, MOZ_KnownLive(cssDeclaration.mProperty),
         cssDeclaration.mValue, aWithTransaction == WithTransaction::No);
-    if (NS_FAILED(rv)) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_set_eq_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+        NS_FAILED(rv)
+#endif
+    ) {
       NS_WARNING("CSSEditUtils::SetCSSPropertyInternal() failed");
       return Err(rv);
     }
@@ -974,7 +1225,13 @@ nsresult CSSEditUtils::RemoveCSSEquivalentToStyle(
     nsresult rv = RemoveCSSPropertyInternal(
         aHTMLEditor, aStyledElement, MOZ_KnownLive(cssDeclaration.mProperty),
         cssDeclaration.mValue, aWithTransaction == WithTransaction::No);
-    if (NS_FAILED(rv)) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_rm_eq_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+        NS_FAILED(rv)
+#endif
+    ) {
       NS_WARNING("CSSEditUtils::RemoveCSSPropertyWithoutTransaction() failed");
       return rv;
     }
@@ -1009,20 +1266,38 @@ nsresult CSSEditUtils::GetCSSEquivalentTo(Element& aElement,
     if (aStyleType == StyleType::Computed) {
       nsresult rv = GetComputedCSSInlinePropertyBase(
           aElement, MOZ_KnownLive(cssDeclaration.mProperty), valueString);
-      if (NS_FAILED(rv)) {
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_geq_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+          NS_FAILED(rv)
+#endif
+      ) {
         NS_WARNING("CSSEditUtils::GetComputedCSSInlinePropertyBase() failed");
         return rv;
       }
     } else {
       nsresult rv = GetSpecifiedCSSInlinePropertyBase(
           aElement, cssDeclaration.mProperty, valueString);
-      if (NS_FAILED(rv)) {
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_ceu_geq_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+          NS_FAILED(rv)
+#endif
+      ) {
         NS_WARNING("CSSEditUtils::GetSpecifiedCSSInlinePropertyBase() failed");
         return rv;
       }
     }
     // append the value to aOutValue (possibly with a leading white-space)
-    if (!aOutValue.IsEmpty()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_geq_need_space(aOutValue.IsEmpty() ? 1 : 0)
+#else
+        !aOutValue.IsEmpty()
+#endif
+    ) {
       aOutValue.Append(HTMLEditUtils::kSpace);
     }
     aOutValue.Append(valueString);
@@ -1072,21 +1347,46 @@ Result<bool, nsresult> CSSEditUtils::IsCSSEquivalentTo(
     aInOutValue.Assign(htmlValueString);
     // get the value of the CSS equivalent styles
     nsresult rv = GetCSSEquivalentTo(*element, aStyle, aInOutValue, aStyleType);
-    if (NS_WARN_IF(aHTMLEditor.Destroyed())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_ceu_ieq_destroyed(aHTMLEditor.Destroyed() ? 1 : 0)
+#else
+            aHTMLEditor.Destroyed()
+#endif
+                )) {
       return Err(NS_ERROR_EDITOR_DESTROYED);
     }
-    if (NS_FAILED(rv)) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_ieq_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+        NS_FAILED(rv)
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::GetCSSEquivalentToHTMLInlineStyleSetInternal() "
           "failed");
       return Err(rv);
     }
-    if (NS_WARN_IF(parentNode != element->GetParentNode())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_ceu_ieq_parent_diff(
+                parentNode == element->GetParentNode() ? 1 : 0)
+#else
+            parentNode != element->GetParentNode()
+#endif
+                )) {
       return Err(NS_ERROR_EDITOR_UNEXPECTED_DOM_TREE);
     }
 
     // early way out if we can
-    if (aInOutValue.IsEmpty()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_ieq_val_empty(aInOutValue.IsEmpty() ? 1 : 0)
+#else
+        aInOutValue.IsEmpty()
+#endif
+    ) {
       return isSet;
     }
 
@@ -1109,7 +1409,7 @@ Result<bool, nsresult> CSSEditUtils::IsCSSEquivalentTo(
         weight = value.ToInteger(&rvIgnored);
         NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
                              "nsAString::ToInteger() failed, but ignored");
-        if (400 < weight) {
+        if (fb_widget_ceu_ieq_is_bold_weight(weight)) {
           isSet = true;
           aInOutValue.AssignLiteral(u"bold");
         } else {
@@ -1283,16 +1583,35 @@ Result<bool, nsresult> CSSEditUtils::HaveCSSEquivalentStyles(
     nsCOMPtr<nsINode> parentNode = element->GetParentNode();
     // get the value of the CSS equivalent styles
     nsresult rv = GetCSSEquivalentTo(*element, aStyle, valueString, aStyleType);
-    if (NS_WARN_IF(aHTMLEditor.Destroyed())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_ceu_heq_destroyed(aHTMLEditor.Destroyed() ? 1 : 0)
+#else
+            aHTMLEditor.Destroyed()
+#endif
+                )) {
       return Err(NS_ERROR_EDITOR_DESTROYED);
     }
-    if (NS_FAILED(rv)) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_ceu_heq_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+        NS_FAILED(rv)
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::GetCSSEquivalentToHTMLInlineStyleSetInternal() "
           "failed");
       return Err(rv);
     }
-    if (NS_WARN_IF(parentNode != element->GetParentNode())) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_ceu_heq_parent_diff(
+                parentNode == element->GetParentNode() ? 1 : 0)
+#else
+            parentNode != element->GetParentNode()
+#endif
+                )) {
       return Err(NS_ERROR_EDITOR_UNEXPECTED_DOM_TREE);
     }
 
@@ -1322,8 +1641,15 @@ Result<bool, nsresult> CSSEditUtils::HaveCSSEquivalentStyles(
 // static
 bool CSSEditUtils::DoStyledElementsHaveSameStyle(
     nsStyledElement& aStyledElement, nsStyledElement& aOtherStyledElement) {
-  if (aStyledElement.HasAttr(nsGkAtoms::id) ||
-      aOtherStyledElement.HasAttr(nsGkAtoms::id)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_same_has_id(aStyledElement.HasAttr(nsGkAtoms::id) ? 1 : 0,
+                                aOtherStyledElement.HasAttr(nsGkAtoms::id) ? 1 : 0)
+#else
+      aStyledElement.HasAttr(nsGkAtoms::id) ||
+      aOtherStyledElement.HasAttr(nsGkAtoms::id)
+#endif
+  ) {
     // at least one of the spans carries an ID ; suspect a CSS rule applies to
     // it and refuse to merge the nodes
     return false;
@@ -1345,7 +1671,14 @@ bool CSSEditUtils::DoStyledElementsHaveSameStyle(
       // need to discuss this issue before any modification.
       return false;
     }
-  } else if (isElementClassSet || isOtherElementClassSet) {
+  } else if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_same_one_class(isElementClassSet ? 1 : 0,
+                                   isOtherElementClassSet ? 1 : 0)
+#else
+      isElementClassSet || isOtherElementClassSet
+#endif
+  ) {
     // one span only carries a class, early way out
     return false;
   }
@@ -1365,7 +1698,13 @@ bool CSSEditUtils::DoStyledElementsHaveSameStyle(
 
   const uint32_t firstLength = firstCSSDecl->Length();
   const uint32_t otherLength = otherCSSDecl->Length();
-  if (firstLength != otherLength) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_ceu_same_len_diff(firstLength, otherLength)
+#else
+      firstLength != otherLength
+#endif
+  ) {
     // early way out if we can
     return false;
   }
