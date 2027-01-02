@@ -1282,7 +1282,7 @@ bool nsDocShell::MaybeHandleSubframeHistory(
     if (fb_media_dsh2_is_root_no_hist(
             mBrowsingContext != nullptr,
             mBrowsingContext ? mBrowsingContext->IsTop() : false,
-            aLoadState->HistoryBehavior())) {
+            aLoadState->HistoryBehavior().isSome() ? 1 : 0)) {
       // This is the root docshell. If we got here while
       // executing an onLoad Handler,this load will not go
       // into session history.
@@ -1353,7 +1353,7 @@ bool nsDocShell::MaybeHandleSubframeHistory(
   if (fb_media_dsh2_is_subframe_sh(
           aContinueHandlingSubframeHistory,
           nsDocShell::Cast(parentDS.get())->IsLoadingFromSessionHistory(),
-          GetCreatedDynamically(), aLoadState->OriginalFrameSrc() != nullptr)) {
+          GetCreatedDynamically(), aLoadState->OriginalFrameSrc() ? 1 : 0)) {
     if (fb_media_dsh2_is_content_proc(XRE_IsContentProcess())) {
       dom::ContentChild* contentChild = dom::ContentChild::GetSingleton();
       nsCOMPtr<nsILoadGroup> loadGroup;
@@ -1474,7 +1474,8 @@ bool nsDocShell::MaybeHandleSubframeHistory(
           mCurrentURI != nullptr,
           mCurrentURI ? NS_IsAboutBlank(mCurrentURI) : true,
           mLoadingEntry != nullptr, mActiveEntry != nullptr)) {
-    if (fb_media_dsh3_no_hist_behavior(aLoadState->HistoryBehavior())) {
+    if (fb_media_dsh3_no_hist_behavior(
+            aLoadState->HistoryBehavior().isSome() ? 1 : 0)) {
       BusyFlags parentBusy = parentDS->GetBusyFlags();
       BusyFlags selfBusy = GetBusyFlags();
 

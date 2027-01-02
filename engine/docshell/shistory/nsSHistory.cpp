@@ -298,7 +298,8 @@ void nsSHistory::EvictDocumentViewerForEntry(SessionHistoryEntry* aEntry) {
   // well.
   int32_t index = GetIndexOfEntry(aEntry);
   MOZ_DIAGNOSTIC_ASSERT(
-      fb_media_shi2_has_uri(aEntry->GetURI() != nullptr ? 1 : 0) >= 0);
+      fb_media_shi2_has_uri(
+          nsCOMPtr<nsIURI>(aEntry->GetURI()) != nullptr ? 1 : 0) >= 0);
   if (fb_media_shi2_index_valid(index) != 0) {
     RemoveDynEntries(index, aEntry);
 #else

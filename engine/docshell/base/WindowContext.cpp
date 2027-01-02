@@ -638,8 +638,8 @@ bool WindowContext::HasValidHistoryActivation() const {
   MOZ_ASSERT(IsInProcess());
 #ifdef MOZ_FIREBLOOD_GECKO
   return fb_media_wctx_has_hist_act(
-             static_cast<uint64_t>(mHistoryActivation),
-             static_cast<uint64_t>(mLastActivationTimestamp)) != 0;
+             mHistoryActivation != mLastActivationTimestamp ? 1ULL : 0ULL,
+             0ULL) != 0;
 #else
   return mHistoryActivation != mLastActivationTimestamp;
 #endif
