@@ -775,7 +775,11 @@ bool XPCWrappedNative::Init(JSContext* cx, nsIXPCScriptable* aScriptable) {
   }
 
   JSObject* object = JS_NewObjectWithGivenProto(cx, jsclazz, protoJSObject);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_no_object(object ? 1 : 0) != 0) {
+#else
   if (!object) {
+#endif
     return false;
   }
 
@@ -863,7 +867,11 @@ NS_IMPL_CYCLE_COLLECTING_RELEASE_WITH_LAST_RELEASE(XPCWrappedNative, Destroy())
  */
 
 void XPCWrappedNative::FlatJSObjectFinalized() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_invalid_a(IsValid() ? 1 : 0) != 0) {
+#else
   if (!IsValid()) {
+#endif
     return;
   }
 
@@ -875,7 +883,11 @@ void XPCWrappedNative::FlatJSObjectFinalized() {
   for (XPCWrappedNativeTearOff* to = &mFirstTearOff; to;
        to = to->GetNextTearOff()) {
     JSObject* jso = to->GetJSObjectPreserveColor();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn7_has_jso(jso ? 1 : 0) != 0) {
+#else
     if (jso) {
+#endif
       JS::SetReservedSlot(jso, XPCWrappedNativeTearOff::TearOffSlot,
                           JS::UndefinedValue());
       to->JSObjectFinalized();
@@ -896,7 +908,11 @@ void XPCWrappedNative::FlatJSObjectFinalized() {
 
   nsWrapperCache* cache = nullptr;
   CallQueryInterface(mIdentity, &cache);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_has_cache_a(cache ? 1 : 0) != 0) {
+#else
   if (cache) {
+#endif
     cache->ClearWrapper(mFlatJSObject.unbarrieredGetPtr());
   }
 
@@ -904,7 +920,11 @@ void XPCWrappedNative::FlatJSObjectFinalized() {
 
   MOZ_ASSERT(mIdentity, "bad pointer!");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_expired(IsWrapperExpired() ? 1 : 0) != 0) {
+#else
   if (IsWrapperExpired()) {
+#endif
     Destroy();
   }
 
@@ -920,7 +940,11 @@ void XPCWrappedNative::FlatJSObjectMoved(JSObject* obj, const JSObject* old) {
 
   nsWrapperCache* cache = nullptr;
   CallQueryInterface(mIdentity, &cache);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_has_cache_b(cache ? 1 : 0) != 0) {
+#else
   if (cache) {
+#endif
     cache->UpdateWrapper(obj, old);
   }
 
@@ -928,7 +952,11 @@ void XPCWrappedNative::FlatJSObjectMoved(JSObject* obj, const JSObject* old) {
 }
 
 void XPCWrappedNative::SystemIsBeingShutDown() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_invalid_b(IsValid() ? 1 : 0) != 0) {
+#else
   if (!IsValid()) {
+#endif
     return;
   }
 
@@ -944,7 +972,11 @@ void XPCWrappedNative::SystemIsBeingShutDown() {
 
   XPCWrappedNativeProto* proto = GetProto();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_has_proto(HasProto() ? 1 : 0) != 0) {
+#else
   if (HasProto()) {
+#endif
     proto->SystemIsBeingShutDown();
   }
 
@@ -969,10 +1001,18 @@ void XPCWrappedNative::SystemIsBeingShutDown() {
 
 bool XPCWrappedNative::ExtendSet(JSContext* aCx,
                                  XPCNativeInterface* aInterface) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn7_missing_iface(mSet->HasInterface(aInterface) ? 1 : 0) != 0) {
+#else
   if (!mSet->HasInterface(aInterface)) {
+#endif
     XPCNativeSetKey key(mSet, aInterface);
     RefPtr<XPCNativeSet> newSet = XPCNativeSet::GetNewOrUsed(aCx, &key);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn7_no_new_set(newSet ? 1 : 0) != 0) {
+#else
     if (!newSet) {
+#endif
       return false;
     }
 

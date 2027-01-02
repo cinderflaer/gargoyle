@@ -761,7 +761,11 @@ void JITFrameInfo::AddInfoForRange(
 
   MOZ_RELEASE_ASSERT(aRangeStart < aRangeEnd);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe12_has_ranges(mRanges.empty() ? 1 : 0) != 0) {
+#else
   if (!mRanges.empty()) {
+#endif
     const JITFrameInfoForBufferRange& prevRange = mRanges.back();
     MOZ_RELEASE_ASSERT(prevRange.mRangeEnd <= aRangeStart,
                        "Ranges must be non-overlapping and added in-order.");
@@ -777,7 +781,11 @@ void JITFrameInfo::AddInfoForRange(
   aJITAddressProvider([&](void* aJITAddress, uint64_t aSamplePos) {
     // Make sure that we have cached data for aJITAddress in this sample.
     auto addressEntry = jitAddressToJITFrameMap.lookupForAdd(aJITAddress);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pbe12_no_addr_entry(addressEntry ? 1 : 0) != 0) {
+#else
     if (!addressEntry) {
+#endif
       if (!jitAddressToJITFrameMap.add(addressEntry, aJITAddress,
                                        Vector<JITFramesUntilSamplePos>())) {
         mLocalFailureLatchSource.SetFailure(
@@ -807,7 +815,11 @@ void JITFrameInfo::AddInfoForRange(
       JITFrameKey jitFrameKey{handle.canonicalAddress(), depth, handle.line(),
                               handle.column(), lastSamplePos};
       auto frameEntry = jitFrameToFrameJSONMap.lookupForAdd(jitFrameKey);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe12_no_frame_entry(frameEntry ? 1 : 0) != 0) {
+#else
       if (!frameEntry) {
+#endif
         if (!jitFrameToFrameJSONMap.add(
                 frameEntry, jitFrameKey,
                 JSONForJITFrame(aCx, handle, *mUniqueStrings,
@@ -817,7 +829,11 @@ void JITFrameInfo::AddInfoForRange(
           return;
         }
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_pbe12_append_key_fail(jitFrameKeys.append(jitFrameKey) ? 1 : 0) != 0) {
+#else
       if (!jitFrameKeys.append(jitFrameKey)) {
+#endif
         mLocalFailureLatchSource.SetFailure(
             "OOM in JITFrameInfo::AddInfoForRange adding jit frame key");
         return;
@@ -873,11 +889,19 @@ static void WriteSample(SpliceableJSONWriter& aWriter,
 
   writer.TimeMsElement(TIME, aSample.mTime);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe12_has_resp(aSample.mResponsiveness.isSome() ? 1 : 0) != 0) {
+#else
   if (aSample.mResponsiveness.isSome()) {
+#endif
     writer.DoubleElement(EVENT_DELAY, *aSample.mResponsiveness);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_pbe12_has_args(aSample.mArgumentValues.isSome() ? 1 : 0) != 0) {
+#else
   if (aSample.mArgumentValues.isSome()) {
+#endif
     writer.IntElement(ARGUMENT_VALUES, *aSample.mArgumentValues);
   }
 
@@ -959,7 +983,11 @@ class EntryGetter {
                    mRangeStart)),
         mProgressLogger(std::move(aProgressLogger)) {
     SetLocalProgress(ProgressLogger::NO_LOCATION_UPDATE);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pbe12_read_legacy_fail(ReadLegacyOrEnd() ? 1 : 0) != 0) {
+#else
     if (!ReadLegacyOrEnd()) {
+#endif
       // Find and read the next non-legacy entry.
       Next();
     }
@@ -990,7 +1018,11 @@ class EntryGetter {
   // position.
   void RestartAfter(const ProfileChunkedBuffer::BlockIterator& it) {
     mBlockIt = it;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pbe12_no_has_a(Has() ? 1 : 0) != 0) {
+#else
     if (!Has()) {
+#endif
       return;
     }
     Next();
@@ -1020,7 +1052,11 @@ class EntryGetter {
   // * Otherwise the entry contains a "modern" type that cannot be read into
   // `mEntry`, return `false` (so `EntryGetter` can skip to another entry).
   bool ReadLegacyOrEnd() {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pbe12_no_has_b(Has() ? 1 : 0) != 0) {
+#else
     if (!Has()) {
+#endif
       return true;
     }
     // Read the entry "kind", which is always at the start of all entries.
@@ -1041,7 +1077,11 @@ class EntryGetter {
       if (type == ProfileBufferEntry::Kind::Marker &&
           mStreamingContextForMarkers) {
         StreamMarkerAfterKind(er, *mStreamingContextForMarkers, CurPos());
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pbe12_no_has_c(Has() ? 1 : 0) != 0) {
+#else
         if (!Has()) {
+#endif
           return true;
         }
         SetLocalProgress("Processed marker");

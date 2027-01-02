@@ -655,7 +655,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 #else
         if (sizeis && 0 != arrlen) {
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_xpcc10_has_perr_a(pErr ? 1 : 0) != 0) {
+#else
           if (pErr) {
+#endif
             *pErr = NS_ERROR_XPC_NOT_ENOUGH_CHARS_IN_STRING;
           }
           return false;
@@ -665,7 +669,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
       }
 
       JSString* str = ToString(cx, s);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc10_no_str_a(str ? 1 : 0) != 0) {
+#else
       if (!str) {
+#endif
         return false;
       }
 
@@ -723,7 +731,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
       }
 #endif
       char* buffer = static_cast<char*>(moz_xmalloc(length + 1));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc10_encode_fail(JS_EncodeStringToBuffer(cx, str, buffer, length) ? 1 : 0) != 0) {
+#else
       if (!JS_EncodeStringToBuffer(cx, str, buffer, length)) {
+#endif
         free(buffer);
         return false;
       }
@@ -746,7 +758,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 #else
         if (sizeis && 0 != arrlen) {
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_xpcc10_has_perr_b(pErr ? 1 : 0) != 0) {
+#else
           if (pErr) {
+#endif
             *pErr = NS_ERROR_XPC_NOT_ENOUGH_CHARS_IN_STRING;
           }
           return false;
@@ -788,7 +804,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
       size_t byte_len = (len + 1) * sizeof(char16_t);
       *((void**)d) = moz_xmalloc(byte_len);
       mozilla::Range<char16_t> destChars(*((char16_t**)d), len + 1);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc10_copy_chars_fail(JS_CopyStringChars(cx, destChars, str) ? 1 : 0) != 0) {
+#else
       if (!JS_CopyStringChars(cx, destChars, str)) {
+#endif
         return false;
       }
       destChars[len] = 0;
@@ -809,12 +829,20 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 
       // The JS val is neither null nor void...
       JSString* str = ToString(cx, s);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc10_no_str_b(str ? 1 : 0) != 0) {
+#else
       if (!str) {
+#endif
         return false;
       }
 
       size_t length = JS_GetStringLength(str);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc10_zero_len_a(static_cast<uint64_t>(length)) != 0) {
+#else
       if (!length) {
+#endif
         rs->Truncate();
         return true;
       }
@@ -837,18 +865,30 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 
       JSString* str;
       size_t length;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc10_is_string(s.isString() ? 1 : 0) != 0) {
+#else
       if (s.isString()) {
+#endif
         str = s.toString();
 
         length = JS::GetStringLength(str);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc10_zero_len_b(static_cast<uint64_t>(length)) != 0) {
+#else
         if (!length) {
+#endif
           rs->Truncate();
           return true;
         }
 
         // The string can be an external latin-1 string created in
         // XPCConvert::NativeData2JS's nsXPTType::T_CSTRING case.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc10_assign_latin1(XPCStringConvert::MaybeAssignLatin1StringChars(str, length, *rs) ? 1 : 0) != 0) {
+#else
         if (XPCStringConvert::MaybeAssignLatin1StringChars(str, length, *rs)) {
+#endif
           return true;
         }
       } else {

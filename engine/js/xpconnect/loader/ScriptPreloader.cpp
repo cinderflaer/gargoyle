@@ -345,7 +345,11 @@ void ScriptPreloader::StartCacheWriteIfReady() {
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_not_write_stage(mStartupHasAdvancedToCacheWritingStage ? 1 : 0) != 0) {
+#else
   if (!mStartupHasAdvancedToCacheWritingStage) {
+#endif
     // Too early to write.
     return;
   }
@@ -517,7 +521,11 @@ void ScriptPreloader::FinishContentStartup() {
 
   mStartupFinished = true;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_has_child_actor(mChildActor ? 1 : 0) != 0) {
+#else
   if (mChildActor) {
+#endif
     mChildActor->SendScriptsAndFinalize(mScripts);
   }
 
@@ -549,11 +557,19 @@ bool ScriptPreloader::WillWriteScripts() {
 }
 
 bool ScriptPreloader::Active() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_cache_uninit(mCacheInitialized ? 1 : 0) != 0) {
+#else
   if (!mCacheInitialized) {
+#endif
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_startup_active(mStartupFinished ? 1 : 0) != 0) {
+#else
   if (!mStartupFinished) {
+#endif
     return true;
   }
 
@@ -583,7 +599,11 @@ Result<nsCOMPtr<nsIFile>, nsresult> ScriptPreloader::GetCacheFile(
 static const uint8_t MAGIC[] = "mozXDRcachev003";
 
 Result<Ok, nsresult> ScriptPreloader::OpenCache() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_ignore_disk(StartupCache::GetIgnoreDiskCache() ? 1 : 0) != 0) {
+#else
   if (StartupCache::GetIgnoreDiskCache()) {
+#endif
     return Err(NS_ERROR_ABORT);
   }
 
@@ -593,12 +613,20 @@ Result<Ok, nsresult> ScriptPreloader::OpenCache() {
 
   bool exists;
   MOZ_TRY(cacheFile->Exists(&exists));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_file_exists(exists ? 1 : 0) != 0) {
+#else
   if (exists) {
+#endif
     MOZ_TRY(cacheFile->MoveTo(nullptr, mBaseName + u"-current.bin"_ns));
   } else {
     MOZ_TRY(cacheFile->SetLeafName(mBaseName + u"-current.bin"_ns));
     MOZ_TRY(cacheFile->Exists(&exists));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre2_file_missing(exists ? 1 : 0) != 0) {
+#else
     if (!exists) {
+#endif
       return Err(NS_ERROR_FILE_NOT_FOUND);
     }
   }
@@ -616,7 +644,11 @@ Result<Ok, nsresult> ScriptPreloader::InitCache(const nsAString& basePath) {
 
   RegisterWeakMemoryReporter(this);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_not_parent(XRE_IsParentProcess() ? 1 : 0) != 0) {
+#else
   if (!XRE_IsParentProcess()) {
+#endif
     return Ok();
   }
 
@@ -672,14 +704,22 @@ Result<Ok, nsresult> ScriptPreloader::InitCache(
     // a concern, since they begin loading documents quite early. For the
     // preloaded process, we may end up waiting a long time (or, indeed,
     // never loading a document), so we need an additional timeout.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre2_has_cache_child(cacheChild ? 1 : 0) != 0) {
+#else
     if (cacheChild) {
+#endif
       NS_NewTimerWithObserver(getter_AddRefs(mSaveTimer), this,
                               CHILD_STARTUP_TIMEOUT_MS,
                               nsITimer::TYPE_ONE_SHOT);
     }
   });
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre2_no_cache_file(cacheFile.isNothing() ? 1 : 0) != 0) {
+#else
   if (cacheFile.isNothing()) {
+#endif
     return Ok();
   }
 

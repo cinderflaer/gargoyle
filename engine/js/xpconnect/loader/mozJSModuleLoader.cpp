@@ -341,7 +341,11 @@ void mozJSModuleLoader::ShutdownLoaders() {
   MOZ_ASSERT(sSelf);
   sSelf = nullptr;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_has_dt_loader(sDevToolsLoader ? 1 : 0) != 0) {
+#else
   if (sDevToolsLoader) {
+#endif
     sDevToolsLoader = nullptr;
   }
 }
@@ -421,7 +425,11 @@ void mozJSModuleLoader::CreateLoaderGlobal(JSContext* aCx,
   auto& creationOptions = options.creationOptions();
 
   creationOptions.setFreezeBuiltins(true).setNewCompartmentInSystemZone();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_is_dt_loader(IsDevToolsLoader() ? 1 : 0) != 0) {
+#else
   if (IsDevToolsLoader()) {
+#endif
     creationOptions.setInvisibleToDebugger(true);
   }
   xpc::SetPrefableRealmOptions(options);
@@ -449,15 +457,27 @@ void mozJSModuleLoader::CreateLoaderGlobal(JSContext* aCx,
   systemGlobal->SetGlobalObject(global);
 
   JSAutoRealm ar(aCx, global);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_def_funcs_fail(JS_DefineFunctions(aCx, global, gGlobalFun) ? 1 : 0) != 0) {
+#else
   if (!JS_DefineFunctions(aCx, global, gGlobalFun)) {
+#endif
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_create_svc_fail(CreateJSServices(aCx) ? 1 : 0) != 0) {
+#else
   if (!CreateJSServices(aCx)) {
+#endif
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_define_svc_fail(DefineJSServices(aCx, global) ? 1 : 0) != 0) {
+#else
   if (!DefineJSServices(aCx, global)) {
+#endif
     return;
   }
 
@@ -517,7 +537,11 @@ class ScriptReaderRunnable final : public nsIRunnable,
     MOZ_ASSERT(NS_IsMainThread());
 
     nsresult rv = StartReadScriptFromLocation();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_jsml3_rv_failed(NS_FAILED(rv) ? 1 : 0) != 0) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       OnComplete(rv);
     }
 
@@ -611,13 +635,21 @@ nsresult mozJSModuleLoader::ReadScriptOnMainThread(JSContext* aCx,
   dom::AutoSyncLoopHolder syncLoop(workerPrivate, dom::WorkerStatus::Canceling);
   nsCOMPtr<nsISerialEventTarget> syncLoopTarget =
       syncLoop.GetSerialEventTarget();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_no_sync_target(syncLoopTarget ? 1 : 0) != 0) {
+#else
   if (!syncLoopTarget) {
+#endif
     return NS_ERROR_DOM_INVALID_STATE_ERR;
   }
 
   RefPtr<dom::StrongWorkerRef> workerRef = dom::StrongWorkerRef::Create(
       workerPrivate, "mozJSModuleLoader::ScriptReaderRunnable", nullptr);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_no_worker_ref(workerRef ? 1 : 0) != 0) {
+#else
   if (!workerRef) {
+#endif
     return NS_ERROR_DOM_INVALID_STATE_ERR;
   }
   RefPtr<dom::ThreadSafeWorkerRef> tsWorkerRef =
@@ -626,7 +658,11 @@ nsresult mozJSModuleLoader::ReadScriptOnMainThread(JSContext* aCx,
   RefPtr<ScriptReaderRunnable> runnable = new ScriptReaderRunnable(
       std::move(tsWorkerRef), syncLoopTarget, aLocation);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_dispatch_fail(NS_FAILED(NS_DispatchToMainThread(runnable)) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(NS_DispatchToMainThread(runnable))) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
@@ -662,7 +698,11 @@ nsresult mozJSModuleLoader::CompileJsonModuleFromSource(
   }
 
   JSObject* module = JS::CompileJsonModule(aCx, options, srcBuf);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml3_no_module(module ? 1 : 0) != 0) {
+#else
   if (!module) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
