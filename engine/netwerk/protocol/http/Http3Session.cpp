@@ -1562,7 +1562,12 @@ nsresult Http3Session::ProcessOutput(nsIUDPSocket* socket) {
     // because we will close the connection.
     return rv.result;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h3s3_has_bytes_written(static_cast<uint64_t>(rv.bytes_written)) !=
+      0) {
+#else
   if (rv.bytes_written != 0) {
+#endif
     mTotalBytesWritten += rv.bytes_written;
     mLastWriteTime = TimeStamp::Now();
     socket->AddOutputBytes(rv.bytes_written);
@@ -1602,9 +1607,18 @@ nsresult Http3Session::ProcessOutputAndEvents(nsIUDPSocket* socket) {
   if (mState == ZERORTT) {
     MOZ_ASSERT(mZeroRttStarted);
     uint32_t timeout = StaticPrefs::network_http_http3_0rtt_timeout();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h3s3_has_0rtt_timeout(timeout) != 0) {
+#else
     if (timeout > 0) {
+#endif
       TimeDuration elapsed = TimeStamp::Now() - mZeroRttStarted;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_h3s3_0rtt_expired(elapsed.ToMilliseconds(),
+                                 static_cast<double>(timeout)) != 0) {
+#else
       if (elapsed.ToMilliseconds() > timeout) {
+#endif
         LOG(
             ("Http3Session %p stuck in ZERORTT for %.2fms (timeout=%ums), "
              "closing connection",
@@ -1663,7 +1677,11 @@ void Http3Session::SetupTimer(uint64_t aTimeoutUs) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   // UINT64_MAX indicated a no-op from neqo, which only happens when a
   // connection is in or going to be Closed state.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h3s3_timer_is_noop(aTimeoutUs, UINT64_MAX) != 0) {
+#else
   if (aTimeoutUs == UINT64_MAX) {
+#endif
     return;
   }
 
@@ -1680,7 +1698,13 @@ void Http3Session::SetupTimer(uint64_t aTimeoutUs) {
       TimeDuration remaining = TimeDuration::FromMilliseconds(zeroRttTimeout) -
                                (now - mZeroRttStarted);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_h3s3_cap_0rtt_timeout(
+              (remaining > TimeDuration()) ? 1u : 0u,
+              (timeout > remaining) ? 1u : 0u) != 0) {
+#else
       if (remaining > TimeDuration() && timeout > remaining) {
+#endif
         LOG3(
             ("Http3Session::SetupTimer capping timeout from %.0fus to %.0fus "
              "(0-RTT timeout remaining) [this=%p].",
@@ -1767,7 +1791,14 @@ bool Http3Session::AddStream(nsAHttpTransaction* aHttpTransaction,
 
   Http3StreamBase* stream = nullptr;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h3s3_new_connect_udp(
+          trans ? 1u : 0u,
+          (trans && mConnInfo->IsHttp3ProxyConnection()) ? 1u : 0u,
+          mIsInTunnel ? 1u : 0u) != 0) {
+#else
   if (trans && mConnInfo->IsHttp3ProxyConnection() && !mIsInTunnel) {
+#endif
     LOG3(("Http3Session::AddStream new connect-udp stream %p atrans=%p.\n",
           this, aHttpTransaction));
     stream = new Http3ConnectUDPStream(aHttpTransaction, this,
@@ -1786,7 +1817,12 @@ bool Http3Session::AddStream(nsAHttpTransaction* aHttpTransaction,
   }
 
   mStreamTransactionHash.InsertOrUpdate(aHttpTransaction, RefPtr{stream});
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h3s3_arm_trr_no_input(mIsTrrServiceChannel ? 1u : 0u,
+                                   mNoInputSince.IsNull() ? 1u : 0u) != 0) {
+#else
   if (mIsTrrServiceChannel && mNoInputSince.IsNull()) {
+#endif
     mNoInputSince = TimeStamp::Now();
     // An idle session doesn't keep the tick armed; ReadTimeoutTick needs it.
     gHttpHandler->ConnMgr()->ActivateTimeoutTick();
@@ -1899,8 +1935,15 @@ void Http3Session::FinishNegotiation(ExtendedConnectKind aKind, bool aSuccess) {
 bool Http3Session::CanReuse() {
   // TODO: we assume "pooling" is disabled here, so we don't allow this session
   // to be reused. "pooling" will be implemented in bug 1815735.
+#ifdef MOZ_FIREBLOOD_GECKO
+  return fb_net_h3s3_can_reuse(CanSendData() ? 1u : 0u,
+                               mGoawayReceived ? 1u : 0u,
+                               mShouldClose ? 1u : 0u,
+                               mHasWebTransportSession ? 1u : 0u) != 0;
+#else
   return CanSendData() && !(mGoawayReceived || mShouldClose) &&
          !mHasWebTransportSession;
+#endif
 }
 
 void Http3Session::QueueStream(Http3StreamBase* stream) {
@@ -2047,7 +2090,12 @@ nsresult Http3Session::TryActivating(
            "concurrent streams\n",
            this, aStream));
       mTransactionsBlockedByStreamLimitCount++;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_h3s3_blocked_queue_empty(
+              static_cast<uint64_t>(mQueuedStreams.GetSize())) != 0) {
+#else
       if (mQueuedStreams.GetSize() == 0) {
+#endif
         mBlockedByStreamLimitCount++;
       }
       QueueStream(aStream);
@@ -2070,7 +2118,12 @@ nsresult Http3Session::TryActivating(
 
   MOZ_ASSERT(*aStreamId != UINT64_MAX);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h3s3_reuse_idle_conn(mTransactionCount,
+                                  mStreamIdHash.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (mTransactionCount > 0 && mStreamIdHash.IsEmpty()) {
+#endif
     MOZ_ASSERT(mConnectionIdleStart);
     MOZ_ASSERT(mFirstStreamIdReuseIdleConnection.isNothing());
 

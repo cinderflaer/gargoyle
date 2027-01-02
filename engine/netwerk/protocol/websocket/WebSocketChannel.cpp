@@ -2649,7 +2649,11 @@ void WebSocketChannel::AbortSession(nsresult reason) {
 
   {
     MutexAutoLock lock(mMutex);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_wsc6_abort_is_stopped(mStopped ? 1u : 0u) != 0) {
+#else
     if (mStopped) {
+#endif
       return;
     }
 
@@ -2687,7 +2691,11 @@ void WebSocketChannel::ReleaseSession() {
 }
 
 void WebSocketChannel::IncrementSessionCount() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_wsc6_need_inc_session(mIncrementedSessionCount ? 1u : 0u) != 0) {
+#else
   if (!mIncrementedSessionCount) {
+#endif
     nsWSAdmissionManager::IncrementSessionCount();
     mIncrementedSessionCount = true;
   }
@@ -2722,8 +2730,18 @@ static nsresult ParseWebSocketExtension(const nsACString& aExtension,
                                         int32_t& aServerMaxWindowBits) {
   nsCCharSeparatedTokenizer tokens(aExtension, ';');
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool fbHasTokens = tokens.hasMoreTokens();
+  if (fb_net_wsc6_ext_invalid_head(
+          fbHasTokens ? 1u : 0u,
+          (fbHasTokens &&
+           tokens.nextToken().EqualsLiteral("permessage-deflate"))
+              ? 1u
+              : 0u) != 0) {
+#else
   if (!tokens.hasMoreTokens() ||
       !tokens.nextToken().EqualsLiteral("permessage-deflate")) {
+#endif
     LOG(
         ("WebSocketChannel::ParseWebSocketExtension: "
          "HTTP Sec-WebSocket-Extensions negotiated unknown value %s\n",
@@ -2739,7 +2757,11 @@ static nsresult ParseWebSocketExtension(const nsACString& aExtension,
 
     int32_t nameEnd, valueStart;
     int32_t delimPos = token.FindChar('=');
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_wsc6_ext_no_delim(delimPos, kNotFound) != 0) {
+#else
     if (delimPos == kNotFound) {
+#endif
       nameEnd = token.Length();
       valueStart = token.Length();
     } else {
@@ -2820,7 +2842,11 @@ static nsresult ParseWebSocketExtension(const nsACString& aExtension,
         }
       }
     } else if (paramName.EqualsLiteral("server_max_window_bits")) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_wsc6_ext_srv_win_dup(aServerMaxWindowBits) != 0) {
+#else
       if (aServerMaxWindowBits != -1) {
+#endif
         LOG(
             ("WebSocketChannel::ParseWebSocketExtension: found multiple "
              "parameters server_max_window_bits\n"));
@@ -2851,7 +2877,11 @@ static nsresult ParseWebSocketExtension(const nsACString& aExtension,
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_wsc6_ext_cli_win_unset(aClientMaxWindowBits) != 0) {
+#else
   if (aClientMaxWindowBits == -2) {
+#endif
     aClientMaxWindowBits = -1;
   }
 
@@ -2897,7 +2927,11 @@ nsresult WebSocketChannel::HandleExtensions() {
   rv = ParseWebSocketExtension(extensions, eParseClientSide,
                                clientNoContextTakeover, serverNoContextTakeover,
                                clientMaxWindowBits, serverMaxWindowBits);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_wsc6_handle_ext_failed(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     AbortSession(rv);
     return rv;
   }
@@ -3021,12 +3055,20 @@ nsresult WebSocketChannel::SetupRequest() {
                                       false);
   MOZ_ASSERT(NS_SUCCEEDED(rv));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_wsc6_setup_has_origin(mOrigin.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!mOrigin.IsEmpty()) {
+#endif
     rv = mHttpChannel->SetRequestHeader("Origin"_ns, mOrigin, false);
     MOZ_ASSERT(NS_SUCCEEDED(rv));
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_wsc6_setup_has_proto(mProtocol.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!mProtocol.IsEmpty()) {
+#endif
     rv = mHttpChannel->SetRequestHeader("Sec-WebSocket-Protocol"_ns, mProtocol,
                                         true);
     MOZ_ASSERT(NS_SUCCEEDED(rv));
@@ -3112,7 +3154,11 @@ nsresult WebSocketChannel::ApplyForAdmission() {
   nsCOMPtr<nsIProtocolProxyService> pps;
   pps = mozilla::components::ProtocolProxy::Service();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_wsc6_admission_no_proxy(pps ? 1u : 0u) != 0) {
+#else
   if (!pps) {
+#endif
     // go straight to DNS
     // expect the callback in ::OnLookupComplete
     LOG((

@@ -1513,7 +1513,12 @@ nsresult CacheEntry::OpenOutputStream(int64_t offset, int64_t predictedSize,
     return NS_ERROR_FILE_TOO_BIG;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ce3_use_phantom_out(mOutputStream ? 1u : 0u,
+                                 mIsDoomed ? 1u : 0u) != 0) {
+#else
   if (mOutputStream && !mIsDoomed) {
+#endif
     LOG(("  giving phantom output stream"));
     mOutputStream.forget(_retval);
   } else {
@@ -1522,7 +1527,13 @@ nsresult CacheEntry::OpenOutputStream(int64_t offset, int64_t predictedSize,
   }
 
   // Entry considered ready when writer opens output stream.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ce3_promote_to_ready(static_cast<uint32_t>(mState),
+                                  static_cast<uint32_t>(READY)) != 0)
+    mState = READY;
+#else
   if (mState < READY) mState = READY;
+#endif
 
   // Invoke any pending readers now.
   InvokeCallbacks();
@@ -1545,7 +1556,15 @@ nsresult CacheEntry::OpenAlternativeOutputStream(
 
   mozilla::MutexAutoLock lock(mLock);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ce3_alt_out_unavail(mHasData ? 1u : 0u,
+                                 static_cast<uint32_t>(mState),
+                                 static_cast<uint32_t>(READY),
+                                 mOutputStream ? 1u : 0u,
+                                 mIsDoomed ? 1u : 0u) != 0) {
+#else
   if (!mHasData || mState < READY || mOutputStream || mIsDoomed) {
+#endif
     LOG(("  entry not in state to write alt-data"));
     return NS_ERROR_NOT_AVAILABLE;
   }
@@ -1687,7 +1706,12 @@ nsresult CacheEntry::AsyncDoom(nsICacheEntryDoomCallback* aCallback) {
   {
     mozilla::MutexAutoLock lock(mLock);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_ce3_already_dooming(mIsDoomed ? 1u : 0u,
+                                   mDoomCallback ? 1u : 0u) != 0) {
+#else
     if (mIsDoomed || mDoomCallback) {
+#endif
       return NS_ERROR_IN_PROGRESS;  // to aggregate have DOOMING state
     }
 
@@ -1738,7 +1762,12 @@ nsresult CacheEntry::MetaDataReady() {
 
   MOZ_ASSERT(mState > EMPTY);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ce3_is_writing_state(static_cast<uint32_t>(mState),
+                                  static_cast<uint32_t>(WRITING)) != 0) {
+#else
   if (mState == WRITING) {
+#endif
     mState = READY;
 
     // Reset bypass flag when transitioning to READY state
@@ -1947,7 +1976,11 @@ bool CacheEntry::Purge(uint32_t aWhat) {
     case PURGE_DATA_ONLY_DISK_BACKED:
     case PURGE_WHOLE_ONLY_DISK_BACKED:
       // This is an in-memory only entry, don't purge it
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_ce3_skip_purge_mem_only(mUseDisk ? 1u : 0u) != 0) {
+#else
       if (!mUseDisk) {
+#endif
         LOG(("  not using disk"));
         return false;
       }
@@ -1956,7 +1989,13 @@ bool CacheEntry::Purge(uint32_t aWhat) {
   {
     mozilla::MutexAutoLock lock(mLock);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_ce3_purge_busy_or_fresh(
+            static_cast<uint32_t>(mState), static_cast<uint32_t>(WRITING),
+            static_cast<uint32_t>(LOADING), mFrecency) != 0) {
+#else
     if (mState == WRITING || mState == LOADING || mFrecency == 0) {
+#endif
       // In-progress (write or load) entries should (at least for consistency
       // and from the logical point of view) stay in memory. Zero-frecency
       // entries are those which have never been given to any consumer, those
@@ -2053,7 +2092,11 @@ void CacheEntry::DoomFile() {
   nsresult rv = NS_ERROR_NOT_AVAILABLE;
 
   if (NS_SUCCEEDED(mFileStatus)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_ce3_doom_should_kill(HandlesCount(), mWriter ? 1u : 0u) != 0) {
+#else
     if (mHandlesCount == 0 || (mHandlesCount == 1 && mWriter)) {
+#endif
       // We kill the file also when there is just reference from the writer,
       // no one else could ever reach the written data.  Obvisouly also
       // when there is no reference at all (should we ever end up here
@@ -2109,7 +2152,13 @@ void CacheEntry::BackgroundOp(uint32_t aOperations, bool aForceAsync)
     MOZ_REQUIRES(mLock) {
   mLock.AssertCurrentThreadOwns();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ce3_bg_op_dispatch(
+          CacheStorageService::IsOnManagementThread() ? 1u : 0u,
+          aForceAsync ? 1u : 0u) != 0) {
+#else
   if (!CacheStorageService::IsOnManagementThread() || aForceAsync) {
+#endif
     if (mBackgroundOperations.Set(aOperations)) {
       CacheStorageService::Self()->Dispatch(this);
     }
@@ -2123,7 +2172,12 @@ void CacheEntry::BackgroundOp(uint32_t aOperations, bool aForceAsync)
 
     MOZ_ASSERT(CacheStorageService::IsOnManagementThread());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_ce3_has_frecency_op(
+            aOperations, static_cast<uint32_t>(Ops::FRECENCYUPDATE)) != 0) {
+#else
     if (aOperations & Ops::FRECENCYUPDATE) {
+#endif
       ++mUseCount;
 
 #ifndef M_LN2

@@ -1550,9 +1550,18 @@ nsresult nsHostResolver::NameLookup(nsHostRecord* rec) {
 
   bool serviceNotReady = !TRRServiceEnabledForRecord(rec);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_should_trr_lookup(
+          static_cast<uint32_t>(rec->mEffectiveTRRMode.load()),
+          static_cast<uint32_t>(nsIRequest::TRR_DISABLED_MODE),
+          static_cast<uint32_t>(rec->flags),
+          static_cast<uint32_t>(nsIDNSService::RESOLVE_DISABLE_TRR),
+          serviceNotReady ? 1u : 0u) != 0) {
+#else
   if (rec->mEffectiveTRRMode != nsIRequest::TRR_DISABLED_MODE &&
       !((rec->flags & nsIDNSService::RESOLVE_DISABLE_TRR)) &&
       !serviceNotReady) {
+#endif
     rv = TrrLookup(rec);
   }
 
@@ -1588,9 +1597,22 @@ nsresult nsHostResolver::ConditionallyRefreshRecord(nsHostRecord* rec,
                                                     const nsACString& host) {
   const bool refreshNegative =
       rec->negative && StaticPrefs::network_dns_refresh_negative_addr_on_use();
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool fbIsGrace =
+      rec->CheckExpiration(TimeStamp::NowLoRes()) == nsHostRecord::EXP_GRACE;
+  const bool fbIsResolving = rec->mResolving;
+  const bool fbNeedRefresh =
+      (fbIsGrace || refreshNegative) && !fbIsResolving;
+  if (fb_net_hres3_should_refresh(
+          fbIsGrace ? 1u : 0u, refreshNegative ? 1u : 0u,
+          fbIsResolving ? 1u : 0u,
+          (fbNeedRefresh && rec->RefreshForNegativeResponse()) ? 1u : 0u) !=
+      0) {
+#else
   if ((rec->CheckExpiration(TimeStamp::NowLoRes()) == nsHostRecord::EXP_GRACE ||
        refreshNegative) &&
       !rec->mResolving && rec->RefreshForNegativeResponse()) {
+#endif
     LOG(("  Using %s cache entry for host [%s] but starting async renewal.",
          rec->negative ? "negative" : "positive",
          PromiseFlatCString(host).get()));
@@ -1648,21 +1670,43 @@ void nsHostResolver::PrepareRecordExpirationAddrRecord(
 }
 
 static bool different_rrset(AddrInfo* rrset1, AddrInfo* rrset2) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_rrset_null(rrset1 ? 1u : 0u, rrset2 ? 1u : 0u) != 0) {
+#else
   if (!rrset1 || !rrset2) {
+#endif
     return true;
   }
 
   LOG(("different_rrset %s\n", rrset1->Hostname().get()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_rrset_resolver_diff(
+          static_cast<uint32_t>(rrset1->ResolverType()),
+          static_cast<uint32_t>(rrset2->ResolverType())) != 0) {
+#else
   if (rrset1->ResolverType() != rrset2->ResolverType()) {
+#endif
     return true;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_rrset_trr_type_diff(
+          static_cast<uint32_t>(rrset1->TRRType()),
+          static_cast<uint32_t>(rrset2->TRRType())) != 0) {
+#else
   if (rrset1->TRRType() != rrset2->TRRType()) {
+#endif
     return true;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_rrset_len_diff(
+          static_cast<uint64_t>(rrset1->Addresses().Length()),
+          static_cast<uint64_t>(rrset2->Addresses().Length())) != 0) {
+#else
   if (rrset1->Addresses().Length() != rrset2->Addresses().Length()) {
+#endif
     LOG(("different_rrset true due to length change\n"));
     return true;
   }
@@ -1705,9 +1749,18 @@ bool nsHostResolver::MaybeRetryTRRLookup(
     return DoRetryTRR(aAddrRec);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_skip_trr_retry(
+          NS_SUCCEEDED(aFirstAttemptStatus) ? 1u : 0u,
+          static_cast<uint32_t>(aAddrRec->mEffectiveTRRMode.load()),
+          static_cast<uint32_t>(nsIRequest::TRR_FIRST_MODE),
+          static_cast<uint32_t>(aFirstAttemptStatus),
+          static_cast<uint32_t>(NS_ERROR_DEFINITIVE_UNKNOWN_HOST)) != 0) {
+#else
   if (NS_SUCCEEDED(aFirstAttemptStatus) ||
       aAddrRec->mEffectiveTRRMode != nsIRequest::TRR_FIRST_MODE ||
       aFirstAttemptStatus == NS_ERROR_DEFINITIVE_UNKNOWN_HOST) {
+#endif
     return false;
   }
 
@@ -1730,7 +1783,12 @@ bool nsHostResolver::MaybeRetryTRRLookup(
     return NS_SUCCEEDED(NativeLookup(aAddrRec));
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_trr_attempts_exceeded(
+          static_cast<uint32_t>(aAddrRec->mTrrAttempts)) != 0) {
+#else
   if (aAddrRec->mTrrAttempts > 1) {
+#endif
     if (!StaticPrefs::network_trr_strict_native_fallback()) {
       LOG(
           ("nsHostResolver::MaybeRetryTRRLookup retry failed. Using "
@@ -1813,8 +1871,17 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupLocked(
     newRRSet = nullptr;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hres3_resolve_again(
+          addrRec->LoadResolveAgain() ? 1u : 0u,
+          static_cast<uint32_t>(status),
+          static_cast<uint32_t>(NS_ERROR_ABORT),
+          static_cast<uint32_t>(type),
+          static_cast<uint32_t>(DNSResolverType::Native)) != 0) {
+#else
   if (addrRec->LoadResolveAgain() && (status != NS_ERROR_ABORT) &&
       type == DNSResolverType::Native) {
+#endif
     LOG(("nsHostResolver record %p resolve again due to flushcache\n",
          addrRec.get()));
     addrRec->StoreResolveAgain(false);
@@ -1829,8 +1896,15 @@ nsHostResolver::LookupStatus nsHostResolver::CompleteLookupLocked(
       addrRec->mResolving.load()));
 
   if (type != DNSResolverType::Native) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_hres3_trr_non_host_error(
+            NS_FAILED(status) ? 1u : 0u, static_cast<uint32_t>(status),
+            static_cast<uint32_t>(NS_ERROR_UNKNOWN_HOST),
+            static_cast<uint32_t>(NS_ERROR_DEFINITIVE_UNKNOWN_HOST)) != 0) {
+#else
     if (NS_FAILED(status) && status != NS_ERROR_UNKNOWN_HOST &&
         status != NS_ERROR_DEFINITIVE_UNKNOWN_HOST) {
+#endif
       // the errors are not failed resolves, that means
       // something else failed, consider this as *TRR not used*
       // for actually trying to resolve the host

@@ -2105,7 +2105,12 @@ void DocumentLoadListener::SerializeRedirectData(
   // the load context and asserts if they don't match the load info.
   // We can end up without a load context if the channel has been aborted
   // and the callbacks have been cleared.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_clone_with_load_ctx(baseChannel ? 1u : 0u,
+                                      loadContext ? 1u : 0u) != 0) {
+#else
   if (baseChannel && loadContext) {
+#endif
     redirectLoadInfo = baseChannel->CloneLoadInfoForRedirect(
         aArgs.uri(), nsIChannelEventSink::REDIRECT_INTERNAL);
     redirectLoadInfo->SetResultPrincipalURI(aArgs.uri());
@@ -2257,9 +2262,16 @@ static int32_t GetBrowserLinkOpenNewWindow() {
   // duplicated in a few places.
   int32_t where = Preferences::GetInt("browser.link.open_newwindow",
                                       nsIBrowserDOMWindow::OPEN_NEWTAB);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_valid_open_where(where,
+                                   nsIBrowserDOMWindow::OPEN_CURRENTWINDOW,
+                                   nsIBrowserDOMWindow::OPEN_NEWWINDOW,
+                                   nsIBrowserDOMWindow::OPEN_NEWTAB) != 0) {
+#else
   if (where == nsIBrowserDOMWindow::OPEN_CURRENTWINDOW ||
       where == nsIBrowserDOMWindow::OPEN_NEWWINDOW ||
       where == nsIBrowserDOMWindow::OPEN_NEWTAB) {
+#endif
     return where;
   }
   // NOTE: nsIBrowserDOMWindow::OPEN_NEWTAB_BACKGROUND and
@@ -2275,7 +2287,11 @@ static int32_t GetBrowserLinkOpenNewWindow() {
 static int32_t GetWhereToOpen(nsIChannel* aChannel, bool aIsDocumentLoad,
                               bool aSwitchedContainer) {
   // Ignore content disposition for loads from an object or embed element.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_non_doc_open_current(aIsDocumentLoad ? 1u : 0u) != 0) {
+#else
   if (!aIsDocumentLoad) {
+#endif
     return nsIBrowserDOMWindow::OPEN_CURRENTWINDOW;
   }
 
@@ -2290,8 +2306,14 @@ static int32_t GetWhereToOpen(nsIChannel* aChannel, bool aIsDocumentLoad,
 
   // Always continue in the same window if we're not loading an attachment.
   uint32_t disposition = nsIChannel::DISPOSITION_INLINE;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_not_attachment(
+          NS_FAILED(aChannel->GetContentDisposition(&disposition)) ? 1u : 0u,
+          disposition, nsIChannel::DISPOSITION_ATTACHMENT) != 0) {
+#else
   if (NS_FAILED(aChannel->GetContentDisposition(&disposition)) ||
       disposition != nsIChannel::DISPOSITION_ATTACHMENT) {
+#endif
     return nsIBrowserDOMWindow::OPEN_CURRENTWINDOW;
   }
 
@@ -2346,8 +2368,17 @@ static bool ContextCanProcessSwitch(CanonicalBrowsingContext* aBrowsingContext,
   // element. Assume the context can process switch if the embedder element is
   // unknown, as it's safer to fail to switch in that scenario.
   Element* browserElement = aBrowsingContext->Top()->GetEmbedderElement();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_toplevel_switch_blocked(
+          browserElement ? 1u : 0u,
+          (browserElement &&
+           browserElement->HasAttribute(u"maychangeremoteness"_ns))
+              ? 1u
+              : 0u) != 0) {
+#else
   if (browserElement &&
       !browserElement->HasAttribute(u"maychangeremoteness"_ns)) {
+#endif
     MOZ_LOG(gProcessIsolationLog, LogLevel::Warning,
             ("Process Switch Abort: toplevel switch disabled by <browser>"));
     return false;
@@ -2357,7 +2388,14 @@ static bool ContextCanProcessSwitch(CanonicalBrowsingContext* aBrowsingContext,
   // windowless content browser. As process switching relies on the `<browser>`
   // element to perform a remote abstraction, we cannot perform process
   // switching on the root element of this browser.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_windowless_no_switch(
+          browserElement ? 1u : 0u,
+          (!browserElement && aBrowsingContext->Windowless()) ? 1u : 0u) !=
+      0) {
+#else
   if (!browserElement && aBrowsingContext->Windowless()) {
+#endif
     MOZ_LOG(gProcessIsolationLog, LogLevel::Warning,
             ("Process Switch Abort: switch disabled by windowless browser"));
     return false;
@@ -2534,15 +2572,27 @@ bool DocumentLoadListener::MaybeTriggerProcessSwitch(
        options.mActiveSessionHistoryEntry.get(), switchToNewTab));
 
   // Check if a process switch is needed.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_remote_type_compatible(
+          (currentRemoteType == options.mRemoteType) ? 1u : 0u,
+          options.mReplaceBrowsingContext ? 1u : 0u) != 0) {
+#else
   if (currentRemoteType == options.mRemoteType &&
       !options.mReplaceBrowsingContext) {
+#endif
     MOZ_LOG(gProcessIsolationLog, LogLevel::Info,
             ("Process Switch Abort: type (%s) is compatible",
              options.mRemoteType.Stringify().get()));
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_net_dll4_subframe_non_remote(
+                     parentWindow ? 1u : 0u,
+                     options.mRemoteType.IsNotRemote() ? 1u : 0u) != 0)) {
+#else
   if (NS_WARN_IF(parentWindow && options.mRemoteType.IsNotRemote())) {
+#endif
     MOZ_LOG(gProcessIsolationLog, LogLevel::Error,
             ("Process Switch Abort: non-remote target process for subframe"));
     return false;
@@ -2550,7 +2600,13 @@ bool DocumentLoadListener::MaybeTriggerProcessSwitch(
 
   // ParentProcessDocumentChannel applies the same check to loads which started
   // in the parent, so do it here for loads switching into the parent.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_dll4_switching_to_parent(
+          options.mRemoteType.IsNotRemote() ? 1u : 0u,
+          currentRemoteType.IsNotRemote() ? 1u : 0u) != 0) {
+#else
   if (options.mRemoteType.IsNotRemote() && !currentRemoteType.IsNotRemote()) {
+#endif
     nsCOMPtr<nsIURI> uri;
     MOZ_ALWAYS_SUCCEEDS(NS_GetFinalChannelURI(mChannel, getter_AddRefs(uri)));
     if (NS_WARN_IF(!nsDocShell::CanLoadInParentProcess(uri))) {
@@ -2644,8 +2700,18 @@ bool DocumentLoadListener::MaybeTriggerProcessSwitch(
       [self = RefPtr{this}, options,
        parentWindow](const RefPtr<CanonicalBrowsingContext>& aBrowsingContext)
           MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA mutable {
+#ifdef MOZ_FIREBLOOD_GECKO
+            const bool fbDiscarded = aBrowsingContext->IsDiscarded();
+            if (fb_net_dll4_upgrade_bc_invalid(
+                    fbDiscarded ? 1u : 0u,
+                    (!fbDiscarded &&
+                     parentWindow != aBrowsingContext->GetParentWindowContext())
+                        ? 1u
+                        : 0u) != 0) {
+#else
             if (aBrowsingContext->IsDiscarded() ||
                 parentWindow != aBrowsingContext->GetParentWindowContext()) {
+#endif
               MOZ_LOG(
                   gProcessIsolationLog, LogLevel::Error,
                   ("Process Switch: Got invalid BrowsingContext from object "
