@@ -17,6 +17,9 @@
 #include "nsFocusManager.h"
 #include "nsIFrame.h"
 #include "nsQueryObject.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 // construction, destruction
 
@@ -169,7 +172,11 @@ nsresult HTMLLabelElement::PostHandleEvent(EventChainPostVisitor& aVisitor) {
         }
         // Only set focus on the first click of multiple clicks to prevent
         // to prevent immediate de-focus.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_16_htmllabe_1(static_cast<int64_t>(mouseEvent->mClickCount), static_cast<int64_t>(1)) != 0u) {
+#else
         if (mouseEvent->mClickCount <= 1) {
+#endif
           if (RefPtr<nsFocusManager> fm = nsFocusManager::GetFocusManager()) {
             // Use FLAG_BYMOVEFOCUS here so that the label is scrolled to.
             // Also, within HTMLInputElement::PostHandleEvent, inputs will

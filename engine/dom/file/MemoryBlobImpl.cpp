@@ -12,6 +12,9 @@
 #include "nsRFPService.h"
 #include "nsStringStream.h"
 #include "prtime.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -131,7 +134,11 @@ class MemoryBlobImplDataOwnerMemoryReporter final : public nsIMemoryReporter {
       }
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_11_memorybl_1(static_cast<int64_t>(smallObjectsTotal), static_cast<int64_t>(0)) != 0u) {
+#else
     if (smallObjectsTotal > 0) {
+#endif
       aHandleReport->Callback(
           /* process */ ""_ns, "explicit/dom/memory-file-data/small"_ns,
           KIND_HEAP, UNITS_BYTES, smallObjectsTotal,

@@ -148,6 +148,9 @@
 #endif
 #include "nsIBinaryInputStream.h"
 #include "nsIBinaryOutputStream.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 #include "nsIClearDataService.h"
 #include "nsIConsoleService.h"
 #include "nsIDUtils.h"
@@ -579,7 +582,11 @@ Result<CacheSetupInfo, nsresult> MaybeCreateOrUpgradeCache(
 
   QM_TRY_UNWRAP(int32_t cacheVersion, LoadCacheVersion(aConnection));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_21_actorspa_1(static_cast<int64_t>(cacheVersion), static_cast<int64_t>(kCacheVersion)) != 0u) {
+#else
   if (cacheVersion > kCacheVersion) {
+#endif
     cacheInfo.NoteUnsupportedVersion();
     return cacheInfo;
   }
@@ -3598,7 +3605,11 @@ void QuotaManager::UnloadQuota() {
             }
           }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_dom_w94_21_actorspa_2(static_cast<int64_t>(transactionCount), static_cast<int64_t>(kCacheTransactionBatchSize)) != 0u) {
+#else
           if (transactionCount >= kCacheTransactionBatchSize) {
+#endif
             QM_TRY(CommitCacheTransaction(), QM_VOID);
             QM_TRY(StartCacheTransaction(), QM_VOID);
             transactionCount = 0;
@@ -3890,7 +3901,11 @@ already_AddRefed<QuotaObject> QuotaManager::GetQuotaObject(
   QM_TRY_INSPECT(
       const int64_t fileSize,
       ([&aFile, aFileSize]() -> Result<int64_t, nsresult> {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_21_actorspa_3(static_cast<int64_t>(aFileSize), static_cast<int64_t>(-1)) != 0u) {
+#else
         if (aFileSize == -1) {
+#endif
           QM_TRY_INSPECT(const bool& exists,
                          MOZ_TO_RESULT_INVOKE_MEMBER(aFile, Exists));
 
@@ -6263,7 +6278,11 @@ nsresult QuotaManager::MaybeCreateOrUpgradeStorage(
            NS_WARNING("Unable to initialize storage, version is too high!");
          });
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_21_actorspa_4(static_cast<int64_t>(storageVersion), static_cast<int64_t>(kStorageVersion)) != 0u) {
+#else
   if (storageVersion < kStorageVersion) {
+#endif
     const bool newDatabase = !storageVersion;
 
     QM_TRY_INSPECT(const auto& storageDir, QM_NewLocalFile(*mStoragePath));

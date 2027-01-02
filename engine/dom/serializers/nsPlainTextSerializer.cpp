@@ -1166,7 +1166,11 @@ void nsPlainTextSerializer::CloseContainerForOutputFormatted(
 }
 
 bool nsPlainTextSerializer::MustSuppressLeaf() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_05_nsplaint_1(static_cast<int64_t>(mIgnoredChildNodeLevel), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mIgnoredChildNodeLevel > 0) {
+#endif
     return true;
   }
 
@@ -1679,7 +1683,11 @@ void nsPlainTextSerializer::Write(const nsAString& aStr) {
   const int32_t totLen = str.Length();
 
   // If the string is empty, do nothing:
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_05_nsplaint_2(static_cast<int64_t>(totLen), static_cast<int64_t>(0)) != 0u) return;
+#else
   if (totLen <= 0) return;
+#endif
 
   // For Flowed text change nbsp-ses to spaces at end of lines to allow them
   // to be cut off along with usual spaces if required. (bug #125928)

@@ -11,6 +11,9 @@
 #include "mozilla/dom/ContentParent.h"
 #include "nsIPropertyBag2.h"
 #include "nsStreamUtils.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla {
 
@@ -224,7 +227,11 @@ void RemoteLazyInputStreamStorage::ActorDestroyed(const nsID& aID) {
             ("Storage::ActorDestroyed(%s) = %zu (cb=%p)",
              nsIDToCString(aID).get(), newCount, data->mCallback.get()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_12_remotela_1(static_cast<int64_t>(newCount), static_cast<int64_t>(0)) != 0u) {
+#else
     if (newCount == 0) {
+#endif
       mStorage.Remove(aID, &entry);
     }
   }

@@ -483,7 +483,11 @@ nsresult EncryptedRandomAccessStreamBase::ZeroExtendTo(
       mBlockDirty = true;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_03_encrypte_1(static_cast<int64_t>(mLogicalSize), static_cast<int64_t>(aNewLogicalSize)) != 0u) {
+#else
     if (mLogicalSize < aNewLogicalSize) {
+#endif
       if (mBlockDirty) {
         auto rv = SaveCurrentBlock();
         if (NS_FAILED(rv)) {
@@ -540,7 +544,11 @@ nsresult EncryptedRandomAccessStreamBase::GenerateRandomBytes(
 }
 
 nsresult EncryptedRandomAccessStreamBase::PadPlainBuffer() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_03_encrypte_2(static_cast<int64_t>(mCurrentBlockTextLength), static_cast<int64_t>(sMaxTextLength)) != 0u) {
+#else
   if (mCurrentBlockTextLength < sMaxTextLength) {
+#endif
     return GenerateRandomBytes(mPlainBuffer.data() + mCurrentBlockTextLength,
                                sMaxTextLength - mCurrentBlockTextLength);
   }
@@ -553,11 +561,19 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::SetEOF() {
     return NS_BASE_STREAM_CLOSED;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_03_encrypte_3(static_cast<int64_t>(mLogicalPosition), static_cast<int64_t>(mLogicalSize)) != 0u) {
+#else
   if (mLogicalPosition == mLogicalSize) {
+#endif
     return NS_OK;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_03_encrypte_4(static_cast<int64_t>(mLogicalPosition), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mLogicalPosition == 0) {
+#endif
     mLogicalSize = 0;
     mTotalBlockCount = 0;
     mCurrentBlockIndex = 0;

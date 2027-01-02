@@ -90,6 +90,9 @@
 #include "nsServiceManagerUtils.h"
 #include "nsTArray.h"
 #include "nsXULAppAPI.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 #ifdef PostMessage
 #  undef PostMessage
@@ -2581,7 +2584,11 @@ void ServiceWorkerManager::CheckPrincipalQuotaUsage(nsIPrincipal* aPrincipal,
   }
 
   // Had already schedule a quota usage check.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_22_servicew_1(static_cast<int64_t>(data->mQuotaUsageCheckCount), static_cast<int64_t>(0)) != 0u) {
+#else
   if (data->mQuotaUsageCheckCount != 0) {
+#endif
     return;
   }
 

@@ -4240,7 +4240,11 @@ void ScriptLoader::TryCacheRequest(ScriptLoadRequest* aRequest) {
     loadedScript->ConvertToCachedStencil(aRequest->GetStencil(),
                                          aRequest->ReferrerPolicy(),
                                          aRequest->BaseURL());
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_04_scriptlo_1(static_cast<int64_t>(loadedScript->mFetchCount), static_cast<int64_t>(0)) != 0u) {
+#else
     if (loadedScript->mFetchCount == 0) {
+#endif
       loadedScript->mFetchCount = 1;
     }
     loadedScript->SetSRIMetadata(aRequest->mIntegrity);

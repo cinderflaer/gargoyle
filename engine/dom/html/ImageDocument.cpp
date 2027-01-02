@@ -49,6 +49,9 @@
 #include "nsRect.h"
 #include "nsThreadUtils.h"
 #include "nsURILoader.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -266,7 +269,11 @@ void ImageDocument::ShrinkToFit() {
     RefPtr<HTMLImageElement> img = mImageContent;
     uint32_t imageHeight = img->Height();
     nsDOMTokenList* classList = img->ClassList();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_17_imagedoc_1(static_cast<int64_t>(imageHeight), static_cast<int64_t>(mVisibleHeight)) != 0u) {
+#else
     if (imageHeight > mVisibleHeight) {
+#endif
       classList->Add(u"overflowingVertical"_ns, IgnoreErrors());
     } else {
       classList->Remove(u"overflowingVertical"_ns, IgnoreErrors());

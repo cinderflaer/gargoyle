@@ -2614,7 +2614,11 @@ void nsWebBrowserPersist::CalcTotalProgress() {
     for (const auto& data : mUploadList.Values()) {
       if (data) {
         mTotalCurrentProgress += data->mSelfProgress;
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_08_nswebbro_1(static_cast<int64_t>(data->mSelfProgressMax), static_cast<int64_t>(0)) != 0u) {
+#else
         if (data->mSelfProgressMax < 0) {
+#endif
           isMaxUnknown = true;
         } else {
           mTotalMaxProgress += data->mSelfProgressMax;

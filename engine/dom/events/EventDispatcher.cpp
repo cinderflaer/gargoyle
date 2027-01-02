@@ -1851,7 +1851,11 @@ void EventDispatcher::GetComposedPathFor(WidgetEvent* aEvent,
         currentHiddenLevel++;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w94_02_eventdis_1(static_cast<int64_t>(currentHiddenLevel), static_cast<int64_t>(maxHiddenLevel)) != 0u) {
+#else
       if (currentHiddenLevel <= maxHiddenLevel) {
+#endif
         aPath.AppendElement(item.CurrentTarget()->GetTargetForDOMEvent());
       }
 
@@ -1893,7 +1897,11 @@ void EventDispatcher::GetComposedPathFor(WidgetEvent* aEvent,
         break;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w94_02_eventdis_2(static_cast<int64_t>(currentHiddenLevel), static_cast<int64_t>(maxHiddenLevel)) != 0u) {
+#else
       if (currentHiddenLevel <= maxHiddenLevel) {
+#endif
         aPath.AppendElement(item.CurrentTarget()->GetTargetForDOMEvent());
       }
 

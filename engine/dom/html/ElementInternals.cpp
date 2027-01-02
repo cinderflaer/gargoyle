@@ -21,6 +21,9 @@
 #include "nsDebug.h"
 #include "nsGenericHTMLElement.h"
 #include "nsIMutationObserver.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 #ifdef ACCESSIBILITY
 #  include "nsAccessibilityService.h"
@@ -470,7 +473,11 @@ nsresult ElementInternals::SetAttr(nsAtom* aName, const nsAString& aValue) {
   nsresult rs = NS_OK;
   if (DOMStringIsNull(aValue)) {
     auto attrPos = mAttrs.IndexOfAttr(aName);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_14_elementi_1(static_cast<int64_t>(attrPos), static_cast<int64_t>(0)) != 0u) {
+#else
     if (attrPos >= 0) {
+#endif
       rs = mAttrs.RemoveAttrAt(attrPos, attrValue);
     }
   } else {
@@ -499,7 +506,11 @@ nsresult ElementInternals::SetAttrInternal(nsAtom* aName,
 nsresult ElementInternals::UnsetAttrInternal(nsAtom* aName) {
   nsAttrValue attrValue;
   auto attrPos = mAttrs.IndexOfAttr(aName);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_14_elementi_2(static_cast<int64_t>(attrPos), static_cast<int64_t>(0)) != 0u) {
+#else
   if (attrPos >= 0) {
+#endif
     return mAttrs.RemoveAttrAt(attrPos, attrValue);
   }
 

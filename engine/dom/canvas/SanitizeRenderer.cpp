@@ -115,15 +115,27 @@ static std::optional<std::string> ChooseDeviceReplacement(
       static const std::regex kGeForce("GeForce.*?([0-9][0-9][0-9]+)");
       if (std::regex_search(str, m, kGeForce)) {
         const auto modelNum = stoul(m.str(1));
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_01_sanitize_1(static_cast<int64_t>(modelNum), static_cast<int64_t>(8000)) != 0u) {
+#else
         if (modelNum >= 8000) {
+#endif
           // Tesla+: D3D10.0, SM4.0
           return GEFORCE_8800;
         }
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_01_sanitize_2(static_cast<int64_t>(modelNum), static_cast<int64_t>(900)) != 0u) {
+#else
         if (modelNum >= 900) {
+#endif
           // Maxwell Gen2+: D3D12 FL12_1
           return GEFORCE_980;
         }
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_01_sanitize_3(static_cast<int64_t>(modelNum), static_cast<int64_t>(400)) != 0u) {
+#else
         if (modelNum >= 400) {
+#endif
           // Fermi+: D3D12 FL11_0
           return GEFORCE_480;
         }
@@ -223,10 +235,18 @@ static std::optional<std::string> ChooseDeviceReplacement(
         return HD_GRAPHICS;
       }
       const auto modelNum = stoul(m.str(2));
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w94_01_sanitize_4(static_cast<int64_t>(modelNum), static_cast<int64_t>(5000)) != 0u) {
+#else
       if (modelNum >= 5000) {
+#endif
         return HD_GRAPHICS_400;
       }
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w94_01_sanitize_5(static_cast<int64_t>(modelNum), static_cast<int64_t>(1000)) != 0u) {
+#else
       if (modelNum >= 1000) {
+#endif
         return HD_GRAPHICS;
       }
       return HD_GRAPHICS_400;
@@ -247,16 +267,32 @@ static std::optional<std::string> ChooseDeviceReplacement(
       return "Adreno (TM) X1-45";
     }
     const auto modelNum = stoul(modelName);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_6(static_cast<int64_t>(modelNum), static_cast<int64_t>(600)) != 0u) {
+#else
     if (modelNum >= 600) {
+#endif
       return "Adreno (TM) 650";
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_7(static_cast<int64_t>(modelNum), static_cast<int64_t>(500)) != 0u) {
+#else
     if (modelNum >= 500) {
+#endif
       return "Adreno (TM) 540";
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_8(static_cast<int64_t>(modelNum), static_cast<int64_t>(400)) != 0u) {
+#else
     if (modelNum >= 400) {
+#endif
       return "Adreno (TM) 430";
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_9(static_cast<int64_t>(modelNum), static_cast<int64_t>(300)) != 0u) {
+#else
     if (modelNum >= 300) {
+#endif
       return "Adreno (TM) 330";
     }
     return "Adreno (TM) 225";
@@ -265,16 +301,32 @@ static std::optional<std::string> ChooseDeviceReplacement(
   static const std::regex kMali("Mali.*?([0-9][0-9]+)");
   if (std::regex_search(str, m, kMali)) {
     const auto modelNum = stoul(m.str(1));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_10(static_cast<int64_t>(modelNum), static_cast<int64_t>(800)) != 0u) {
+#else
     if (modelNum >= 800) {
+#endif
       return "Mali-T880";
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_11(static_cast<int64_t>(modelNum), static_cast<int64_t>(700)) != 0u) {
+#else
     if (modelNum >= 700) {
+#endif
       return "Mali-T760";
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_12(static_cast<int64_t>(modelNum), static_cast<int64_t>(600)) != 0u) {
+#else
     if (modelNum >= 600) {
+#endif
       return "Mali-T628";
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_01_sanitize_13(static_cast<int64_t>(modelNum), static_cast<int64_t>(400)) != 0u) {
+#else
     if (modelNum >= 400) {
+#endif
       return "Mali-400 MP";
     }
     return "Mali-G51";

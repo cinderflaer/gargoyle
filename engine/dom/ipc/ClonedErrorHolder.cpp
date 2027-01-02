@@ -18,6 +18,9 @@
 #include "mozilla/dom/ToJSValue.h"
 #include "nsReadableUtils.h"
 #include "xpcpublic.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 using namespace mozilla;
 using namespace mozilla::dom;
@@ -162,7 +165,11 @@ static bool WriteStringPair(JSStructuredCloneWriter* aWriter,
 static bool ReadStringPair(JSStructuredCloneReader* aReader,
                            nsACString& aString1, nsACString& aString2) {
   auto ReadString = [&](nsACString& aStr, uint32_t aLength) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_18_cloneder_1(static_cast<int64_t>(aLength), static_cast<int64_t>(kVoidStringLength)) != 0u) {
+#else
     if (aLength == kVoidStringLength) {
+#endif
       aStr.SetIsVoid(true);
       return true;
     }
@@ -339,7 +346,11 @@ bool ClonedErrorHolder::ToErrorValue(JSContext* aCx,
         // terminated string.
         //
         // See Bug 1699569.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_18_cloneder_2(static_cast<int64_t>(mTokenOffset), static_cast<int64_t>(sourceLine.Length())) != 0u) {
+#else
         if (mTokenOffset >= sourceLine.Length()) {
+#endif
           // Corrupt data, leave linebuf unset.
         } else if (JS::UniqueTwoByteChars buffer =
                        ToNullTerminatedJSStringBuffer(aCx, sourceLine)) {

@@ -16,6 +16,9 @@
 
 // Temporary Includes
 #include "mozilla/dom/ReadableStreamBYOBRequest.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -250,7 +253,11 @@ already_AddRefed<Promise> ReadableStreamBYOBReader::Read(
 
   // Step 4. If options["min"] is 0, return a promise rejected with a TypeError
   // exception.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_24_readable_1(static_cast<int64_t>(aOptions.mMin), static_cast<int64_t>(0)) != 0u) {
+#else
   if (aOptions.mMin == 0) {
+#endif
     aRv.ThrowTypeError(
         "Zero is not a valid value for 'min' member of "
         "ReadableStreamBYOBReaderReadOptions.");

@@ -6,6 +6,9 @@
 
 #include "txExprResult.h"
 #include "txNodeSet.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 txResultRecycler::txResultRecycler()
     : mEmptyStringResult(new StringResult(nullptr)),
@@ -148,7 +151,11 @@ void txResultRecycler::getBoolResult(bool aValue, txAExprResult** aResult) {
 
 nsresult txResultRecycler::getNonSharedNodeSet(txNodeSet* aNodeSet,
                                                txNodeSet** aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_26_txresult_1(static_cast<int64_t>(aNodeSet->mRefCnt), static_cast<int64_t>(1)) != 0u) {
+#else
   if (aNodeSet->mRefCnt > 1) {
+#endif
     return getNodeSet(aNodeSet, aResult);
   }
 
@@ -161,7 +168,11 @@ nsresult txResultRecycler::getNonSharedNodeSet(txNodeSet* aNodeSet,
 void txAExprResult::Release() {
   --mRefCnt;
   NS_LOG_RELEASE(this, mRefCnt, "txAExprResult");
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_26_txresult_2(static_cast<int64_t>(mRefCnt), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mRefCnt == 0) {
+#endif
     if (mRecycler) {
       mRecycler->recycle(this);
     } else {

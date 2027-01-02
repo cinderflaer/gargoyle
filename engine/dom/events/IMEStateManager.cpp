@@ -47,6 +47,9 @@
 #include "nsPresContext.h"
 #include "nsTextControlFrame.h"
 #include "nsThreadUtils.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla {
 
@@ -1189,7 +1192,11 @@ void IMEStateManager::OnClickInEditor(nsPresContext& aPresContext,
     return;  // not a left click event.
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_09_imestate_1(static_cast<int64_t>(aMouseEvent.mClickCount), static_cast<int64_t>(1)) != 0u) {
+#else
   if (aMouseEvent.mClickCount != 1) {
+#endif
     MOZ_LOG(sISMLog, LogLevel::Debug,
             ("  OnClickInEditor(), "
              "the mouse event isn't a single click event"));

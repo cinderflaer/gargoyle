@@ -628,7 +628,11 @@ void VRServiceTest::WaitHapticIntensity(uint32_t aControllerIdx,
     aRv.Throw(NS_ERROR_INVALID_ARG);
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_07_vrservic_1(static_cast<int64_t>(aHapticIdx), static_cast<int64_t>(kVRHapticsMaxCount)) != 0u) {
+#else
   if (aHapticIdx >= kVRHapticsMaxCount) {
+#endif
     aRv.Throw(NS_ERROR_INVALID_ARG);
     return;
   }

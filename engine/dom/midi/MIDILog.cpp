@@ -6,6 +6,9 @@
 
 #include "mozilla/dom/MIDIPortBinding.h"
 #include "mozilla/dom/MIDITypes.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 mozilla::LazyLogModule gWebMIDILog("WebMIDI");
 
@@ -23,7 +26,11 @@ void LogMIDIMessage(const mozilla::dom::MIDIMessage& aMessage,
           aDirection == mozilla::dom::MIDIPortType::Input ? "->" : "<-",
           byteCount);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w94_19_midilog_1(static_cast<int64_t>(byteCount), static_cast<int64_t>(3)) != 0u) {
+#else
       if (byteCount <= 3) {
+#endif
         logMessage.AppendPrintf(" [");
         // Regular messages
         for (uint32_t i = 0; i < byteCount - 1; i++) {

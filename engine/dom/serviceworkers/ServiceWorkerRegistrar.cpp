@@ -42,6 +42,9 @@
 #include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 using namespace mozilla::ipc;
 
@@ -1411,7 +1414,11 @@ void ServiceWorkerRegistrar::DataSaved(uint32_t aFileGeneration) {
   // Otherwise, the save failed since the generation is invalid.  We
   // want to retry the save, but only a limited number of times.
   static const uint32_t kMaxRetryCount = 2;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_23_servicew_1(static_cast<int64_t>(mRetryCount), static_cast<int64_t>(kMaxRetryCount)) != 0u) {
+#else
   if (mRetryCount >= kMaxRetryCount) {
+#endif
     return;
   }
 

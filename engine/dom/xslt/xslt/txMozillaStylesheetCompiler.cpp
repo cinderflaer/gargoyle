@@ -33,6 +33,9 @@
 #include "txMozillaXSLTProcessor.h"
 #include "txStylesheetCompiler.h"
 #include "txXMLUtils.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 using namespace mozilla;
 using mozilla::dom::Document;
@@ -464,7 +467,11 @@ static nsresult handleNode(nsINode* aNode, txStylesheetCompiler* aCompiler) {
 
     uint32_t attsCount = element->GetAttrCount();
     UniquePtr<txStylesheetAttr[]> atts;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_27_txmozill_1(static_cast<int64_t>(attsCount), static_cast<int64_t>(0)) != 0u) {
+#else
     if (attsCount > 0) {
+#endif
       atts = std::make_unique<txStylesheetAttr[]>(attsCount);
       uint32_t counter;
       for (counter = 0; counter < attsCount; ++counter) {

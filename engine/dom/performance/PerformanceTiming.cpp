@@ -19,6 +19,9 @@
 #include "nsIDocShellTreeItem.h"
 #include "nsIHttpChannel.h"
 #include "nsITimedChannel.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -375,7 +378,11 @@ void CacheablePerformanceTimingData::SetCacheablePropertiesFromHttpChannel(
 
   (void)aHttpChannel->GetEncodedBodySize(&mEncodedBodySize);
   (void)aHttpChannel->GetDecodedBodySize(&mDecodedBodySize);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_20_performa_1(static_cast<int64_t>(mDecodedBodySize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mDecodedBodySize == 0) {
+#endif
     mDecodedBodySize = mEncodedBodySize;
   }
 

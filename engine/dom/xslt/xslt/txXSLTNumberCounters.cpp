@@ -5,6 +5,9 @@
 #include "nsReadableUtils.h"
 #include "txCore.h"
 #include "txXSLTNumber.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 class txDecimalCounter : public txFormattedCounter {
  public:
@@ -92,7 +95,11 @@ txDecimalCounter::txDecimalCounter(int32_t aMinLength, int32_t aGroupSize,
     : mMinLength(aMinLength),
       mGroupSize(aGroupSize),
       mGroupSeparator(aGroupSeparator) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_28_txxsltnu_1(static_cast<int64_t>(mGroupSize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mGroupSize <= 0) {
+#endif
     mGroupSize = aMinLength + 10;
   }
 }

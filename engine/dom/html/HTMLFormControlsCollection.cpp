@@ -15,6 +15,9 @@
 #include "nsGenericHTMLElement.h"  // nsGenericHTMLFormElement
 #include "nsIFormControl.h"
 #include "nsQueryObject.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -181,7 +184,11 @@ nsresult HTMLFormControlsCollection::GetSortedControls(
   nsContentUtils::NodeIndexCache indexCache;
   while (elementsIdx < elementsLen || notInElementsIdx < notInElementsLen) {
     // Check whether we're done with mElements
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_15_htmlform_1(static_cast<int64_t>(elementsIdx), static_cast<int64_t>(elementsLen)) != 0u) {
+#else
     if (elementsIdx == elementsLen) {
+#endif
       NS_ASSERTION(notInElementsIdx < notInElementsLen,
                    "Should have remaining not-in-elements");
       // Append the remaining mNotInElements elements
@@ -191,7 +198,11 @@ nsresult HTMLFormControlsCollection::GetSortedControls(
       break;
     }
     // Check whether we're done with mNotInElements
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_15_htmlform_2(static_cast<int64_t>(notInElementsIdx), static_cast<int64_t>(notInElementsLen)) != 0u) {
+#else
     if (notInElementsIdx == notInElementsLen) {
+#endif
       NS_ASSERTION(elementsIdx < elementsLen,
                    "Should have remaining in-elements");
       // Append the remaining mElements elements

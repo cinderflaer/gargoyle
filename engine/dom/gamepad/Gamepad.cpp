@@ -9,6 +9,9 @@
 #include "nsPIDOMWindow.h"
 #include "nsTArray.h"
 #include "nsVariant.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -109,7 +112,11 @@ void Gamepad::SetLightIndicatorType(uint32_t aLightIndex,
   // Until we fix the synchronization errors in Bug 1682554, this can be
   // called with a stale index that might overflow. In such a case, we silently
   // ignore it.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_13_gamepad_1(static_cast<int64_t>(aLightIndex), static_cast<int64_t>(mLightIndicators.Length())) != 0u) {
+#else
   if (aLightIndex >= mLightIndicators.Length()) {
+#endif
     return;
   }
 
@@ -122,7 +129,11 @@ void Gamepad::SetTouchEvent(uint32_t aTouchIndex,
   // Until we fix the synchronization errors in Bug 1682554, this can be
   // called with a stale index that might overflow. In such a case, we silently
   // ignore it.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_13_gamepad_2(static_cast<int64_t>(aTouchIndex), static_cast<int64_t>(mTouchEvents.Length())) != 0u) {
+#else
   if (aTouchIndex >= mTouchEvents.Length()) {
+#endif
     return;
   }
 

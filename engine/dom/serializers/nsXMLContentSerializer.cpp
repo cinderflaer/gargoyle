@@ -1797,7 +1797,11 @@ bool nsXMLContentSerializer::AppendWrapped_WhitespaceSequence(
     }
   } while (!leaveLoop && aPos < aEnd);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w94_06_nsxmlcon_1(static_cast<int64_t>(lastPos), static_cast<int64_t>(aPos)) != 0u) {
+#else
   if (lastPos != aPos) {
+#endif
     NS_ENSURE_TRUE(
         aOutputStr.Append(lastPos, aPos - lastPos, mozilla::fallible), false);
   }

@@ -7,6 +7,9 @@
 #include "VRDisplayClient.h"
 #include "mozilla/dom/XRInputSourcesChangeEvent.h"
 #include "mozilla/dom/XRSession.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -51,7 +54,11 @@ void XRInputSourceArray::Update(XRSession* aSession) {
     if (controllerState.controllerName[0] == '\0') {
       // Checking if exising controllers need to be removed.
       for (auto& input : mInputSources) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w94_25_xrinputs_1(static_cast<int64_t>(input->GetIndex()), static_cast<int64_t>(i)) != 0u) {
+#else
         if (input->GetIndex() == i) {
+#endif
           removedInputs.AppendElement(input);
           break;
         }
@@ -62,7 +69,11 @@ void XRInputSourceArray::Update(XRSession* aSession) {
     bool found = false;
     RefPtr<XRInputSource> inputSource = nullptr;
     for (auto& input : mInputSources) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w94_25_xrinputs_2(static_cast<int64_t>(input->GetIndex()), static_cast<int64_t>(i)) != 0u) {
+#else
       if (input->GetIndex() == i) {
+#endif
         found = true;
         inputSource = input;
         break;

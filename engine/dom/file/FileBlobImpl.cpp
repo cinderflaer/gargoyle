@@ -14,6 +14,9 @@
 #include "nsIMIMEService.h"
 #include "nsNetUtil.h"
 #include "nsStreamUtils.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -146,7 +149,11 @@ uint64_t FileBlobImpl::GetSize(ErrorResult& aRv) {
       return 0;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_10_fileblob_1(static_cast<int64_t>(fileSize), static_cast<int64_t>(0)) != 0u) {
+#else
     if (fileSize < 0) {
+#endif
       aRv.Throw(NS_ERROR_FAILURE);
       return 0;
     }

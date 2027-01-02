@@ -13,6 +13,9 @@
 #include "txNodeSetContext.h"
 #include "txXMLUtils.h"
 #include "txXSLTFunctions.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 using mozilla::UniquePtr;
 using mozilla::WrapUnique;
@@ -208,7 +211,11 @@ void txLocPathPattern::toString(nsAString& aDest) {
   aDest.AppendLiteral("txLocPathPattern{");
 #  endif
   for (uint32_t i = 0; i < mSteps.Length(); ++i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w94_29_txxsltpa_1(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
+#else
     if (i != 0) {
+#endif
       if (mSteps[i].isChild)
         aDest.Append(char16_t('/'));
       else
