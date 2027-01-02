@@ -5891,7 +5891,11 @@ void HTMLInputElement::NormalizeDateTimeLocal(nsAString& aValue) const {
 
   // Use 'T' as the separator between date string and time string.
   int32_t sepIndex = aValue.FindChar(' ');
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_06_htmlinpu_1(static_cast<int64_t>(sepIndex), static_cast<int64_t>(-1)) != 0u) {
+#else
   if (sepIndex != -1) {
+#endif
     aValue.ReplaceLiteral(sepIndex, 1, u"T");
   } else {
     sepIndex = aValue.FindChar('T');

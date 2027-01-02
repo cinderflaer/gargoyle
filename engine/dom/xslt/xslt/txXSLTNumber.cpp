@@ -346,7 +346,11 @@ nsresult txXSLTNumber::getCounters(Expr* aGroupSize, Expr* aGroupSeparator,
   }
 
   // If there are no formatting tokens we need to create a default one.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_32_txxsltnu_1(static_cast<int64_t>(formatPos), static_cast<int64_t>(formatLen)) != 0u) {
+#else
   if (formatPos == formatLen) {
+#endif
     txFormattedCounter* defaultCounter;
     rv = txFormattedCounter::getCounterFor(u"1"_ns, groupSize, groupSeparator,
                                            defaultCounter);
@@ -376,7 +380,11 @@ nsresult txXSLTNumber::getCounters(Expr* aGroupSize, Expr* aGroupSeparator,
     }
 
     // if we're at the end of the string then the previous token was the tail
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_32_txxsltnu_2(static_cast<int64_t>(formatPos), static_cast<int64_t>(formatLen)) != 0u) {
+#else
     if (formatPos == formatLen) {
+#endif
       aTail = sepToken;
       return NS_OK;
     }

@@ -1963,7 +1963,11 @@ nsresult Selection::StyledRanges::GetIndicesForInterval(
     // In particular, endsBeforeIndex may point to a collaped range which
     // represents the point at the end of the interval - this range should be
     // included
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_01_selectio_1(static_cast<int64_t>(endsBeforeIndex), static_cast<int64_t>(mRanges.Length())) != 0u) {
+#else
     if (endsBeforeIndex < mRanges.Length()) {
+#endif
       const AbstractRange* endRange = GetAbstractRangeAt(endsBeforeIndex);
       if (endRange->MayCrossShadowBoundaryStartRef().Equals(aEndNode,
                                                             aEndOffset) &&
@@ -4967,7 +4971,11 @@ nsresult Selection::SelectionLanguageChange(bool aLangRTL) {
   mozilla::intl::BidiEmbeddingLevel kbdBidiLevel =
       aLangRTL ? mozilla::intl::BidiEmbeddingLevel::RTL()
                : mozilla::intl::BidiEmbeddingLevel::LTR();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_01_selectio_2(static_cast<int64_t>(kbdBidiLevel), static_cast<int64_t>(frameSelection->mKbdBidiLevel)) != 0u) {
+#else
   if (kbdBidiLevel == frameSelection->mKbdBidiLevel) {
+#endif
     return NS_OK;
   }
 

@@ -2909,7 +2909,11 @@ nsresult HTMLSelectElement::HandleKeyPress(EventChainPostVisitor& aVisitor) {
          incrementalString[charIndex] == incrementalString[charIndex - 1]) {
     charIndex++;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_07_htmlsele_1(static_cast<int64_t>(charIndex), static_cast<int64_t>(stringLength)) != 0u) {
+#else
   if (charIndex == stringLength) {
+#endif
     incrementalString.Truncate(1);
     stringLength = 1;
   }

@@ -353,7 +353,11 @@ Result<Ok, ErrorResult> TextDirectiveCreator::CollectPrefixContextTerm() {
   MOZ_ASSERT(prefixRange);
   mPrefixContent =
       MOZ_TRY(TextDirectiveUtil::RangeContentAsString(prefixRange));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_02_textdire_1(static_cast<int64_t>(mPrefixContent.Length()), static_cast<int64_t>(kMaxContextTermLength)) != 0u) {
+#else
   if (mPrefixContent.Length() > kMaxContextTermLength) {
+#endif
     // cut off the prefix content at a word boundary near the max context term
     // length to make sure the term does not start with whitespace.
     auto [wordBegin, wordEnd] = intl::WordBreaker::FindWord(
@@ -389,7 +393,11 @@ Result<Ok, ErrorResult> TextDirectiveCreator::CollectSuffixContextTerm() {
   MOZ_ASSERT(suffixRange);
   mSuffixContent =
       MOZ_TRY(TextDirectiveUtil::RangeContentAsString(suffixRange));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_02_textdire_2(static_cast<int64_t>(mSuffixContent.Length()), static_cast<int64_t>(kMaxContextTermLength)) != 0u) {
+#else
   if (mSuffixContent.Length() > kMaxContextTermLength) {
+#endif
     // cut off the suffix content at a word boundary near the max context term
     // length to make sure the term does not end with whitespace.
     auto [wordBegin, wordEnd] =

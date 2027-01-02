@@ -85,7 +85,11 @@ void DOMSVGTransformList::InternalListLengthWillChange(uint32_t aNewLength) {
   }
 
   RefPtr<DOMSVGTransformList> kungFuDeathGrip;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_20_domsvgtr_1(static_cast<int64_t>(aNewLength), static_cast<int64_t>(oldLength)) != 0u) {
+#else
   if (aNewLength < oldLength) {
+#endif
     // RemovingFromList() might clear last reference to |this|.
     // Retain a temporary reference to keep from dying before returning.
     kungFuDeathGrip = this;

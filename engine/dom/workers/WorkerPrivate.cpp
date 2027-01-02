@@ -6025,7 +6025,11 @@ void WorkerPrivate::LeaveDebuggerEventLoop() {
   // only?
   MutexAutoLock lock(mMutex);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_28_workerpr_1(static_cast<int64_t>(data->mDebuggerEventLoopLevel), static_cast<int64_t>(0)) != 0u) {
+#else
   if (data->mDebuggerEventLoopLevel > 0) {
+#endif
     --data->mDebuggerEventLoopLevel;
   }
 }

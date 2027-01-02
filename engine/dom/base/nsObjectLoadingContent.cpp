@@ -75,6 +75,9 @@
 #include "nsIEffectiveTLDService.h"
 #include "nsObjectLoadingContent.h"
 #include "nsWidgetsCID.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 #ifdef XP_WIN
 // Thanks so much, Microsoft! :(
@@ -581,7 +584,11 @@ void nsObjectLoadingContent::MaybeRewriteYoutubeEmbed(nsIURI* aURI,
   // developer console.
   int32_t ampIndex = path.FindChar('&', 0);
   bool replaceQuery = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_35_nsobject_1(static_cast<int64_t>(ampIndex), static_cast<int64_t>(-1)) != 0u) {
+#else
   if (ampIndex != -1) {
+#endif
     int32_t qmIndex = path.FindChar('?', 0);
     if (qmIndex == -1 || qmIndex > ampIndex) {
       replaceQuery = true;

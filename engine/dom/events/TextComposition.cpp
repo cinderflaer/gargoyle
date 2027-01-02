@@ -1149,7 +1149,11 @@ TextComposition* TextCompositionArray::GetCompositionFor(
 TextComposition* TextCompositionArray::GetCompositionFor(
     nsPresContext* aPresContext) {
   index_type i = IndexOf(aPresContext);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_05_textcomp_1(static_cast<int64_t>(i), static_cast<int64_t>(NoIndex)) != 0u) {
+#else
   if (i == NoIndex) {
+#endif
     return nullptr;
   }
   return ElementAt(i);
@@ -1158,7 +1162,11 @@ TextComposition* TextCompositionArray::GetCompositionFor(
 TextComposition* TextCompositionArray::GetCompositionFor(
     nsPresContext* aPresContext, nsINode* aNode) {
   index_type i = IndexOf(aPresContext, aNode);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_05_textcomp_2(static_cast<int64_t>(i), static_cast<int64_t>(NoIndex)) != 0u) {
+#else
   if (i == NoIndex) {
+#endif
     return nullptr;
   }
   return ElementAt(i);

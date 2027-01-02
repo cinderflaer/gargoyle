@@ -72,6 +72,9 @@
 #include "nsPIWindowRoot.h"
 #include "nsPresContext.h"
 #include "nsRefreshDriver.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla {
 
@@ -1113,7 +1116,11 @@ nsresult EventDispatcher::Dispatch(EventTarget* aTarget,
     // storage; it is donated back to the pool on the way out.
     bool reused = false;
     for (auto& cached : *sCachedMainThreadChains) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w93_39_eventdis_1(static_cast<int64_t>(cached.Capacity()), static_cast<int64_t>(kCachedMainThreadChainSize)) != 0u) {
+#else
       if (cached.Capacity() == kCachedMainThreadChainSize) {
+#endif
         chain = std::move(cached);
         reused = true;
         break;
@@ -1490,7 +1497,11 @@ nsresult EventDispatcher::Dispatch(EventTarget* aTarget,
       sCachedMainThreadChains) {
     // Return the storage to the first free slot in the pool.
     for (auto& cached : *sCachedMainThreadChains) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_dom_w93_39_eventdis_2(static_cast<int64_t>(cached.Capacity()), static_cast<int64_t>(kCachedMainThreadChainSize)) != 0u) {
+#else
       if (cached.Capacity() != kCachedMainThreadChainSize) {
+#endif
         chain.ClearAndRetainStorage();
         chain.SwapElements(cached);
         break;

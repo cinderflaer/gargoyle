@@ -1503,7 +1503,11 @@ static void ReadableByteStreamControllerRespondInReadableState(
       aPullIntoDescriptor->BytesFilled() % aPullIntoDescriptor->ElementSize();
 
   // Step 7. If remainderSize > 0,
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_15_readable_1(static_cast<int64_t>(remainderSize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (remainderSize > 0) {
+#endif
     // Step 7.1. Let end be pullIntoDescriptor’s byte offset +
     // pullIntoDescriptor’s bytes filled.
     size_t end =

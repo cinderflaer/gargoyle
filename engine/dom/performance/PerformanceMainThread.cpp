@@ -1313,7 +1313,11 @@ bool PerformanceMainThread::IsPendingLCPCandidate(
 }
 
 bool PerformanceMainThread::UpdateLargestContentfulPaintSize(double aSize) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_08_performa_1(static_cast<int64_t>(aSize), static_cast<int64_t>(mLargestContentfulPaintSize)) != 0u) {
+#else
   if (aSize > mLargestContentfulPaintSize) {
+#endif
     mLargestContentfulPaintSize = aSize;
     return true;
   }

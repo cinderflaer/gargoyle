@@ -2373,7 +2373,11 @@ static void ComputeActiveRect1D(nscoord aViewMin, nscoord aViewSize,
   nscoord min;
   nscoord max;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_22_viewtran_1(static_cast<int64_t>(aCaptureSize), static_cast<int64_t>(aViewSize)) != 0u) {
+#else
   if (aCaptureSize < aViewSize) {
+#endif
     // The snapshot area is small enough on this axis, don't clip it.
     min = aCaptureMin;
     max = min + aCaptureSize;

@@ -14,6 +14,9 @@
 #include "nsIContent.h"
 #include "nsIContentInlines.h"
 #include "nsLayoutUtils.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla::dom {
 
@@ -431,7 +434,11 @@ void ResizeObserver::GatherActiveObservations(uint32_t aDepth) {
 
     uint32_t targetDepth = GetNodeDepth(target);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_33_resizeob_1(static_cast<int64_t>(targetDepth), static_cast<int64_t>(aDepth)) != 0u) {
+#else
     if (targetDepth > aDepth) {
+#endif
       mActiveTargets.AppendElement(observation);
     } else {
       mHasSkippedTargets = true;
@@ -482,7 +489,11 @@ uint32_t ResizeObserver::BroadcastActiveObservations() {
 
     uint32_t targetDepth = GetNodeDepth(observation->Target());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_33_resizeob_2(static_cast<int64_t>(targetDepth), static_cast<int64_t>(shallowestTargetDepth)) != 0u) {
+#else
     if (targetDepth < shallowestTargetDepth) {
+#endif
       shallowestTargetDepth = targetDepth;
     }
   }

@@ -137,7 +137,11 @@ Maybe<Rect> SVGLineElement::GetGeometryBounds(
   float x1, y1, x2, y2;
   GetAnimatedLengthValues(&x1, &y1, &x2, &y2, nullptr);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_21_svglinee_1(static_cast<int64_t>(aStrokeOptions.mLineWidth), static_cast<int64_t>(0)) != 0u) {
+#else
   if (aStrokeOptions.mLineWidth <= 0) {
+#endif
     Rect bounds = Rect(aToBoundsSpace.TransformPoint(Point(x1, y1)), Size());
     bounds.ExpandToEnclose(aToBoundsSpace.TransformPoint(Point(x2, y2)));
     return Some(bounds);

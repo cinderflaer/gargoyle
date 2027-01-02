@@ -687,7 +687,11 @@ nsresult nsPlainTextSerializer::DoOpenContainer(Element* aElement,
     return NS_OK;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_13_nsplaint_1(static_cast<int64_t>(mTagStackIndex), static_cast<int64_t>(TagStackSize)) != 0u) {
+#else
   if (mTagStackIndex < TagStackSize) {
+#endif
     mTagStack[mTagStackIndex++] = aTag;
   }
 
@@ -989,7 +993,11 @@ nsresult nsPlainTextSerializer::DoCloseContainer(Element* aElement,
     --mTagStackIndex;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_13_nsplaint_2(static_cast<int64_t>(mTagStackIndex), static_cast<int64_t>(mIgnoreAboveIndex)) != 0u) {
+#else
   if (mTagStackIndex >= mIgnoreAboveIndex) {
+#endif
     if (mTagStackIndex == mIgnoreAboveIndex) {
       // We're dealing with the close tag whose matching
       // open tag had set the mIgnoreAboveIndex value.

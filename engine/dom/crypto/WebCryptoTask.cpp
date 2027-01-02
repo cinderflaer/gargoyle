@@ -27,6 +27,9 @@
 #include "nsTHashSet.h"
 #include "pk11pub.h"
 #include "secerr.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 // Template taken from security/nss/lib/util/templates.c
 // This (or SGN_EncodeDigestInfo) would ideally be exported
@@ -207,7 +210,11 @@ inline nsresult GetKeyLengthForAlgorithmIfSpecified(
 
     // Return the given hash algorithm's block size as the key length.
     size_t blockSize = MapHashAlgorithmNameToBlockSize(hashName);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_38_webcrypt_1(static_cast<int64_t>(blockSize), static_cast<int64_t>(0)) != 0u) {
+#else
     if (blockSize == 0) {
+#endif
       return NS_ERROR_DOM_SYNTAX_ERR;
     }
 
@@ -378,7 +385,11 @@ void WebCryptoTask::DispatchWithPromise(Promise* aResultPromise) {
     const uint32_t largeStackSize = nsIThreadManager::LargeStackSize();
     uint32_t stackSize;
     MOZ_ALWAYS_SUCCEEDS(pool->GetThreadStackSize(&stackSize));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_38_webcrypt_2(static_cast<int64_t>(stackSize), static_cast<int64_t>(largeStackSize)) != 0u) {
+#else
     if (stackSize < largeStackSize) {
+#endif
       MOZ_ALWAYS_SUCCEEDS(pool->SetThreadStackSize(largeStackSize));
     }
     mEarlyRv = pool->Dispatch(this, NS_DISPATCH_NORMAL);

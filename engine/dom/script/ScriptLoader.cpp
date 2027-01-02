@@ -3596,7 +3596,11 @@ void ScriptLoader::CalculateCacheFlag(ScriptLoadRequest* aRequest) {
     sourceLength = aRequest->ReceivedScriptTextLength();
   }
   if (strategy.mHasSourceLengthMin) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_11_scriptlo_1(static_cast<int64_t>(sourceLength), static_cast<int64_t>(strategy.mSourceLengthMin)) != 0u) {
+#else
     if (sourceLength < strategy.mSourceLengthMin) {
+#endif
       LOG(
           ("ScriptLoadRequest (%p): Bytecode-cache: Skip disk: Script is too "
            "small.",
@@ -3650,7 +3654,11 @@ void ScriptLoader::CalculateCacheFlag(ScriptLoadRequest* aRequest) {
     uint8_t fetchCount = aRequest->mLoadedScript->mFetchCount;
     LOG(("ScriptLoadRequest (%p): Bytecode-cache: fetchCount = %d.", aRequest,
          fetchCount));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_11_scriptlo_2(static_cast<int64_t>(fetchCount), static_cast<int64_t>(strategy.mFetchCountMin)) != 0u) {
+#else
     if (fetchCount < strategy.mFetchCountMin) {
+#endif
       LOG(("ScriptLoadRequest (%p): Bytecode-cache: Skip disk: fetchCount",
            aRequest));
       aRequest->MarkSkippedDiskCaching();

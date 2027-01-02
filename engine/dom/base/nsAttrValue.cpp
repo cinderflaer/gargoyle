@@ -33,6 +33,9 @@
 #include "nsStyledElement.h"
 #include "nsUnicharUtils.h"
 #ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
 #  include "fireblood_gecko/fireblood_gecko.h"
 #endif
 
@@ -131,7 +134,11 @@ void nsAttrValue::DeallocMiscContainer(MiscContainer* aCont) {
 
   aCont->~MiscContainer();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_34_nsattrva_1(static_cast<int64_t>(gMiscContainerCount), static_cast<int64_t>(kMiscContainerCacheSize)) != 0u) {
+#else
   if (gMiscContainerCount < kMiscContainerCacheSize) {
+#endif
     gMiscContainerCache[gMiscContainerCount++] = aCont;
     return;
   }
@@ -1151,7 +1158,11 @@ bool nsAttrValue::Equals(const nsAtom* aValue,
     case eStringBase: {
       if (auto* str = static_cast<mozilla::StringBuffer*>(GetPtr())) {
         size_t strLen = str->StorageSize() / sizeof(char16_t) - 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w93_34_nsattrva_2(static_cast<int64_t>(aValue->GetLength()), static_cast<int64_t>(strLen)) != 0u) {
+#else
         if (aValue->GetLength() != strLen) {
+#endif
           return false;
         }
         const char16_t* strData = static_cast<char16_t*>(str->Data());

@@ -431,7 +431,11 @@ nsresult EncryptedRandomAccessStreamBase::ZeroExtendTo(
     return NS_OK;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_10_encrypte_1(static_cast<int64_t>(mLogicalSize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (mLogicalSize == 0) {
+#endif
     MOZ_ASSERT(!mBlockDirty);  // A dirty block implies mLogicalSize > 0.
     const auto rv = LoadNewBlockAtEnd();
     if (NS_FAILED(rv)) {
@@ -466,7 +470,11 @@ nsresult EncryptedRandomAccessStreamBase::ZeroExtendTo(
 
     MOZ_ASSERT(fromOffset <= endOffset);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_10_encrypte_2(static_cast<int64_t>(fromOffset), static_cast<int64_t>(endOffset)) != 0u) {
+#else
     if (fromOffset < endOffset) {
+#endif
       std::fill(mPlainBuffer.begin() + fromOffset,
                 mPlainBuffer.begin() + endOffset, 0);
 

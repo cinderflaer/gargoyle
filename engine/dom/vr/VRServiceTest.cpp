@@ -568,7 +568,11 @@ VRMockDisplay* VRServiceTest::GetVRDisplay() { return mDisplay; }
 
 VRMockController* VRServiceTest::GetVRController(uint32_t aControllerIdx,
                                                  ErrorResult& aRv) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_23_vrservic_1(static_cast<int64_t>(aControllerIdx), static_cast<int64_t>(kVRControllerMaxCount)) != 0u) {
+#else
   if (aControllerIdx >= kVRControllerMaxCount) {
+#endif
     aRv.Throw(NS_ERROR_INVALID_ARG);
     return nullptr;
   }
@@ -616,7 +620,11 @@ void VRServiceTest::Wait(uint32_t aDuration) {
 void VRServiceTest::WaitHapticIntensity(uint32_t aControllerIdx,
                                         uint32_t aHapticIdx, double aIntensity,
                                         ErrorResult& aRv) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_23_vrservic_2(static_cast<int64_t>(aControllerIdx), static_cast<int64_t>(kVRControllerMaxCount)) != 0u) {
+#else
   if (aControllerIdx >= kVRControllerMaxCount) {
+#endif
     aRv.Throw(NS_ERROR_INVALID_ARG);
     return;
   }

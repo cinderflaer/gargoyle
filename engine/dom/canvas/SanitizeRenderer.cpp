@@ -7,6 +7,9 @@
 #include <string>
 
 #include "mozilla/gfx/Logging.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 namespace mozilla {
 namespace webgl {
@@ -60,10 +63,18 @@ static std::optional<std::string> ChooseDeviceReplacement(
       const auto& rxOrHd = m.str(2);
       const auto modelNum = stoul(m.str(3));
       if (rxOrHd == "HD") {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w93_37_sanitize_1(static_cast<int64_t>(modelNum), static_cast<int64_t>(5000)) != 0u) {
+#else
         if (modelNum >= 5000) {
+#endif
           return RADEON_HD_5850;
         }
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w93_37_sanitize_2(static_cast<int64_t>(modelNum), static_cast<int64_t>(3000)) != 0u) {
+#else
         if (modelNum >= 3000) {
+#endif
           return RADEON_HD_3000;  // FL10_1
         }
         // HD 2000 is FL10_0, but webgl2 needs 10_1, so claim "old".

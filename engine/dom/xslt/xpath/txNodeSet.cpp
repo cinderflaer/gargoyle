@@ -493,7 +493,11 @@ bool txNodeSet::ensureGrowSize(int32_t aSize) {
   int32_t oldSize = mEnd - mStart;
   int32_t oldLength = mEndBuffer - mStartBuffer;
   int32_t ensureSize = oldSize + aSize;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_30_txnodese_1(static_cast<int64_t>(ensureSize), static_cast<int64_t>(oldLength)) != 0u) {
+#else
   if (ensureSize <= oldLength) {
+#endif
     // just move the buffer
     txXPathNode* dest = mStartBuffer;
 #ifdef MOZ_FIREBLOOD_GECKO

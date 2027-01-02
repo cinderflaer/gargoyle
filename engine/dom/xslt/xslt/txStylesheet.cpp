@@ -208,7 +208,11 @@ nsresult txStylesheet::isStripSpaceAllowed(const txXPathNode& aNode,
                                            txIMatchContext* aContext,
                                            bool& aAllowed) {
   int32_t frameCount = mStripSpaceTests.Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_31_txstyles_1(static_cast<int64_t>(frameCount), static_cast<int64_t>(0)) != 0u) {
+#else
   if (frameCount == 0) {
+#endif
     aAllowed = false;
 
     return NS_OK;

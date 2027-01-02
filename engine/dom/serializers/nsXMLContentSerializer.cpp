@@ -1759,7 +1759,11 @@ bool nsXMLContentSerializer::AppendWrapped_WhitespaceSequence(
       case '\t':
         // if there are too many spaces on a line, we wrap
         if (mColPos >= mMaxColumn) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_dom_w93_14_nsxmlcon_1(static_cast<int64_t>(lastPos), static_cast<int64_t>(aPos)) != 0u) {
+#else
           if (lastPos != aPos) {
+#endif
             NS_ENSURE_TRUE(
                 aOutputStr.Append(lastPos, aPos - lastPos, mozilla::fallible),
                 false);
@@ -1773,7 +1777,11 @@ bool nsXMLContentSerializer::AppendWrapped_WhitespaceSequence(
         ++aPos;
         break;
       case '\n':
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w93_14_nsxmlcon_2(static_cast<int64_t>(lastPos), static_cast<int64_t>(aPos)) != 0u) {
+#else
         if (lastPos != aPos) {
+#endif
           NS_ENSURE_TRUE(
               aOutputStr.Append(lastPos, aPos - lastPos, mozilla::fallible),
               false);

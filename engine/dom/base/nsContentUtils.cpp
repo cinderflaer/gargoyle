@@ -11118,7 +11118,11 @@ static already_AddRefed<DataSourceSurface> BigBufferToDataSurface(
           aStride, aImageSize, aFormat, &maxBufLen, &imageBufLen))) {
     return nullptr;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_03_nsconten_1(static_cast<int64_t>(imageBufLen), static_cast<int64_t>(aData.Size())) != 0u) {
+#else
   if (imageBufLen > aData.Size()) {
+#endif
     return nullptr;
   }
   return CreateDataSourceSurfaceFromData(aImageSize, aFormat, aData.Data(),
@@ -11374,7 +11378,11 @@ Maybe<BigBuffer> nsContentUtils::GetSurfaceData(DataSourceSurface& aSurface,
   }
 
   BigBuffer surfaceData = BigBuffer::TryAlloc(maxBufLen);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_03_nsconten_2(static_cast<int64_t>(surfaceData.Size()), static_cast<int64_t>(maxBufLen)) != 0u) {
+#else
   if (surfaceData.Size() != maxBufLen) {
+#endif
     aSurface.Unmap();
     return Nothing();
   }

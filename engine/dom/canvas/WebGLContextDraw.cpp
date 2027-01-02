@@ -1273,7 +1273,11 @@ bool WebGLContext::DoFakeVertexAttrib0(
   }
   const auto dataSize = checked_dataSize.value();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_04_webglcon_1(static_cast<int64_t>(mFakeVertexAttrib0BufferAllocSize), static_cast<int64_t>(dataSize)) != 0u) {
+#else
   if (mFakeVertexAttrib0BufferAllocSize < dataSize) {
+#endif
     gl->fBindBuffer(LOCAL_GL_ARRAY_BUFFER, mFakeVertexAttrib0BufferObject);
     gl::GLContext::LocalErrorScope errorScope(*gl);
 

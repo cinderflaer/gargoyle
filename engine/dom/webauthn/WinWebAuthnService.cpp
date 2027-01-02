@@ -959,7 +959,11 @@ WinWebAuthnService::GetAssertion(uint64_t aTransactionId,
         (void)aArgs->GetAllowList(allowList);
         (void)aArgs->GetAllowListTransports(allowListTransports);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w93_25_winwebau_1(static_cast<int64_t>(allowList.Length()), static_cast<int64_t>(allowListTransports.Length())) != 0u) {
+#else
         if (allowList.Length() != allowListTransports.Length()) {
+#endif
           aPromise->Reject(NS_ERROR_DOM_UNKNOWN_ERR);
           return;
         }

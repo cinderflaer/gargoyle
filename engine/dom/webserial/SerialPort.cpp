@@ -251,14 +251,22 @@ already_AddRefed<Promise> SerialPort::Open(const SerialOptions& aOptions,
 
   // Step 6: If options["bufferSize"] is 0, reject promise with a TypeError
   // and return promise.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_27_serialpo_1(static_cast<int64_t>(aOptions.mBufferSize), static_cast<int64_t>(0)) != 0u) {
+#else
   if (aOptions.mBufferSize == 0) {
+#endif
     promise->MaybeRejectWithTypeError("Invalid buffer size");
     return promise.forget();
   }
 
   // Step 7: Optionally, if options["bufferSize"] is larger than the
   // implementation is able to support, reject promise with a TypeError.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_27_serialpo_2(static_cast<int64_t>(aOptions.mBufferSize), static_cast<int64_t>(kMaxSerialBufferSize)) != 0u) {
+#else
   if (aOptions.mBufferSize > kMaxSerialBufferSize) {
+#endif
     promise->MaybeRejectWithTypeError(
         "Requested buffer size exceeds the maximum supported size");
     return promise.forget();

@@ -2187,7 +2187,11 @@ nsresult nsWebBrowserPersist::CalculateUniqueFilename(
 
   // Update the uri accordingly since the filename changed.
   // Final sanity test
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_26_nswebbro_1(static_cast<int64_t>(filename.Length()), static_cast<int64_t>(kDefaultMaxFilenameLength)) != 0u) {
+#else
   if (filename.Length() > kDefaultMaxFilenameLength) {
+#endif
     NS_WARNING(
         "Filename wasn't truncated less than the max file length - how can "
         "that be?");
@@ -2586,7 +2590,11 @@ void nsWebBrowserPersist::CalcTotalProgress() {
       nsCOMPtr<nsIFileURL> fileURL = do_QueryInterface(data->mFile);
       if (fileURL) {
         mTotalCurrentProgress += data->mSelfProgress;
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_dom_w93_26_nswebbro_2(static_cast<int64_t>(data->mSelfProgressMax), static_cast<int64_t>(0)) != 0u) {
+#else
         if (data->mSelfProgressMax < 0) {
+#endif
           isMaxUnknown = true;
         } else {
           mTotalMaxProgress += data->mSelfProgressMax;

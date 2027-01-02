@@ -1602,7 +1602,11 @@ uint64_t ReadableStream::PullFromBytes(JSContext* aCx,
     // bytesWritten of 0, which would error the stream. Nothing was pulled, so
     // leave the BYOB request pending for the next caller instead. The spec
     // does not cover this case.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_16_readable_1(static_cast<int64_t>(pullSize), static_cast<int64_t>(0)) != 0u) {
+#else
     if (pullSize == 0) {
+#endif
       return 0;
     }
 

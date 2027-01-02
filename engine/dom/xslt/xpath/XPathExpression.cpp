@@ -76,7 +76,11 @@ already_AddRefed<XPathResult> XPathExpression::EvaluateWithContext(
 already_AddRefed<XPathResult> XPathExpression::EvaluateWithContext(
     nsINode& aContextNode, uint32_t aContextPosition, uint32_t aContextSize,
     uint16_t aType, XPathResult* aInResult, ErrorResult& aRv) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_29_xpathexp_1(static_cast<int64_t>(aContextPosition), static_cast<int64_t>(aContextSize)) != 0u) {
+#else
   if (aContextPosition > aContextSize) {
+#endif
     aRv.Throw(NS_ERROR_FAILURE);
     return nullptr;
   }

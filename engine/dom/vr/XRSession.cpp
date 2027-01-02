@@ -557,7 +557,11 @@ RefPtr<XRViewerPose> XRSession::PooledViewerPose(
   }
 
   mViewerPosePoolIndex++;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_24_xrsessio_1(static_cast<int64_t>(mViewerPosePoolIndex), static_cast<int64_t>(kMaxPoolSize)) != 0u) {
+#else
   if (mViewerPosePoolIndex >= kMaxPoolSize) {
+#endif
     mViewerPosePoolIndex = 0;
   }
 

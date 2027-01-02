@@ -249,7 +249,11 @@ bool CanonicalQuotaObject::LockedMaybeUpdateSize(
     return true;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w93_09_canonica_1(static_cast<int64_t>(mSize), static_cast<int64_t>(aSize)) != 0u) {
+#else
   if (mSize > aSize) {
+#endif
     if (aTruncate) {
       const int64_t delta = mSize - aSize;
       originInfo->LockedTruncateUsages(mClientType, delta, aProofOfLock);

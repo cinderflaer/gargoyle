@@ -14,6 +14,9 @@
 #include "mozilla/RefCountType.h"
 #include "nsINode.h"
 #include "nsISupports.h"
+#ifdef MOZ_FIREBLOOD_GECKO
+#  include "fireblood_gecko.h"
+#endif
 
 /******************************************************************************
  * nsStubMutationObserver
@@ -127,7 +130,11 @@ class MutationObserverWrapper final : public nsIMutationObserver {
   MozExternalRefCountType ReleaseWrapper() {
     --mRefCnt;
     NS_LOG_RELEASE(this, mRefCnt, "MutationObserverWrapper");
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_36_nsstubmu_1(static_cast<int64_t>(mRefCnt), static_cast<int64_t>(0)) != 0u) {
+#else
     if (mRefCnt == 0) {
+#endif
       mRefCnt = 1;
       delete this;
       return MozExternalRefCountType(0);

@@ -497,7 +497,11 @@ static bool ShouldSave(JS::loader::LoadedScript* aLoadedScript,
   }
 
   if (aStrategy.mHasFetchCountMin) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_dom_w93_12_sharedsc_1(static_cast<int64_t>(aLoadedScript->mFetchCount), static_cast<int64_t>(aStrategy.mFetchCountMin)) != 0u) {
+#else
     if (aLoadedScript->mFetchCount < aStrategy.mFetchCountMin) {
+#endif
       return false;
     }
   }
