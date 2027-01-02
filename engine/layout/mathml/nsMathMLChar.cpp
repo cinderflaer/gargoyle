@@ -2030,7 +2030,11 @@ nsresult nsMathMLChar::PaintHorizontally(nsPresContext* aPresContext,
 
   // get metrics data to be re-used later
   int32_t i = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord dy = fb_gfx_mmlc_dy(aRect.y, mBoundingMetrics.ascent);
+#else
   nscoord dy = aRect.y + mBoundingMetrics.ascent;
+#endif
   nscoord offset[3], start[3], end[3];
   for (i = 0; i <= 2; ++i) {
     const nsBoundingMetrics& bm = mBmData[i];

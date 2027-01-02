@@ -2788,8 +2788,13 @@ already_AddRefed<DataSourceSurface> FilterNodeDisplacementMapSoftware::Render(
 
   for (int32_t y = 0; y < aRect.Height(); y++) {
     for (int32_t x = 0; x < aRect.Width(); x++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t mapIndex = fb_gfx_fns_map_idx(y, mapStride, x);
+      uint32_t targIndex = fb_gfx_fns_targ_idx(y, targetStride, x);
+#else
       uint32_t mapIndex = y * mapStride + 4 * x;
       uint32_t targIndex = y * targetStride + 4 * x;
+#endif
       int32_t sourceX =
           x + int32_t(xScaleOver255 * mapData[mapIndex + xChannel] +
                       xScaleAdjustment);
@@ -3893,8 +3898,13 @@ FilterNodeLightingSoftware<LightType, LightingType>::DoRender(
 
   for (int32_t y = 0; y < size.height; y++) {
     for (int32_t x = 0; x < size.width; x++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t sourceIndex = fb_gfx_fns_src_1ch(y, sourceStride, x);
+      int32_t targetIndex = fb_gfx_fns_targ_4ch(y, targetStride, x);
+#else
       int32_t sourceIndex = y * sourceStride + x;
       int32_t targetIndex = y * targetStride + 4 * x;
+#endif
 
       Point3D normal =
           GenerateNormal(sourceData, sourceStride, sourceBegin, sourceEnd, x, y,

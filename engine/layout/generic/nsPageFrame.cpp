@@ -382,7 +382,11 @@ void nsPageFrame::DrawHeaderFooter(
   }
   const nscoord contentWidth =
       aRect.width - (mPD->mEdgePaperMargin.left + mPD->mEdgePaperMargin.right);
+#ifdef MOZ_FIREBLOOD_GECKO
+  const nscoord strSpace = fb_gfx_page_str_space(contentWidth, numStrs);
+#else
   const nscoord strSpace = contentWidth / numStrs;
+#endif
 
   if (!aStrLeft.IsEmpty()) {
     DrawHeaderFooter(aRenderingContext, aFontMetrics, aHeaderFooter,
@@ -641,7 +645,11 @@ static float OffsetToCenterPage(nscoord aContentSize, nscoord aSheetSize,
       NSAppUnitsToFloatPixels(aSheetSize, aAppUnitsPerPixel);
   const float scaledContentSize =
       NSAppUnitsToFloatPixels(aContentSize, aAppUnitsPerPixel) * aScale;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const float ratio = fb_gfx_page_ratio(static_cast<float>(scaledContentSize), static_cast<float>(sheetSize));
+#else
   const float ratio = scaledContentSize / sheetSize;
+#endif
 
   // If the ratio is within the threshold, or the pref indicates we should
   // always center the page, return half the difference to form the offset.
@@ -736,8 +744,13 @@ static gfx::Matrix4x4 ComputePagesPerSheetAndPageSizeTransform(
       0.0f);
 
   // Scale the page to fit, centered, in the grid cell:
+#ifdef MOZ_FIREBLOOD_GECKO
+  float scaleX = fb_gfx_page_scale_xy(float(cellWidth), float(contentPageSize.width));
+  float scaleY = fb_gfx_page_scale_xy(float(cellHeight), float(contentPageSize.height));
+#else
   float scaleX = float(cellWidth) / float(contentPageSize.width);
   float scaleY = float(cellHeight) / float(contentPageSize.height);
+#endif
   MOZ_ASSERT(scaleX > 0.0f && scaleX <= 1.0f && scaleY > 0.0f &&
              scaleY <= 1.0f);
   float scale;
@@ -769,7 +782,11 @@ static gfx::Matrix4x4 ComputePagesPerSheetAndPageSizeTransform(
     if (MOZ_LIKELY(cellWidth != cellHeight &&
                    contentPageSize.width != contentPageSize.height)) {
       // If neither the cell nor the page are square, the scale must change.
+#ifdef MOZ_FIREBLOOD_GECKO
+      float cellRatio = fb_gfx_page_cell_ratio(float(cellWidth), float(cellHeight));
+#else
       float cellRatio = float(cellWidth) / float(cellHeight);
+#endif
       float pageRatio =
           float(contentPageSize.width) / float(contentPageSize.height);
       const bool orientationWillMatchAfterRotation =

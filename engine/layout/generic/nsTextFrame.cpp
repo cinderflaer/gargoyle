@@ -5553,7 +5553,11 @@ nsresult nsTextFrame::CharacterDataChanged(
     textFrame = next;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endOfChangedText = fb_gfx_txtf_chg_end(aInfo.mChangeStart, aInfo.mReplaceLength);
+#else
   int32_t endOfChangedText = aInfo.mChangeStart + aInfo.mReplaceLength;
+#endif
 
   // Parent of the last frame that we passed to FrameNeedsReflow (or noticed
   // had already received an earlier FrameNeedsReflow call).
@@ -8084,7 +8088,11 @@ nscolor nsTextFrame::GetCaretColorAt(int32_t aOffset) {
       aOffset >= contentOffset && aOffset <= contentOffset + contentLength,
       "aOffset must be in the frame's range");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t offsetInFrame = fb_gfx_txtf_off_in(aOffset, contentOffset);
+#else
   int32_t offsetInFrame = aOffset - contentOffset;
+#endif
   if (offsetInFrame < 0 || offsetInFrame >= contentLength) {
     return result;
   }
@@ -8184,7 +8192,11 @@ bool nsTextFrame::MeasureCharClippedText(
   const nscoord frameISize = ISize();
   const bool rtl = mTextRun->IsRightToLeft();
   gfxFloat advanceWidth = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const nscoord startEdge = fb_gfx_txtf_start_edge(rtl ? 1 : 0, aVisIEndEdge, aVisIStartEdge);
+#else
   const nscoord startEdge = rtl ? aVisIEndEdge : aVisIStartEdge;
+#endif
   if (startEdge > 0) {
     const gfxFloat maxAdvance = gfxFloat(startEdge);
     while (maxLength > 0) {
@@ -8202,7 +8214,11 @@ bool nsTextFrame::MeasureCharClippedText(
     *aStartOffset = offset;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const nscoord endEdge = fb_gfx_txtf_end_edge(rtl ? 1 : 0, aVisIStartEdge, aVisIEndEdge);
+#else
   const nscoord endEdge = rtl ? aVisIStartEdge : aVisIEndEdge;
+#endif
   if (endEdge > 0) {
     const gfxFloat maxAdvance = gfxFloat(frameISize - endEdge);
     while (maxLength > 0) {
@@ -8576,7 +8592,11 @@ void nsTextFrame::DrawTextRunAndDecorations(Range aRange,
   // 'measure' here is textrun-relative, so for a horizontal run it's the
   // width, while for a vertical run it's the height of the decoration
   const nsSize frameSize = GetSize();
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord measure = fb_gfx_txtf_measure(verticalDec ? 1 : 0, frameSize.height, frameSize.width);
+#else
   nscoord measure = verticalDec ? frameSize.height : frameSize.width;
+#endif
 
   if (verticalDec) {
     aParams.clipEdges->Intersect(&y, &measure);
@@ -10205,7 +10225,11 @@ static bool FindFirstLetterRange(const CharacterDataBuffer& aBuffer,
                                  const gfxSkipCharsIterator& aIter,
                                  int32_t* aLength) {
   int32_t length = *aLength;
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endOffset = fb_gfx_txtf_end_off(aOffset, length);
+#else
   int32_t endOffset = aOffset + length;
+#endif
   gfxSkipCharsIterator iter(aIter);
 
   // Currently the only language-specific special case we handle here is the

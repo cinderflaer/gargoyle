@@ -1112,7 +1112,11 @@ struct PaintRadialGradient : public PaintPatternBase {
     // Truncate at the end of the color line?
     if (aEnd < 1.0f) {
       // Skip back over any stops that can be dropped.
+#ifdef MOZ_FIREBLOOD_GECKO
+      size_t i = static_cast<size_t>(fb_gfx_colr_last_i(static_cast<uint64_t>(count)));
+#else
       size_t i = count - 1;
+#endif
       while (i && aStops[i].offset > aEnd) {
         --i;
       }
@@ -1356,7 +1360,11 @@ struct PaintSweepGradient : public PaintPatternBase {
           return std::make_unique<ColorPattern>(DeviceColor());
         }
       } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+        float sweep = fb_gfx_colr_sweep(aEnd, aStart);
+#else
         float sweep = aEnd - aStart;
+#endif
         aStart = aStart + sweep * firstStop;
         aEnd = aStart + sweep * (lastStop - firstStop);
       }
@@ -1443,7 +1451,11 @@ struct PaintGlyph {
     // a clip. Transform records in between are folded into the pattern's
     // matrix, so that a fill wrapped in transforms takes this path too.
     Matrix transform;
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t patternOffset = fb_gfx_colr_pat_off(aOffset, paintOffset);
+#else
     uint32_t patternOffset = aOffset + paintOffset;
+#endif
     // Terminates because a wrapped paint always lies at a higher offset.
     for (;;) {
       uint32_t wrapped = 0;
@@ -2454,7 +2466,11 @@ bool ClipList::Validate(const COLRv1Header* aHeader, uint64_t aLength) const {
 
 bool DeltaSetIndexMap::Validate(const COLRv1Header* aHeader,
                                 uint64_t aLength) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint64_t entrySize = fb_gfx_colr_entry_sz(entryFormat, MAP_ENTRY_SIZE_MASK);
+#else
   uint64_t entrySize = ((entryFormat & MAP_ENTRY_SIZE_MASK) >> 4) + 1;
+#endif
   uint64_t mapCount;
   uint64_t baseSize;
   switch (format) {
@@ -2516,7 +2532,14 @@ bool ItemVariationData::Validate(const COLRv1Header* aHeader,
   uint16_t wdCount = this->wordDeltaCount;
   bool longWords = wdCount & LONG_WORDS;
   wdCount &= WORD_DELTA_COUNT_MASK;
+#ifdef MOZ_FIREBLOOD_GECKO
+  size_t deltaSetSize = static_cast<size_t>(
+      fb_gfx_colr_dset_sz64(static_cast<uint64_t>(riCount),
+                            static_cast<uint64_t>(wdCount),
+                            longWords ? 1u : 0u));
+#else
   size_t deltaSetSize = (size_t(riCount) + size_t(wdCount)) << longWords;
+#endif
   uint16_t itemCount = this->itemCount;
   if (itemCount &&
       deltaSetSize > std::numeric_limits<size_t>::max() / itemCount) {

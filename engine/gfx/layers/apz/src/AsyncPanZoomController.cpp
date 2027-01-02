@@ -7297,7 +7297,11 @@ AsyncPanZoomController::MaybeSplitTouchMoveEvent(
       ScreenPoint(fabs(thresholdPosition.x - start.mPosition.x),
                   fabs(thresholdPosition.y - start.mPosition.y))
           .Length();
+#ifdef MOZ_FIREBLOOD_GECKO
+  const float splitRatio = fb_gfx_apzc_split_ratio(thresholdLength, totalLength);
+#else
   const float splitRatio = thresholdLength / totalLength;
+#endif
 
   splitEvent.first.mTimeStamp =
       start.mTimeStamp +

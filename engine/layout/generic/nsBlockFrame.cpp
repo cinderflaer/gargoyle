@@ -3197,7 +3197,11 @@ nscoord nsBlockFrame::ComputeFinalSize(const ReflowInput& aReflowInput,
       // our bsize change.  Don't carry out our kids' block-end margins.
       aMetrics.mCarriedOutBEndMargin.Zero();
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord bSize = fb_gfx_blk_bsize_bp(autoBSize, borderPadding.BStartEnd(wm));
+#else
     nscoord bSize = autoBSize + borderPadding.BStartEnd(wm);
+#endif
     if (MOZ_UNLIKELY(autoBSize > contentBSize &&
                      bSize > aReflowInput.AvailableBSize() &&
                      aReflowInput.AvailableBSize() != NS_UNCONSTRAINEDSIZE)) {
@@ -9011,8 +9015,16 @@ static void ComputeInkOverflowArea(nsLineList& aLines, nscoord aWidth,
     nsRect inkOverflow(line.InkOverflowRect());
     nscoord x = inkOverflow.x;
     nscoord y = inkOverflow.y;
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord xmost = fb_gfx_blk_xmost(x, inkOverflow.width);
+#else
     nscoord xmost = x + inkOverflow.width;
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord ymost = fb_gfx_blk_ymost(y, inkOverflow.height);
+#else
     nscoord ymost = y + inkOverflow.height;
+#endif
     if (x < xa) {
       xa = x;
     }

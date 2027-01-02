@@ -961,7 +961,11 @@ void nsCSSGradientRenderer::Paint(gfxContext& aContext, const nsRect& aDest,
               // between pos and nextPos.
               // XXX Color interpolation (in cairo, too) should use the
               // CSS 'color-interpolation' property!
+#ifdef MOZ_FIREBLOOD_GECKO
+              float frac = fb_gfx_grad_zero_frac(pos, nextPos);
+#else
               float frac = float((0.0 - pos) / (nextPos - pos));
+#endif
               mStops[i].mColor =
                   Interpolate(mStops[i].mColor, mStops[i + 1].mColor, frac);
             }
@@ -1043,8 +1047,16 @@ void nsCSSGradientRenderer::Paint(gfxContext& aContext, const nsRect& aDest,
 
     // To form an ellipse, we'll stretch a circle vertically, if necessary.
     // So our radii are based on radiusX.
+#ifdef MOZ_FIREBLOOD_GECKO
+    double innerRadius = fb_gfx_grad_in_r(mRadiusX, stopOrigin);
+#else
     double innerRadius = mRadiusX * stopOrigin;
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    double outerRadius = fb_gfx_grad_out_r(mRadiusX, stopEnd);
+#else
     double outerRadius = mRadiusX * stopEnd;
+#endif
     if (stopDelta == 0.0) {
       // Stops are all at the same place.  See above (except we now have
       // the inside vs. outside of an ellipse).

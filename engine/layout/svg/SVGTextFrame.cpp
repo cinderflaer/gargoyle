@@ -3213,7 +3213,11 @@ void SVGTextFrame::NotifySVGChanged(ChangeFlags aFlags) {
         needNewBounds = true;
         needGlyphMetricsUpdate = true;
       } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+        float change = fb_gfx_svgt_scale_chg(scale, mLastContextScale);
+#else
         float change = scale / mLastContextScale;
+#endif
         if (change >= 2.0f || change <= 0.5f) {
           needNewBounds = true;
           needGlyphMetricsUpdate = true;
@@ -4568,7 +4572,11 @@ bool SVGTextFrame::ResolvePositionsForNode(nsIContent* aContent,
     // We found a text node.
     uint32_t length = aContent->AsText()->TextLength();
     if (length) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t end = fb_gfx_svgt_end_idx(aIndex, length);
+#else
       uint32_t end = aIndex + length;
+#endif
       if (MOZ_UNLIKELY(end > mPositions.Length())) {
         MOZ_ASSERT_UNREACHABLE(
             "length of mPositions does not match characters "
@@ -5401,7 +5409,11 @@ void SVGTextFrame::DoGlyphPositioning() {
 
   float cssPxPerDevPx = nsPresContext::AppUnitsToFloatCSSPixels(
       presContext->AppUnitsPerDevPixel());
+#ifdef MOZ_FIREBLOOD_GECKO
+  double factor = fb_gfx_svgt_px_factor(cssPxPerDevPx, mFontSizeScaleFactor);
+#else
   double factor = cssPxPerDevPx / mFontSizeScaleFactor;
+#endif
 
   // Determine how much to compress or expand glyph positions due to
   // textLength="" and lengthAdjust="".

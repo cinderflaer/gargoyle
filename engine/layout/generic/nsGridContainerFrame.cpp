@@ -4233,9 +4233,17 @@ static void CopyUsedTrackSizes(TrackPlan& aResult,
   } else {
     startMBP = mbp.End(parentAxis, cbwm);
     endMBP = mbp.Start(parentAxis, cbwm);
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t i = fb_gfx_grid_rng_last(range.mEnd);
+#else
     uint32_t i = range.mEnd - 1;
+#endif
     const auto& parentEnd = parentSizes[i];
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord parentEndPos = fb_gfx_grid_parent_end(parentEnd.mPosition, parentEnd.mBase, startMBP);
+#else
     nscoord parentEndPos = parentEnd.mPosition + parentEnd.mBase - startMBP;
+#endif
     for (auto& sz : aResult) {
       sz = parentSizes[i--];
       sz.mPosition = parentEndPos - (sz.mPosition + sz.mBase);
@@ -4826,11 +4834,19 @@ nsGridContainerFrame::Grid::ResolveLineRangeHelper(
       return LinePair(kAutoLine, 1);  // XXX subgrid explicit size instead of 1?
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t from = fb_gfx_grid_from_end(endNum, aExplicitGridEnd);
+#else
     uint32_t from = endNum < 0 ? aExplicitGridEnd + 1 : 0;
+#endif
     auto end = ResolveLine(aEnd, endNum, from, aNameMap,
                            MakeLogicalSide(aAxis, LogicalEdge::End),
                            aExplicitGridEnd, aStyle);
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t span = fb_gfx_grid_span_nz(startNum);
+#else
     int32_t span = startNum == 0 ? 1 : startNum;
+#endif
     if (end <= 1) {
       // The end is at or before the first explicit line, thus all lines before
       // it match <custom-ident> since they're implicit.
@@ -4860,7 +4876,11 @@ nsGridContainerFrame::Grid::ResolveLineRangeHelper(
       return LinePair(start, 1);  // XXX subgrid explicit size instead of 1?
     }
   } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t from = fb_gfx_grid_from_start(startNum, aExplicitGridEnd);
+#else
     uint32_t from = startNum < 0 ? aExplicitGridEnd + 1 : 0;
+#endif
     start = ResolveLine(aStart, startNum, from, aNameMap,
                         MakeLogicalSide(aAxis, LogicalEdge::Start),
                         aExplicitGridEnd, aStyle);
@@ -4873,7 +4893,11 @@ nsGridContainerFrame::Grid::ResolveLineRangeHelper(
   }
 
   uint32_t from;
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t nth = fb_gfx_grid_nth_nz(endNum);
+#else
   int32_t nth = endNum == 0 ? 1 : endNum;
+#endif
   if (aEnd.is_span) {
     if (MOZ_UNLIKELY(start < 0)) {
       if (aEnd.LineName()->IsEmpty()) {

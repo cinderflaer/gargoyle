@@ -1423,7 +1423,11 @@ CellData* nsCellMap::AppendCell(nsTableCellMap& aMap,
   mContentRowCount = std::max(mContentRowCount, aRowIndex + 1);
 
   // add new cols to the table map if necessary
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endColIndex = fb_gfx_cmap_end_col(startColIndex, colSpan);
+#else
   int32_t endColIndex = startColIndex + colSpan - 1;
+#endif
   if (endColIndex >= origNumCols) {
     NS_ASSERTION(aCellFrame, "dead cells should not require new columns");
     aMap.AddColsAtEnd(1 + endColIndex - origNumCols);
@@ -1687,7 +1691,11 @@ void nsCellMap::ExpandWithRows(nsTableCellMap& aMap,
   int32_t numNewRows = aRowFrames.Length();
   mContentRowCount += numNewRows;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endRowIndex = fb_gfx_cmap_end_new_row(startRowIndex, numNewRows);
+#else
   int32_t endRowIndex = startRowIndex + numNewRows - 1;
+#endif
 
   // shift the rows after startRowIndex down and insert empty rows that will
   // be filled via the AppendCell call below
@@ -1725,7 +1733,11 @@ void nsCellMap::ExpandWithCells(nsTableCellMap& aMap,
                                 bool aRowSpanIsZero, int32_t aRgFirstRowIndex,
                                 TableArea& aDamageArea) {
   NS_ASSERTION(!!aMap.mBCInfo == mIsBC, "BC state mismatch");
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endRowIndex = fb_gfx_cmap_end_a_row(aRowIndex, aRowSpan);
+#else
   int32_t endRowIndex = aRowIndex + aRowSpan - 1;
+#endif
   int32_t startColIndex = aColIndex;
   int32_t endColIndex = aColIndex;
   int32_t numCells = aCellFrames.Length();
@@ -1814,7 +1826,11 @@ void nsCellMap::ExpandWithCells(nsTableCellMap& aMap,
         }
 
         // decrease the origin and span counts within the spanned cols
+#ifdef MOZ_FIREBLOOD_GECKO
+        int32_t colX2 = fb_gfx_cmap_col_x2(colX, totalColSpan);
+#else
         int32_t colX2 = colX - totalColSpan;
+#endif
         nsColInfo* colInfo2 = aMap.GetColInfoAt(colX2);
         if (data->IsOrig()) {
           // the old originating col of a moved cell needs adjustment
@@ -1833,7 +1849,11 @@ void nsCellMap::ShrinkWithoutRows(nsTableCellMap& aMap, int32_t aStartRowIndex,
                                   int32_t aRgFirstRowIndex,
                                   TableArea& aDamageArea) {
   NS_ASSERTION(!!aMap.mBCInfo == mIsBC, "BC state mismatch");
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t endRowIndex = fb_gfx_cmap_end_rm_row(aStartRowIndex, aNumRowsToRemove);
+#else
   int32_t endRowIndex = aStartRowIndex + aNumRowsToRemove - 1;
+#endif
   uint32_t colCount = aMap.GetColCount();
   for (int32_t rowX = endRowIndex; rowX >= aStartRowIndex; --rowX) {
     CellDataArray& row = mRows[rowX];

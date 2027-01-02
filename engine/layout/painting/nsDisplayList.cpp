@@ -5002,7 +5002,11 @@ void nsDisplayBoxShadowInner::CreateInsetBoxShadowWebRenderCommands(
         float(shadow.base.blur.ToAppUnits()) / float(appUnitsPerDevPixel);
 
     nscoord spread = shadow.spread.ToAppUnits();
+#ifdef MOZ_FIREBLOOD_GECKO
+    float spreadRadius = fb_gfx_dl_spread_f(static_cast<float>(spread), static_cast<float>(appUnitsPerDevPixel));
+#else
     float spreadRadius = spread / float(appUnitsPerDevPixel);
+#endif
 
     wr::BorderRadius borderRadius = wr::EmptyBorderRadius();
     wr::BorderRadius shadowRadius = wr::EmptyBorderRadius();
@@ -5433,7 +5437,11 @@ WebRenderCommandsResult nsDisplayOpacity::CreateWebRenderCommands(
   const DisplayItemClipChain* oldClipChain = aBuilder.GetInheritedClipChain();
   aBuilder.SetInheritedOpacity(1.0f);
   aBuilder.SetInheritedClipChain(nullptr);
+#ifdef MOZ_FIREBLOOD_GECKO
+  float opacity = fb_gfx_dl_opacity_mul(mOpacity, oldOpacity);
+#else
   float opacity = mOpacity * oldOpacity;
+#endif
   float* opacityForSC = &opacity;
 
   uint64_t animationsId =
@@ -7149,8 +7157,13 @@ auto nsDisplayTransform::ShouldPrerenderTransformedContent(
   const nsSize frameSize =
       nsSize(transformedBounds.width, transformedBounds.height);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint64_t maxLimitArea = fb_gfx_dl_limit_area(uint64_t(maxSize.width), uint64_t(maxSize.height));
+  uint64_t frameArea = fb_gfx_dl_frame_area(uint64_t(frameSize.width), uint64_t(frameSize.height));
+#else
   uint64_t maxLimitArea = uint64_t(maxSize.width) * maxSize.height;
   uint64_t frameArea = uint64_t(frameSize.width) * frameSize.height;
+#endif
   if (frameArea <= maxLimitArea && frameSize <= absoluteLimit) {
     *aDirtyRect = overflow;
     result.mDecision = PrerenderDecision::Full;

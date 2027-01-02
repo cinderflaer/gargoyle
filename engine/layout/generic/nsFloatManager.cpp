@@ -494,7 +494,11 @@ nscoord nsFloatManager::ClearFloats(nscoord aBCoord,
     return aBCoord;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord blockEnd = fb_gfx_fm_block_end(aBCoord, mBlockStart);
+#else
   nscoord blockEnd = aBCoord + mBlockStart;
+#endif
 
   const FloatInfo& tail = mFloats[mFloats.Length() - 1];
   switch (aClearType) {
@@ -2938,7 +2942,11 @@ nscoord nsFloatManager::ShapeInfo::ComputeEllipseLineInterceptDiff(
              aBandBStart >= aShapeBoxBEnd - aBEndCornerRadiusB &&
              aBandBStart <= aShapeBoxBEnd) {
     // The band intersects only the block-end corner.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord b = fb_gfx_fm_end_corner_b(aBEndCornerRadiusB, aShapeBoxBEnd, aBandBStart);
+#else
     nscoord b = aBEndCornerRadiusB - (aShapeBoxBEnd - aBandBStart);
+#endif
     nscoord lineIntercept =
         XInterceptAtY(b, aBEndCornerRadiusL, aBEndCornerRadiusB);
     lineDiff = aBEndCornerRadiusL - lineIntercept;
@@ -3023,7 +3031,13 @@ size_t nsFloatManager::ShapeInfo::MinIntervalIndexContainingY(
   size_t startIdx = 0;
   size_t endIdx = aIntervals.Length();
   while (startIdx < endIdx) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    size_t midIdx = static_cast<size_t>(
+        fb_gfx_fm_mid_idx(static_cast<uint64_t>(startIdx),
+                          static_cast<uint64_t>(endIdx)));
+#else
     size_t midIdx = startIdx + (endIdx - startIdx) / 2;
+#endif
     if (aIntervals[midIdx].ContainsY(aTargetY)) {
       return midIdx;
     }

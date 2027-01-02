@@ -6879,7 +6879,11 @@ bool ScrollContainerFrame::ReflowFinished() {
       // (float(visualViewportSize.height) * 0.8) as lower bound value of height
       // of page scrolling. (bug 383267)
       // XXX shouldn't we use GetPageScrollAmount here?
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord pageincrement = fb_gfx_scf_page_inc(visualViewportSize.height, increment);
+#else
       nscoord pageincrement = nscoord(visualViewportSize.height - increment);
+#endif
       nscoord pageincrementMin =
           nscoord(float(visualViewportSize.height) * 0.8);
       FinishReflowForScrollbar(vScrollbar, scrollRange.y, scrollRange.YMost(),
@@ -8199,7 +8203,11 @@ static void AppendScrollPositionsForSnap(
       nscoord targetCenter = (logicalTargetRect.IStart(writingMode) +
                               logicalTargetRect.IEnd(writingMode)) /
                              2;
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord halfSnapportSize = fb_gfx_scf_half_i(containerISize);
+#else
       nscoord halfSnapportSize = containerISize / 2;
+#endif
       // Get the center of the target to align with the center of the snapport
       // depending on direction.
       nscoord candidate = std::clamp(targetCenter - halfSnapportSize,
