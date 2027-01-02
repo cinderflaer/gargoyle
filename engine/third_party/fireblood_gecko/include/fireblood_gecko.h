@@ -25783,6 +25783,58 @@ uint8_t fb_widget_hap_sps_skip_unwrap(uint8_t is_div, uint8_t has_attr);
 uint8_t fb_widget_hap_sps_skip_collapse(uint8_t allows, uint8_t is_set);
 uint8_t fb_widget_hap_temp_bg_black(uint8_t r, uint8_t g, uint8_t b, uint8_t thresh);
 
+/* Wave 94: EditorEventListener.cpp (50 exports: fb_widget_eel2_*) */
+uint8_t fb_widget_eel2_dtor_has_ed(uint8_t has_ed);
+uint8_t fb_widget_eel2_conn_no_ed(uint8_t has_ed);
+uint8_t fb_widget_eel2_conn_rv_fail(uint8_t failed);
+uint8_t fb_widget_eel2_inst_no_target(uint8_t has_t);
+uint8_t fb_widget_eel2_inst_no_mgr(uint8_t has_m);
+uint8_t fb_widget_eel2_disc_finalize(uint8_t has_foc, uint8_t has_root, uint8_t is_desc);
+uint8_t fb_widget_eel2_uninst_no_target(uint8_t has_t);
+uint8_t fb_widget_eel2_uninst_no_mgr(uint8_t has_m);
+uint8_t fb_widget_eel2_he_diff_editor(uint8_t has_orig, uint8_t same_ed);
+uint8_t fb_widget_eel2_he_focus_root(uint8_t has_orig, uint8_t is_focus, uint8_t is_root);
+uint8_t fb_widget_eel2_he_drop_tc(uint8_t is_root, uint8_t is_tc);
+uint8_t fb_widget_eel2_he_no_mouse(uint8_t has_ev);
+uint8_t fb_widget_eel2_he_no_wmouse(uint8_t has_ev);
+uint8_t fb_widget_eel2_he_no_focus_ev(uint8_t has_ev);
+uint8_t fb_widget_eel2_kp_no_ev(uint8_t has_ev);
+uint8_t fb_widget_eel2_kp_skip_ev(uint8_t acceptable, uint8_t det_or_pd);
+uint8_t fb_widget_eel2_kp_no_doc(uint8_t has_doc);
+uint8_t fb_widget_eel2_kp_dest_or_det(uint8_t destroyed, uint8_t detached);
+uint8_t fb_widget_eel2_kp_rv_fail(uint8_t failed);
+uint8_t fb_widget_eel2_kp_no_widget(uint8_t has_w);
+uint8_t fb_widget_eel2_pc_skip_ev(uint8_t has_ev, uint8_t detached);
+uint8_t fb_widget_eel2_pc_not_editable(uint8_t is_ro, uint8_t acceptable);
+uint8_t fb_widget_eel2_pc_skip_middle(uint8_t is_middle, uint8_t paste_en);
+uint8_t fb_widget_eel2_pc_no_ps(uint8_t has_ps);
+uint8_t fb_widget_eel2_pc_no_pc(uint8_t has_pc);
+uint8_t fb_widget_eel2_ime_no_focus(uint8_t has_focus);
+uint8_t fb_widget_eel2_ime_no_pc(uint8_t has_pc);
+uint8_t fb_widget_eel2_dod_bad_drop(uint8_t has_parent, int32_t drop_off);
+uint8_t fb_widget_eel2_dod_not_editable(uint8_t is_edit, uint8_t is_ro);
+uint8_t fb_widget_eel2_dod_hide_caret(uint8_t has_caret, uint8_t is_file, uint8_t not_edit);
+uint8_t fb_widget_eel2_dod_is_file(uint8_t is_file);
+uint8_t fb_widget_eel2_dod_is_txted(uint8_t is_txted);
+uint8_t fb_widget_eel2_dod_no_data(uint8_t has_data);
+uint8_t fb_widget_eel2_dod_cant_ins(uint8_t can_ins);
+uint8_t fb_widget_eel2_dod_fix_move(uint8_t has_dt, uint8_t is_move, uint8_t has_src, uint8_t is_edit);
+uint8_t fb_widget_eel2_dod_no_caret(uint8_t has_caret);
+uint8_t fb_widget_eel2_dl_skip(uint8_t has_ev, uint8_t detached);
+uint8_t fb_widget_eel2_has_data(uint8_t has_txt, uint8_t has_int, uint8_t is_html, uint8_t is_plain, uint8_t has_hf);
+uint8_t fb_widget_eel2_cis_no_dt(uint8_t has_dt);
+uint8_t fb_widget_eel2_cis_no_src(uint8_t has_src);
+uint8_t fb_widget_eel2_cis_no_doc(uint8_t has_doc);
+uint8_t fb_widget_eel2_cis_diff_doc(uint8_t same_doc);
+uint8_t fb_widget_eel2_cis_is_remote(uint8_t is_remote);
+uint8_t fb_widget_eel2_cis_bad_drop(uint8_t has_parent, int32_t drop_off, uint8_t detached);
+uint8_t fb_widget_eel2_hsc_no_ev(uint8_t has_ev);
+uint8_t fb_widget_eel2_hcc_no_ev(uint8_t has_ev);
+uint8_t fb_widget_eel2_hec_skip(uint8_t has_ev, uint8_t detached);
+uint8_t fb_widget_eel2_fct_bad_root(uint8_t has_root, uint8_t is_chrome);
+uint8_t fb_widget_eel2_fct_bad_parent(uint8_t has_p, uint8_t is_input);
+uint8_t fb_widget_eel2_nkb_no_target(uint8_t has_t);
+
 /* Wave 47: StandardURL, Cache2 Metadata/Chunk/Telemetry/AltData & TXTToHTML (Pure Blood) */
 int32_t fb_url_is_ascii_domain_safe(
     const uint8_t *host_ptr,

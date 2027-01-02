@@ -125,14 +125,26 @@ EditorEventListener::EditorEventListener()
 }
 
 EditorEventListener::~EditorEventListener() {
-  if (mEditorBase) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_dtor_has_ed(mEditorBase ? 1 : 0)
+#else
+      mEditorBase
+#endif
+  ) {
     NS_WARNING("We've not been uninstalled yet");
     Disconnect();
   }
 }
 
 nsresult EditorEventListener::Connect(EditorBase* aEditorBase) {
-  if (NS_WARN_IF(!aEditorBase)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_conn_no_ed(aEditorBase ? 1 : 0)
+#else
+          !aEditorBase
+#endif
+              )) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -148,7 +160,13 @@ nsresult EditorEventListener::Connect(EditorBase* aEditorBase) {
   mEditorBase = aEditorBase;
 
   nsresult rv = InstallToEditor();
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_conn_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("EditorEventListener::InstallToEditor() failed");
     Disconnect();
   }
@@ -159,14 +177,26 @@ nsresult EditorEventListener::InstallToEditor() {
   MOZ_ASSERT(mEditorBase, "The caller must set mEditorBase");
 
   EventTarget* const eventTarget = mEditorBase->GetDOMEventTarget();
-  if (NS_WARN_IF(!eventTarget)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_inst_no_target(eventTarget ? 1 : 0)
+#else
+          !eventTarget
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
   // register the event listeners with the listener manager
   EventListenerManager* const eventListenerManager =
       eventTarget->GetOrCreateListenerManager();
-  if (NS_WARN_IF(!eventListenerManager)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_inst_no_mgr(eventListenerManager ? 1 : 0)
+#else
+          !eventListenerManager
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
@@ -224,7 +254,17 @@ void EditorEventListener::Disconnect() {
   const Element* const focusedElement =
       nsFocusManager::GetFocusedElementStatic();
   mozilla::dom::Element* root = editorBase->GetRoot();
-  if (focusedElement && root && focusedElement->IsInclusiveDescendantOf(root)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_disc_finalize(
+          focusedElement ? 1 : 0, root ? 1 : 0,
+          (focusedElement && root && focusedElement->IsInclusiveDescendantOf(root))
+              ? 1
+              : 0)
+#else
+      focusedElement && root && focusedElement->IsInclusiveDescendantOf(root)
+#endif
+  ) {
     // Reset the Selection ancestor limiter and SelectionController state
     // that EditorBase::InitializeSelection set up.
     DebugOnly<nsresult> rvIgnored = editorBase->FinalizeSelection();
@@ -237,13 +277,25 @@ void EditorEventListener::UninstallFromEditor() {
   CleanupDragDropCaret();
 
   EventTarget* eventTarget = mEditorBase->GetDOMEventTarget();
-  if (NS_WARN_IF(!eventTarget)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_uninst_no_target(eventTarget ? 1 : 0)
+#else
+          !eventTarget
+#endif
+              )) {
     return;
   }
 
   EventListenerManager* eventListenerManager =
       eventTarget->GetOrCreateListenerManager();
-  if (NS_WARN_IF(!eventListenerManager)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_uninst_no_mgr(eventListenerManager ? 1 : 0)
+#else
+          !eventListenerManager
+#endif
+              )) {
     return;
   }
 
@@ -353,12 +405,36 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
     nsCOMPtr<nsINode> originalEventTargetNode =
         nsINode::FromEventTargetOrNull(aEvent->GetOriginalTarget());
 
-    if (originalEventTargetNode &&
-        mEditorBase != originalEventTargetNode->OwnerDoc()->GetHTMLEditor()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_eel2_he_diff_editor(
+            originalEventTargetNode ? 1 : 0,
+            (originalEventTargetNode &&
+             mEditorBase ==
+                 originalEventTargetNode->OwnerDoc()->GetHTMLEditor())
+                ? 1
+                : 0)
+#else
+        originalEventTargetNode &&
+        mEditorBase != originalEventTargetNode->OwnerDoc()->GetHTMLEditor()
+#endif
+    ) {
       return NS_OK;
     }
-    if (!originalEventTargetNode && internalEvent->mMessage == eFocus &&
-        aEvent->GetCurrentTarget()->IsRootWindow()) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_eel2_he_focus_root(
+            originalEventTargetNode ? 1 : 0,
+            internalEvent->mMessage == eFocus ? 1 : 0,
+            (!originalEventTargetNode && internalEvent->mMessage == eFocus &&
+             aEvent->GetCurrentTarget()->IsRootWindow())
+                ? 1
+                : 0)
+#else
+        !originalEventTargetNode && internalEvent->mMessage == eFocus &&
+        aEvent->GetCurrentTarget()->IsRootWindow()
+#endif
+    ) {
       return NS_OK;
     }
   }
@@ -370,9 +446,21 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
       // The editor which is registered on nsWindowRoot shouldn't handle
       // drop events when it can be handled by Input or TextArea element on
       // the chain.
-      if (aEvent->GetCurrentTarget()->IsRootWindow() &&
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_he_drop_tc(
+              aEvent->GetCurrentTarget()->IsRootWindow() ? 1 : 0,
+              (aEvent->GetCurrentTarget()->IsRootWindow() &&
+               TextControlElement::FromEventTargetOrNull(
+                   internalEvent->GetDOMEventTarget()))
+                  ? 1
+                  : 0)
+#else
+          aEvent->GetCurrentTarget()->IsRootWindow() &&
           TextControlElement::FromEventTargetOrNull(
-              internalEvent->GetDOMEventTarget())) {
+              internalEvent->GetDOMEventTarget())
+#endif
+      ) {
         return NS_OK;
       }
       // aEvent should be grabbed by the caller since this is
@@ -426,7 +514,13 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
         return NS_OK;
       }
       RefPtr<MouseEvent> mouseEvent = aEvent->AsMouseEvent();
-      if (NS_WARN_IF(!mouseEvent)) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_eel2_he_no_mouse(mouseEvent ? 1 : 0)
+#else
+              !mouseEvent
+#endif
+                  )) {
         return NS_OK;
       }
       nsresult rv = MouseDown(mouseEvent);
@@ -440,7 +534,13 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
         return NS_OK;
       }
       RefPtr<MouseEvent> mouseEvent = aEvent->AsMouseEvent();
-      if (NS_WARN_IF(!mouseEvent)) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_eel2_he_no_mouse(mouseEvent ? 1 : 0)
+#else
+              !mouseEvent
+#endif
+                  )) {
         return NS_OK;
       }
       nsresult rv = MouseUp(mouseEvent);
@@ -460,7 +560,13 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
     // auxclick
     case ePointerAuxClick: {
       WidgetMouseEvent* widgetMouseEvent = internalEvent->AsMouseEvent();
-      if (NS_WARN_IF(!widgetMouseEvent)) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_eel2_he_no_wmouse(widgetMouseEvent ? 1 : 0)
+#else
+              !widgetMouseEvent
+#endif
+                  )) {
         return NS_OK;
       }
       // If the preceding mousedown event or mouseup event was consumed,
@@ -500,7 +606,13 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
     // focus
     case eFocus: {
       const InternalFocusEvent* focusEvent = internalEvent->AsFocusEvent();
-      if (NS_WARN_IF(!focusEvent)) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_eel2_he_no_focus_ev(focusEvent ? 1 : 0)
+#else
+              !focusEvent
+#endif
+                  )) {
         return NS_ERROR_FAILURE;
       }
       DidFocus(*focusEvent);
@@ -612,13 +724,27 @@ nsresult EditorEventListener::KeyDown(
 #endif  // #ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
 
 nsresult EditorEventListener::KeyPress(WidgetKeyboardEvent* aKeyboardEvent) {
-  if (NS_WARN_IF(!aKeyboardEvent)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_kp_no_ev(aKeyboardEvent ? 1 : 0)
+#else
+          !aKeyboardEvent
+#endif
+              )) {
     return NS_OK;
   }
 
   RefPtr<EditorBase> editorBase(mEditorBase);
-  if (!editorBase->IsAcceptableInputEvent(aKeyboardEvent) ||
-      DetachedFromEditorOrDefaultPrevented(aKeyboardEvent)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_kp_skip_ev(
+          editorBase->IsAcceptableInputEvent(aKeyboardEvent) ? 1 : 0,
+          DetachedFromEditorOrDefaultPrevented(aKeyboardEvent) ? 1 : 0)
+#else
+      !editorBase->IsAcceptableInputEvent(aKeyboardEvent) ||
+      DetachedFromEditorOrDefaultPrevented(aKeyboardEvent)
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -629,16 +755,35 @@ nsresult EditorEventListener::KeyPress(WidgetKeyboardEvent* aKeyboardEvent) {
   // destroyed with the flushing, we should just ignore this event instead of
   // returning error since this is just a event listener.
   RefPtr<Document> document = editorBase->GetDocument();
-  if (!document) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_kp_no_doc(document ? 1 : 0)
+#else
+      !document
+#endif
+  ) {
     return NS_OK;
   }
   document->FlushPendingNotifications(FlushType::Layout);
-  if (editorBase->Destroyed() || DetachedFromEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_kp_dest_or_det(editorBase->Destroyed() ? 1 : 0,
+                                    DetachedFromEditor() ? 1 : 0)
+#else
+      editorBase->Destroyed() || DetachedFromEditor()
+#endif
+  ) {
     return NS_OK;
   }
 
   nsresult rv = editorBase->HandleKeyPressEvent(aKeyboardEvent);
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_kp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("EditorBase::HandleKeyPressEvent() failed");
     return rv;
   }
@@ -674,7 +819,13 @@ nsresult EditorEventListener::KeyPress(WidgetKeyboardEvent* aKeyboardEvent) {
   // Now, ask the native key bindings to handle the event.
 
   nsIWidget* widget = GetWidget();
-  if (NS_WARN_IF(!widget)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_kp_no_widget(widget ? 1 : 0)
+#else
+          !widget
+#endif
+              )) {
     return NS_OK;
   }
 
@@ -695,13 +846,28 @@ nsresult EditorEventListener::KeyPress(WidgetKeyboardEvent* aKeyboardEvent) {
 
 nsresult EditorEventListener::PointerClick(
     WidgetMouseEvent* aPointerClickEvent) {
-  if (NS_WARN_IF(!aPointerClickEvent) || DetachedFromEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_pc_skip_ev(aPointerClickEvent ? 1 : 0,
+                                DetachedFromEditor() ? 1 : 0)
+#else
+      NS_WARN_IF(!aPointerClickEvent) || DetachedFromEditor()
+#endif
+  ) {
     return NS_OK;
   }
   // nothing to do if editor isn't editable or clicked on out of the editor.
   OwningNonNull<EditorBase> editorBase = *mEditorBase;
-  if (editorBase->IsReadonly() ||
-      !editorBase->IsAcceptableInputEvent(aPointerClickEvent)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_pc_not_editable(
+          editorBase->IsReadonly() ? 1 : 0,
+          editorBase->IsAcceptableInputEvent(aPointerClickEvent) ? 1 : 0)
+#else
+      editorBase->IsReadonly() ||
+      !editorBase->IsAcceptableInputEvent(aPointerClickEvent)
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -739,17 +905,37 @@ nsresult EditorEventListener::PointerClick(
   //     though this makes web apps cannot prevent middle click paste with
   //     calling preventDefault() of "click" nor "auxclick".
 
-  if (aPointerClickEvent->mButton != MouseButton::eMiddle ||
-      !WidgetMouseEvent::IsMiddleClickPasteEnabled()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_pc_skip_middle(
+          aPointerClickEvent->mButton == MouseButton::eMiddle ? 1 : 0,
+          WidgetMouseEvent::IsMiddleClickPasteEnabled() ? 1 : 0)
+#else
+      aPointerClickEvent->mButton != MouseButton::eMiddle ||
+      !WidgetMouseEvent::IsMiddleClickPasteEnabled()
+#endif
+  ) {
     return NS_OK;
   }
 
   RefPtr<PresShell> presShell = GetPresShell();
-  if (NS_WARN_IF(!presShell)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_pc_no_ps(presShell ? 1 : 0)
+#else
+          !presShell
+#endif
+              )) {
     return NS_OK;
   }
   nsPresContext* presContext = GetPresContext();
-  if (NS_WARN_IF(!presContext)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_pc_no_pc(presContext ? 1 : 0)
+#else
+          !presContext
+#endif
+              )) {
     return NS_OK;
   }
   MOZ_ASSERT(!aPointerClickEvent->DefaultPrevented());
@@ -806,12 +992,24 @@ bool EditorEventListener::WillHandleMouseButtonEvent(
 
 bool EditorEventListener::NotifyIMEOfMouseButtonEvent(
     WidgetMouseEvent& aMouseEvent) {
-  if (!EditorHasFocus()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_ime_no_focus(EditorHasFocus() ? 1 : 0)
+#else
+      !EditorHasFocus()
+#endif
+  ) {
     return false;
   }
 
   RefPtr<nsPresContext> presContext = GetPresContext();
-  if (NS_WARN_IF(!presContext)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_ime_no_pc(presContext ? 1 : 0)
+#else
+          !presContext
+#endif
+              )) {
     return false;
   }
   RefPtr<Element> focusedElement = mEditorBase->GetFocusedElement();
@@ -862,7 +1060,13 @@ nsresult EditorEventListener::DragOverOrDrop(DragEvent* aDragEvent) {
   int32_t dropOffset = -1;
   nsCOMPtr<nsIContent> dropParentContent =
       aDragEvent->GetRangeParentContentAndOffset(&dropOffset);
-  if (NS_WARN_IF(!dropParentContent) || NS_WARN_IF(dropOffset < 0)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_dod_bad_drop(dropParentContent ? 1 : 0, dropOffset)
+#else
+          !dropParentContent || dropOffset < 0
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   if (DetachedFromEditor()) {
@@ -870,6 +1074,54 @@ nsresult EditorEventListener::DragOverOrDrop(DragEvent* aDragEvent) {
     return NS_OK;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  bool notEditable =
+      fb_widget_eel2_dod_not_editable(dropParentContent->IsEditable() ? 1 : 0,
+                                      mEditorBase->IsReadonly() ? 1 : 0) != 0;
+
+  // First of all, hide caret if we won't insert the drop data into the editor
+  // obviously.
+  if (fb_widget_eel2_dod_hide_caret(mCaret ? 1 : 0,
+                                    IsFileControlTextBox() ? 1 : 0,
+                                    notEditable ? 1 : 0)) {
+    mCaret->SetVisible(false);
+  }
+
+  // If we're a native anonymous <input> element in <input type="file">,
+  // we don't need to handle the drop.
+  if (fb_widget_eel2_dod_is_file(IsFileControlTextBox() ? 1 : 0)) {
+    return NS_OK;
+  }
+
+  // If the drop target isn't ediable, the drop should be handled by the
+  // element.
+  if (notEditable) {
+    // If we're a text control element which is readonly or disabled,
+    // we should refuse to drop.
+    if (fb_widget_eel2_dod_is_txted(mEditorBase->IsTextEditor() ? 1 : 0)) {
+      RefuseToDropAndHideCaret(aDragEvent);
+      return NS_OK;
+    }
+    // Otherwise, we shouldn't handle the drop.
+    return NS_OK;
+  }
+
+  // If the drag event does not have any data which we can handle, we should
+  // refuse to drop even if some parents can handle it because user may be
+  // trying to drop it on us, not our parent.  For example, users don't want
+  // to drop HTML data to parent contenteditable element if they drop it on
+  // a child <input> element.
+  if (fb_widget_eel2_dod_no_data(DragEventHasSupportingData(aDragEvent) ? 1 : 0)) {
+    RefuseToDropAndHideCaret(aDragEvent);
+    return NS_OK;
+  }
+
+  // If we don't accept the data drop at the point, for example, while dragging
+  // selection, it's not allowed dropping on its selection ranges. In this
+  // case, any parents shouldn't handle the drop instead of us, for example,
+  // dropping text shouldn't be treated as URL and load new page.
+  if (fb_widget_eel2_dod_cant_ins(CanInsertAtDropPosition(aDragEvent) ? 1 : 0)) {
+#else
   bool notEditable =
       !dropParentContent->IsEditable() || mEditorBase->IsReadonly();
 
@@ -913,6 +1165,7 @@ nsresult EditorEventListener::DragOverOrDrop(DragEvent* aDragEvent) {
   // case, any parents shouldn't handle the drop instead of us, for example,
   // dropping text shouldn't be treated as URL and load new page.
   if (!CanInsertAtDropPosition(aDragEvent)) {
+#endif
     RefuseToDropAndHideCaret(aDragEvent);
     return NS_OK;
   }
@@ -942,19 +1195,40 @@ nsresult EditorEventListener::DragOverOrDrop(DragEvent* aDragEvent) {
   // with nsContentUtils::SetDataTransferInEvent() but it does not check
   // whether the content is movable or not.
   DataTransfer* dataTransfer = aDragEvent->GetDataTransfer();
-  if (dataTransfer &&
-      dataTransfer->DropEffectInt() == nsIDragService::DRAGDROP_ACTION_MOVE) {
-    nsCOMPtr<nsINode> dragSource = dataTransfer->GetMozSourceNode();
-    if (dragSource && !dragSource->IsEditable()) {
-      // In this case, we shouldn't allow "move" because the drag source
-      // isn't editable.
-      dataTransfer->SetDropEffectInt(
-          nsContentUtils::FilterDropEffect(nsIDragService::DRAGDROP_ACTION_COPY,
-                                           dataTransfer->EffectAllowedInt()));
-    }
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_dod_fix_move(
+          dataTransfer ? 1 : 0,
+          (dataTransfer &&
+           dataTransfer->DropEffectInt() == nsIDragService::DRAGDROP_ACTION_MOVE)
+              ? 1
+              : 0,
+          (dataTransfer && dataTransfer->GetMozSourceNode()) ? 1 : 0,
+          (dataTransfer && dataTransfer->GetMozSourceNode() &&
+           dataTransfer->GetMozSourceNode()->IsEditable())
+              ? 1
+              : 0)
+#else
+      dataTransfer &&
+      dataTransfer->DropEffectInt() == nsIDragService::DRAGDROP_ACTION_MOVE &&
+      dataTransfer->GetMozSourceNode() &&
+      !dataTransfer->GetMozSourceNode()->IsEditable()
+#endif
+  ) {
+    // In this case, we shouldn't allow "move" because the drag source
+    // isn't editable.
+    dataTransfer->SetDropEffectInt(
+        nsContentUtils::FilterDropEffect(nsIDragService::DRAGDROP_ACTION_COPY,
+                                         dataTransfer->EffectAllowedInt()));
   }
 
-  if (!mCaret) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_dod_no_caret(mCaret ? 1 : 0)
+#else
+      !mCaret
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -1009,7 +1283,13 @@ nsresult EditorEventListener::DragLeave(DragEvent* aDragEvent) {
   //     have a way to distinguish if coming event is created by chrome script.
   NS_WARNING_ASSERTION(!aDragEvent->WidgetEventPtr()->DefaultPrevented(),
                        "eDragLeave shouldn't be cancelable");
-  if (NS_WARN_IF(!aDragEvent) || DetachedFromEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_dl_skip(aDragEvent ? 1 : 0, DetachedFromEditor() ? 1 : 0)
+#else
+      NS_WARN_IF(!aDragEvent) || DetachedFromEditor()
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -1031,6 +1311,24 @@ bool EditorEventListener::DragEventHasSupportingData(
     NS_WARNING("No data transfer returned");
     return false;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool isHtmlEditor = mEditorBase->IsHTMLEditor();
+  const bool isPlain =
+      isHtmlEditor && mEditorBase->AsHTMLEditor()->IsPlaintextMailComposer();
+  const bool hasHtmlOrFile =
+      (isHtmlEditor && !isPlain) &&
+      (dataTransfer->HasType(NS_LITERAL_STRING_FROM_CSTRING(kHTMLMime)) ||
+       dataTransfer->HasType(NS_LITERAL_STRING_FROM_CSTRING(kFileMime)));
+  return fb_widget_eel2_has_data(
+             dataTransfer->HasType(NS_LITERAL_STRING_FROM_CSTRING(kTextMime))
+                 ? 1
+                 : 0,
+             dataTransfer->HasType(
+                 NS_LITERAL_STRING_FROM_CSTRING(kMozTextInternal))
+                 ? 1
+                 : 0,
+             isHtmlEditor ? 1 : 0, isPlain ? 1 : 0, hasHtmlOrFile ? 1 : 0) != 0;
+#else
   return dataTransfer->HasType(NS_LITERAL_STRING_FROM_CSTRING(kTextMime)) ||
          dataTransfer->HasType(
              NS_LITERAL_STRING_FROM_CSTRING(kMozTextInternal)) ||
@@ -1038,6 +1336,7 @@ bool EditorEventListener::DragEventHasSupportingData(
           !mEditorBase->AsHTMLEditor()->IsPlaintextMailComposer() &&
           (dataTransfer->HasType(NS_LITERAL_STRING_FROM_CSTRING(kHTMLMime)) ||
            dataTransfer->HasType(NS_LITERAL_STRING_FROM_CSTRING(kFileMime))));
+#endif
 }
 
 bool EditorEventListener::CanInsertAtDropPosition(DragEvent* aDragEvent) {
@@ -1047,7 +1346,13 @@ bool EditorEventListener::CanInsertAtDropPosition(DragEvent* aDragEvent) {
   MOZ_ASSERT(DragEventHasSupportingData(aDragEvent));
 
   DataTransfer* dataTransfer = aDragEvent->GetDataTransfer();
-  if (NS_WARN_IF(!dataTransfer)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_cis_no_dt(dataTransfer ? 1 : 0)
+#else
+          !dataTransfer
+#endif
+              )) {
     return false;
   }
 
@@ -1055,7 +1360,13 @@ bool EditorEventListener::CanInsertAtDropPosition(DragEvent* aDragEvent) {
   // drop is allowed. The later checks rely on checking if the drag target
   // is the same as the drag source.
   nsCOMPtr<nsINode> sourceNode = dataTransfer->GetMozSourceNode();
-  if (!sourceNode) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_cis_no_src(sourceNode ? 1 : 0)
+#else
+      !sourceNode
+#endif
+  ) {
     return true;
   }
 
@@ -1063,20 +1374,39 @@ bool EditorEventListener::CanInsertAtDropPosition(DragEvent* aDragEvent) {
   // Disallow drops on the same document.
 
   RefPtr<Document> targetDocument = mEditorBase->GetDocument();
-  if (NS_WARN_IF(!targetDocument)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_cis_no_doc(targetDocument ? 1 : 0)
+#else
+          !targetDocument
+#endif
+              )) {
     return false;
   }
 
   RefPtr<Document> sourceDocument = sourceNode->OwnerDoc();
 
   // If the source and the dest are not same document, allow to drop it always.
-  if (targetDocument != sourceDocument) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_cis_diff_doc(targetDocument == sourceDocument ? 1 : 0)
+#else
+      targetDocument != sourceDocument
+#endif
+  ) {
     return true;
   }
 
   // If the source node is a remote browser, treat this as coming from a
   // different document and allow the drop.
-  if (BrowserParent::GetFrom(nsIContent::FromNode(sourceNode))) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_cis_is_remote(
+          BrowserParent::GetFrom(nsIContent::FromNode(sourceNode)) ? 1 : 0)
+#else
+      BrowserParent::GetFrom(nsIContent::FromNode(sourceNode))
+#endif
+  ) {
     return true;
   }
 
@@ -1093,8 +1423,15 @@ bool EditorEventListener::CanInsertAtDropPosition(DragEvent* aDragEvent) {
   int32_t dropOffset = -1;
   nsCOMPtr<nsIContent> dropParentContent =
       aDragEvent->GetRangeParentContentAndOffset(&dropOffset);
-  if (!dropParentContent || NS_WARN_IF(dropOffset < 0) ||
-      NS_WARN_IF(DetachedFromEditor())) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_cis_bad_drop(dropParentContent ? 1 : 0, dropOffset,
+                                  DetachedFromEditor() ? 1 : 0)
+#else
+      !dropParentContent || NS_WARN_IF(dropOffset < 0) ||
+      NS_WARN_IF(DetachedFromEditor())
+#endif
+  ) {
     return false;
   }
 
@@ -1104,7 +1441,13 @@ bool EditorEventListener::CanInsertAtDropPosition(DragEvent* aDragEvent) {
 
 nsresult EditorEventListener::HandleStartComposition(
     WidgetCompositionEvent* aCompositionStartEvent) {
-  if (NS_WARN_IF(!aCompositionStartEvent)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_hsc_no_ev(aCompositionStartEvent ? 1 : 0)
+#else
+          !aCompositionStartEvent
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   if (DetachedFromEditor()) {
@@ -1126,7 +1469,13 @@ nsresult EditorEventListener::HandleStartComposition(
 
 nsresult EditorEventListener::HandleChangeComposition(
     WidgetCompositionEvent* aCompositionChangeEvent) {
-  if (NS_WARN_IF(!aCompositionChangeEvent)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_hcc_no_ev(aCompositionChangeEvent ? 1 : 0)
+#else
+          !aCompositionChangeEvent
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   MOZ_ASSERT(!aCompositionChangeEvent->DefaultPrevented(),
@@ -1156,7 +1505,14 @@ void EditorEventListener::HandleEndComposition(
   // from TextComposition, e.g. in the case where the editor is
   // removed during a composition. So this function is not called
   // for those compositions.
-  if (NS_WARN_IF(!aCompositionEndEvent) || DetachedFromEditor()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_hec_skip(aCompositionEndEvent ? 1 : 0,
+                              DetachedFromEditor() ? 1 : 0)
+#else
+      NS_WARN_IF(!aCompositionEndEvent) || DetachedFromEditor()
+#endif
+  ) {
     return;
   }
   RefPtr<EditorBase> editorBase(mEditorBase);
@@ -1187,11 +1543,27 @@ bool EditorEventListener::IsFileControlTextBox() {
 
   RefPtr<EditorBase> editorBase(mEditorBase);
   Element* rootElement = editorBase->GetRoot();
-  if (!rootElement || !rootElement->ChromeOnlyAccess()) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_fct_bad_root(
+          rootElement ? 1 : 0,
+          (rootElement && rootElement->ChromeOnlyAccess()) ? 1 : 0)
+#else
+      !rootElement || !rootElement->ChromeOnlyAccess()
+#endif
+  ) {
     return false;
   }
   nsIContent* parent = rootElement->FindFirstNonChromeOnlyAccessContent();
-  if (!parent || !parent->IsHTMLElement(nsGkAtoms::input)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_eel2_fct_bad_parent(
+          parent ? 1 : 0,
+          (parent && parent->IsHTMLElement(nsGkAtoms::input)) ? 1 : 0)
+#else
+      !parent || !parent->IsHTMLElement(nsGkAtoms::input)
+#endif
+  ) {
     return false;
   }
   return nsIFormControl::FromNode(parent)->ControlType() ==
@@ -1212,7 +1584,13 @@ bool EditorEventListener::ShouldHandleNativeKeyBindings(
 
   nsCOMPtr<nsIContent> targetContent = nsIContent::FromEventTargetOrNull(
       aKeyboardEvent->GetOriginalDOMEventTarget());
-  if (NS_WARN_IF(!targetContent)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_eel2_nkb_no_target(targetContent ? 1 : 0)
+#else
+          !targetContent
+#endif
+              )) {
     return false;
   }
 
