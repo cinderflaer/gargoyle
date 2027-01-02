@@ -1061,7 +1061,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml5_has_stencil(stencil ? 1 : 0) != 0) {
+#else
   if (stencil) {
+#endif
     LOG(("Successfully loaded %s from cache\n", nativePath.get()));
   } else {
     // The script wasn't in the cache , so compile it now.
@@ -1080,10 +1084,18 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
       options.setSourceIsLazy(false);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_jsml5_use_memmap(aUseMemMap ? 1 : 0) != 0) {
+#else
     if (aUseMemMap) {
+#endif
       AutoMemMap map;
       auto result = map.init(aModuleFile);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_jsml5_result_err(result.isErr() ? 1 : 0) != 0) {
+#else
       if (result.isErr()) {
+#endif
         rv = result.propagateErr();
 #ifdef MOZ_FIREBLOOD_GECKO
         if (fb_mod_jsml_is_not_found(
@@ -1126,7 +1138,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
     instantiateOptions.assertDefault();
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_jsml5_no_stencil(stencil ? 1 : 0) != 0) {
+#else
     if (!stencil) {
+#endif
       return NS_ERROR_FAILURE;
     }
   }
@@ -1134,20 +1150,32 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
   JS::InstantiateOptions instantiateOptions;
   aModuleOut.set(
       JS::InstantiateModuleStencil(aCx, instantiateOptions, stencil));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml5_no_mod_out(aModuleOut ? 1 : 0) != 0) {
+#else
   if (!aModuleOut) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
   // ScriptPreloader::NoteScript needs to be called unconditionally, to
   // reflect the usage into the next session's cache.
   ScriptPreloader::GetSingleton().NoteStencil(nativePath, cachePath, stencil);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml5_preloader_active(ScriptPreloader::GetSingleton().Active() ? 1 : 0) != 0) {
+#else
   if (ScriptPreloader::GetSingleton().Active()) {
+#endif
     storeIntoStartupCache = false;
   }
 
   // Write to startup cache only when we didn't have any cache for the script
   // and compiled it.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml5_store_sc(storeIntoStartupCache ? 1 : 0) != 0) {
+#else
   if (storeIntoStartupCache) {
+#endif
     MOZ_ASSERT(stencil);
 
     // We successfully compiled the script, so cache it.
@@ -1155,7 +1183,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
 
     // Don't treat failure to write as fatal, since we might be working
     // with a read-only cache.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_jsml5_rv_ok(NS_SUCCEEDED(rv) ? 1 : 0) != 0) {
+#else
     if (NS_SUCCEEDED(rv)) {
+#endif
       LOG(("Successfully wrote to cache\n"));
     } else {
       LOG(("Failed to write to cache\n"));
@@ -1163,7 +1195,11 @@ nsresult mozJSModuleLoader::GetScriptForLocation(
   }
 
   /* Owned by ModuleEntry. Freed when we remove from the table. */
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml5_has_loc_out(aLocationOut ? 1 : 0) != 0) {
+#else
   if (aLocationOut) {
+#endif
     *aLocationOut = ToNewCString(nativePath, mozilla::fallible);
     if (!*aLocationOut) {
       return NS_ERROR_OUT_OF_MEMORY;
@@ -1179,7 +1215,11 @@ void mozJSModuleLoader::UnloadModules() {
   mInitialized = false;
   mIsUnloaded = true;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_jsml5_has_global(mLoaderGlobal ? 1 : 0) != 0) {
+#else
   if (mLoaderGlobal) {
+#endif
     MOZ_ASSERT(JS_HasExtensibleLexicalEnvironment(mLoaderGlobal));
     JS::RootedObject lexicalEnv(dom::RootingCx(),
                                 JS_ExtensibleLexicalEnvironment(mLoaderGlobal));

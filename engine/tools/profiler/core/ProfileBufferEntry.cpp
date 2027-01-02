@@ -1837,7 +1837,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
                 "for which we don't have JITFrameInfo?");
             for (const UniqueStacks::FrameKey& frameKey : *frameKeys) {
               maybeStack = uniqueStacks.AppendFrame(stack, frameKey);
+#ifdef MOZ_FIREBLOOD_GECKO
+              if (fb_mod_pbe14_no_stack(maybeStack ? 1 : 0) != 0) {
+#else
               if (!maybeStack) {
+#endif
                 writer.SetFailure("AppendFrame failure");
                 return;
               }
@@ -1856,7 +1860,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
         // may refer to it when reusing this sample.mStack.
         const Maybe<uint32_t> stackIndex =
             uniqueStacks.GetOrAddStackIndex(stack);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_pbe14_no_stack_idx(stackIndex ? 1 : 0) != 0) {
+#else
         if (!stackIndex) {
+#endif
           writer.SetFailure("Can't add unique string for stack");
           return;
         }
@@ -1924,7 +1932,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
         ProfileChunkedBuffer::BlockIterator it = e.Iterator();
         for (;;) {
           ++it;
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pbe14_at_end_a(it.IsAtEnd() ? 1 : 0) != 0) {
+#else
           if (it.IsAtEnd()) {
+#endif
             break;
           }
           ProfileBufferEntryReader er = *it;
@@ -2038,7 +2050,11 @@ ProfilerThreadId ProfileBuffer::DoStreamSamplesAndMarkersToJSON(
         ProfileChunkedBuffer::BlockIterator it = e.Iterator();
         for (;;) {
           ++it;
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pbe14_at_end_b(it.IsAtEnd() ? 1 : 0) != 0) {
+#else
           if (it.IsAtEnd()) {
+#endif
             break;
           }
           ProfileBufferEntryReader er = *it;
@@ -2148,7 +2164,11 @@ void ProfileBuffer::StreamSamplesAndMarkersToJSON(
     ThreadStreamingContext* threadData =
         aProcessStreamingContext.GetThreadStreamingContext(aReadThreadId,
                                                            aEntryPosition);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_pbe14_has_thread_data(threadData ? 1 : 0) != 0) {
+#else
     if (threadData) {
+#endif
       streamingParameters.emplace(
           threadData->mSamplesDataWriter, *threadData->mUniqueStacks,
           threadData->mPreviousStackState, threadData->mPreviousStack,
@@ -2189,7 +2209,11 @@ void ProfileBuffer::AddJITInfoForRange(
         // JS threads may add markers to this buffer.
         Vector<std::pair<void*, uint64_t>> jitAddresses;
         auto collectJITAddress = [&](void* aJITAddress, uint64_t aSamplePos) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_mod_pbe14_jit_emplace_fail(jitAddresses.emplaceBack(aJITAddress, aSamplePos) ? 1 : 0) != 0) {
+#else
           if (!jitAddresses.emplaceBack(aJITAddress, aSamplePos)) {
+#endif
             aJITFrameInfo.LocalFailureLatchSource().SetFailure(
                 "OOM in ProfileBuffer::AddJITInfoForRange collecting JIT "
                 "addresses");
@@ -2209,7 +2233,11 @@ void ProfileBuffer::AddJITInfoForRange(
             while (e.Has() && !e.Get().IsThreadId()) {
               e.Next();
             }
+#ifdef MOZ_FIREBLOOD_GECKO
+            if (fb_mod_pbe14_no_has(e.Has() ? 1 : 0) != 0) {
+#else
             if (!e.Has()) {
+#endif
               break;
             }
 
@@ -2237,7 +2265,11 @@ void ProfileBuffer::AddJITInfoForRange(
               // Legacy stack.
               e.Next();
               while (e.Has() && !e.Get().IsThreadId()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+                if (fb_mod_pbe14_is_jit_ret_a(e.Get().IsJitReturnAddr() ? 1 : 0) != 0) {
+#else
                 if (e.Get().IsJitReturnAddr()) {
+#endif
                   collectJITAddress(e.Get().GetPtr(), samplePos);
                 }
                 e.Next();
@@ -2247,7 +2279,11 @@ void ProfileBuffer::AddJITInfoForRange(
               ProfileChunkedBuffer::BlockIterator it = e.Iterator();
               for (;;) {
                 ++it;
+#ifdef MOZ_FIREBLOOD_GECKO
+                if (fb_mod_pbe14_at_end_c(it.IsAtEnd() ? 1 : 0) != 0) {
+#else
                 if (it.IsAtEnd()) {
+#endif
                   break;
                 }
                 ProfileBufferEntryReader er = *it;
@@ -2272,7 +2308,11 @@ void ProfileBuffer::AddJITInfoForRange(
                     EntryGetter stackEntryGetter(
                         *aReader, aJITFrameInfo.LocalFailureLatchSource());
                     while (stackEntryGetter.Has()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+                      if (fb_mod_pbe14_is_jit_ret_b(stackEntryGetter.Get().IsJitReturnAddr() ? 1 : 0) != 0) {
+#else
                       if (stackEntryGetter.Get().IsJitReturnAddr()) {
+#endif
                         collectJITAddress(stackEntryGetter.Get().GetPtr(),
                                           samplePos);
                       }

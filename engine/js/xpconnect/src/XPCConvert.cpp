@@ -1035,8 +1035,16 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 
     case nsXPTType::T_PROMISE: {
       nsIGlobalObject* glob = CurrentNativeGlobal(cx);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc12_no_glob(glob ? 1 : 0) != 0) {
+#else
       if (!glob) {
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_mod_xpcc12_has_perr_a(pErr ? 1 : 0) != 0) {
+#else
         if (pErr) {
+#endif
           *pErr = NS_ERROR_UNEXPECTED;
         }
         return false;
@@ -1048,7 +1056,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
       IgnoredErrorResult err;
       *(Promise**)d = Promise::Resolve(glob, cx, s, err).take();
       bool ok = !err.Failed();
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc12_has_perr_b(pErr ? 1 : 0) != 0) {
+#else
       if (pErr) {
+#endif
         *pErr = err.StealNSResult();
       }
 
@@ -1083,7 +1095,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 #else
             if (*aLength < arrlen) {
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+              if (fb_mod_xpcc12_has_perr_c(pErr ? 1 : 0) != 0) {
+#else
               if (pErr) {
+#endif
                 *pErr = NS_ERROR_XPC_NOT_ENOUGH_ELEMENTS_IN_ARRAY;
               }
               return nullptr;
@@ -1113,8 +1129,16 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
 
       bool ok = JSArray2Native(cx, s, elty, iid, pErr,
                                [&](uint32_t* aLength) -> void* {
+#ifdef MOZ_FIREBLOOD_GECKO
+                                 if (fb_mod_xpcc12_set_len_fail(dest->SetLength(elty, *aLength) ? 1 : 0) != 0) {
+#else
                                  if (!dest->SetLength(elty, *aLength)) {
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+                                   if (fb_mod_xpcc12_has_perr_d(pErr ? 1 : 0) != 0) {
+#else
                                    if (pErr) {
+#endif
                                      *pErr = NS_ERROR_OUT_OF_MEMORY;
                                    }
                                    return nullptr;
@@ -1122,7 +1146,11 @@ bool XPCConvert::JSData2Native(JSContext* cx, void* d, HandleValue s,
                                  return dest->Elements();
                                });
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_xpcc12_not_ok(ok ? 1 : 0) != 0) {
+#else
       if (!ok) {
+#endif
         // An error occurred, free any allocated backing buffer.
         dest->Clear();
       }
@@ -1143,15 +1171,27 @@ bool XPCConvert::NativeInterface2JSObject(JSContext* cx, MutableHandleValue d,
                                           const nsID* iid,
                                           bool allowNativeWrapper,
                                           nsresult* pErr) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc12_no_iid(iid ? 1 : 0) != 0) {
+#else
   if (!iid) {
+#endif
     iid = &NS_GET_IID(nsISupports);
   }
 
   d.setNull();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc12_no_helper_obj(aHelper.Object() ? 1 : 0) != 0) {
+#else
   if (!aHelper.Object()) {
+#endif
     return true;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_xpcc12_has_perr_e(pErr ? 1 : 0) != 0) {
+#else
   if (pErr) {
+#endif
     *pErr = NS_ERROR_XPC_BAD_CONVERT_NATIVE;
   }
 

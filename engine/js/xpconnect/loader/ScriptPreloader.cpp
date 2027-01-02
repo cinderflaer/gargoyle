@@ -1166,8 +1166,16 @@ void ScriptPreloader::CacheWriteComplete() {
 void ScriptPreloader::NoteStencil(const nsCString& url,
                                   const nsCString& cachePath,
                                   JS::Stencil* stencil, bool isRunOnce) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_inactive(Active() ? 1 : 0) != 0) {
+#else
   if (!Active()) {
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre4_run_once_a(isRunOnce ? 1 : 0) != 0) {
+#else
     if (isRunOnce) {
+#endif
       if (auto script = mScripts.Get(cachePath)) {
         script->mIsRunOnce = true;
         script->MaybeDropStencil();
@@ -1206,7 +1214,11 @@ void ScriptPreloader::NoteStencil(const nsCString& url,
 
   auto* script =
       mScripts.GetOrInsertNew(cachePath, *this, url, cachePath, stencil);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_run_once_b(isRunOnce ? 1 : 0) != 0) {
+#else
   if (isRunOnce) {
+#endif
     script->mIsRunOnce = true;
   }
 
@@ -1230,14 +1242,22 @@ void ScriptPreloader::NoteStencil(const nsCString& url,
   // written. Any time prior to the data being prepared, we can safely mutate
   // mScripts without locking. After that point, the save thread is free to
   // access it, and we can't alter it without locking.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_data_prepared(mDataPrepared ? 1 : 0) != 0) {
+#else
   if (mDataPrepared) {
+#endif
     return;
   }
 
   auto* script =
       mScripts.GetOrInsertNew(cachePath, *this, url, cachePath, nullptr);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_no_range(script->HasRange() ? 1 : 0) != 0) {
+#else
   if (!script->HasRange()) {
+#endif
     MOZ_ASSERT(!script->HasArray());
 
     script->mSize = xdrData.Length();
@@ -1328,10 +1348,18 @@ already_AddRefed<JS::Stencil> ScriptPreloader::GetCachedStencil(
 
   // If a script is used by both the parent and the child, it's stored only
   // in the child cache.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_has_child_cache(mChildCache ? 1 : 0) != 0) {
+#else
   if (mChildCache) {
+#endif
     RefPtr<JS::Stencil> stencil =
         mChildCache->GetCachedStencilInternal(cx, options, path);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre4_has_stencil(stencil ? 1 : 0) != 0) {
+#else
     if (stencil) {
+#endif
       return stencil.forget();
     }
   }
@@ -1345,7 +1373,11 @@ already_AddRefed<JS::Stencil> ScriptPreloader::GetCachedStencilInternal(
     JSContext* cx, const JS::ReadOnlyDecodeOptions& options,
     const nsCString& path) {
   auto* cachedScript = mScripts.Get(path);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_has_cached_script(cachedScript ? 1 : 0) != 0) {
+#else
   if (cachedScript) {
+#endif
     return WaitForCachedStencil(cx, options, cachedScript);
   }
   return nullptr;
@@ -1354,7 +1386,11 @@ already_AddRefed<JS::Stencil> ScriptPreloader::GetCachedStencilInternal(
 already_AddRefed<JS::Stencil> ScriptPreloader::WaitForCachedStencil(
     JSContext* cx, const JS::ReadOnlyDecodeOptions& options,
     CachedStencil* script) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_spre4_not_ready_a(script->mReadyToExecute ? 1 : 0) != 0) {
+#else
   if (!script->mReadyToExecute) {
+#endif
     // mReadyToExecute is kept as false only when off-thread decode task was
     // available (pref is set to true) and the task was successfully created.
     // See ScriptPreloader::StartDecodeTask methods.
@@ -1369,7 +1405,11 @@ already_AddRefed<JS::Stencil> ScriptPreloader::WaitForCachedStencil(
       FinishOffThreadDecode();
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_spre4_not_ready_b(script->mReadyToExecute ? 1 : 0) != 0) {
+#else
     if (!script->mReadyToExecute) {
+#endif
       // Our target is not yet decoded.
 
       // If script is small enough, we'd rather decode on main-thread than wait

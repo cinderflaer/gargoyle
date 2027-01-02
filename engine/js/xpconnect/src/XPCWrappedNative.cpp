@@ -1407,7 +1407,11 @@ bool CallMethodHelper::Call() {
 #endif
     templateFlag = Flags::STRING_TEMPLATE_GETTER;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn9_is_setter(mMethodInfo->IsSetter() ? 1 : 0) != 0) {
+#else
   if (mMethodInfo->IsSetter()) {
+#endif
     templateFlag = Flags::STRING_TEMPLATE_SETTER;
   }
   AUTO_PROFILER_LABEL_DYNAMIC_FAST(
@@ -1415,7 +1419,11 @@ bool CallMethodHelper::Call() {
       mCallContext.GetJSContext(),
       uint32_t(templateFlag) | uint32_t(Flags::RELEVANT_FOR_JS));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn9_init_params_fail(InitializeDispatchParams() ? 1 : 0) != 0) {
+#else
   if (!InitializeDispatchParams()) {
+#endif
     return false;
   }
 
@@ -1424,7 +1432,11 @@ bool CallMethodHelper::Call() {
   // the params upon which they depend will have already been converted -
   // regardless of ordering.
   bool foundDependentParam = false;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn9_conv_indep_fail(ConvertIndependentParams(&foundDependentParam) ? 1 : 0) != 0) {
+#else
   if (!ConvertIndependentParams(&foundDependentParam)) {
+#endif
     return false;
   }
 
@@ -1438,11 +1450,19 @@ bool CallMethodHelper::Call() {
 
   mInvokeResult = Invoke();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn9_exc_pending(JS_IsExceptionPending(mCallContext) ? 1 : 0) != 0) {
+#else
   if (JS_IsExceptionPending(mCallContext)) {
+#endif
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_mod_wn9_invoke_fail_a(NS_FAILED(mInvokeResult) ? 1 : 0) != 0) {
+#else
   if (NS_FAILED(mInvokeResult)) {
+#endif
     ThrowBadResult(mInvokeResult, mCallContext);
     return false;
   }
@@ -1509,7 +1529,11 @@ bool CallMethodHelper::GetArraySizeFromParam(const nsXPTType& type,
       }
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn9_not_ok(ok ? 1 : 0) != 0) {
+#else
     if (!ok) {
+#endif
       return Throw(NS_ERROR_XPC_CANT_CONVERT_OBJECT_TO_ARRAY, mCallContext);
     }
   }
@@ -1530,7 +1554,11 @@ bool CallMethodHelper::GetInterfaceTypeFromParam(const nsXPTType& type,
 #else
   if (inner.Tag() == nsXPTType::T_INTERFACE) {
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn9_no_inner_iface(inner.GetInterface() ? 1 : 0) != 0) {
+#else
     if (!inner.GetInterface()) {
+#endif
       return Throw(NS_ERROR_XPC_CANT_GET_PARAM_IFACE_INFO, mCallContext);
     }
 
@@ -1553,7 +1581,11 @@ bool CallMethodHelper::GetInterfaceTypeFromParam(const nsXPTType& type,
       ptr = *static_cast<nsID* const*>(ptr);
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn9_no_ptr(ptr ? 1 : 0) != 0) {
+#else
     if (!ptr) {
+#endif
       return ThrowBadParam(NS_ERROR_XPC_CANT_GET_PARAM_IFACE_INFO,
                            inner.ArgNum(), mCallContext);
     }
@@ -1583,7 +1615,11 @@ bool CallMethodHelper::GetOutParamSource(uint8_t paramIndex,
     if (paramIndex < mArgc) {
 #endif
       RootedObject obj(mCallContext);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_mod_wn9_not_prim(arg.isPrimitive() ? 1 : 0) != 0) {
+#else
       if (!arg.isPrimitive()) {
+#endif
         obj = &arg.toObject();
       }
       if (!obj || !JS_GetPropertyById(mCallContext, obj, mIdxValueId, srcp)) {
@@ -1604,7 +1640,11 @@ bool CallMethodHelper::GatherAndConvertResults() {
   uint8_t paramCount = mMethodInfo->ParamCount();
   for (uint8_t i = 0; i < paramCount; i++) {
     const nsXPTParamInfo& paramInfo = mMethodInfo->Param(i);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_mod_wn9_not_out(paramInfo.IsOut() ? 1 : 0) != 0) {
+#else
     if (!paramInfo.IsOut()) {
+#endif
       continue;
     }
 
