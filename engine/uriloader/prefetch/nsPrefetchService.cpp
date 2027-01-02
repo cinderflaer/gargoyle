@@ -82,7 +82,11 @@ nsPrefetchNode::nsPrefetchNode(nsPrefetchService* aService, nsIURI* aURI,
 }
 
 nsresult nsPrefetchNode::OpenChannel() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_no_sources_left(mSources.IsEmpty() ? 1 : 0)) {
+#else
   if (mSources.IsEmpty()) {
+#endif
     // Don't attempt to prefetch if we don't have a source node
     // (which should never happen).
     return NS_ERROR_FAILURE;
@@ -95,7 +99,11 @@ nsresult nsPrefetchNode::OpenChannel() {
     mSources.RemoveElementAt(0);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_has_source(source ? 1 : 0) == 0) {
+#else
   if (!source) {
+#endif
     // Don't attempt to prefetch if we don't have a source node
     // (which should never happen).
 
@@ -139,13 +147,22 @@ nsresult nsPrefetchNode::OpenChannel() {
       nullptr,    // aPerformanceStorage
       loadGroup,  // aLoadGroup
       this,       // aCallbacks
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_media_pf2_or_bg_only_if_mod(nsIRequest::LOAD_BACKGROUND,
+                                     nsICachingChannel::LOAD_ONLY_IF_MODIFIED));
+#else
       nsIRequest::LOAD_BACKGROUND | nsICachingChannel::LOAD_ONLY_IF_MODIFIED);
+#endif
 
   NS_ENSURE_SUCCESS(rv, rv);
 
   // configure HTTP specific stuff
   nsCOMPtr<nsIHttpChannel> httpChannel = do_QueryInterface(mChannel);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_has_http_ch(httpChannel ? 1 : 0)) {
+#else
   if (httpChannel) {
+#endif
     DebugOnly<nsresult> success = httpChannel->SetReferrerInfo(mReferrerInfo);
     MOZ_ASSERT(NS_SUCCEEDED(success));
 
@@ -172,12 +189,20 @@ nsresult nsPrefetchNode::OpenChannel() {
 
   // Reduce the priority of prefetch network requests.
   nsCOMPtr<nsISupportsPriority> priorityChannel = do_QueryInterface(mChannel);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_has_prio_ch(priorityChannel ? 1 : 0)) {
+#else
   if (priorityChannel) {
+#endif
     priorityChannel->AdjustPriority(nsISupportsPriority::PRIORITY_LOWEST);
   }
 
   rv = mChannel->AsyncOpen(this);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (NS_WARN_IF(fb_media_pf2_is_open_failed(NS_FAILED(rv) ? 1 : 0) != 0)) {
+#else
   if (NS_WARN_IF(NS_FAILED(rv))) {
+#endif
     // Drop the ref to the channel, because we don't want to end up with
     // cycles through it.
     mChannel = nullptr;
@@ -226,8 +251,15 @@ nsPrefetchNode::OnStartRequest(nsIRequest* aRequest) {
 
   // no need to prefetch http error page
   bool requestSucceeded;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_req_not_ok(
+          NS_FAILED(httpChannel->GetRequestSucceeded(&requestSucceeded)) ? 1
+                                                                         : 0,
+          requestSucceeded ? 1 : 0)) {
+#else
   if (NS_FAILED(httpChannel->GetRequestSucceeded(&requestSucceeded)) ||
       !requestSucceeded) {
+#endif
     return NS_BINDING_ABORTED;
   }
 
@@ -237,6 +269,20 @@ nsPrefetchNode::OnStartRequest(nsIRequest* aRequest) {
 
   // no need to prefetch a document that is already in the cache
   bool fromCache;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_from_cache_ok(
+          NS_SUCCEEDED(cacheInfoChannel->IsFromCache(&fromCache)) ? 1 : 0,
+          fromCache ? 1 : 0)) {
+    LOG(("document is already in the cache; canceling prefetch\n"));
+    // Cancelled, but still fire load only if the channel succeeded. A failure
+    // status (e.g. a failed CORS check) is a network error and fires error.
+    nsresult status;
+    if (fb_media_pf2_is_both_ok(NS_SUCCEEDED(aRequest->GetStatus(&status)) ? 1
+                                                                           : 0,
+                                NS_SUCCEEDED(status) ? 1 : 0)) {
+      mShouldFireLoadEvent = true;
+    }
+#else
   if (NS_SUCCEEDED(cacheInfoChannel->IsFromCache(&fromCache)) && fromCache) {
     LOG(("document is already in the cache; canceling prefetch\n"));
     // Cancelled, but still fire load only if the channel succeeded. A failure
@@ -245,6 +291,7 @@ nsPrefetchNode::OnStartRequest(nsIRequest* aRequest) {
     if (NS_SUCCEEDED(aRequest->GetStatus(&status)) && NS_SUCCEEDED(status)) {
       mShouldFireLoadEvent = true;
     }
+#endif
     return NS_BINDING_ABORTED;
   }
 
@@ -273,7 +320,12 @@ nsPrefetchNode::OnDataAvailable(nsIRequest* aRequest, nsIInputStream* aStream,
                                 uint64_t aOffset, uint32_t aCount) {
   uint32_t bytesRead = 0;
   aStream->ReadSegments(NS_DiscardSegment, nullptr, aCount, &bytesRead);
+#ifdef MOZ_FIREBLOOD_GECKO
+  mBytesRead =
+      fb_media_pf2_add_bytes_read(mBytesRead, static_cast<int64_t>(bytesRead));
+#else
   mBytesRead += bytesRead;
+#endif
   LOG(("prefetched %u bytes [offset=%" PRIu64 "]\n", bytesRead, aOffset));
   return NS_OK;
 }
@@ -314,7 +366,12 @@ nsPrefetchNode::OnStopRequest(nsIRequest* aRequest, nsresult aStatus) {
 
 NS_IMETHODIMP
 nsPrefetchNode::GetInterface(const nsIID& aIID, void** aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_iid_eq(aIID.Equals(NS_GET_IID(nsIChannelEventSink)) ? 1
+                                                                          : 0)) {
+#else
   if (aIID.Equals(NS_GET_IID(nsIChannelEventSink))) {
+#endif
     NS_ADDREF_THIS();
     *aResult = static_cast<nsIChannelEventSink*>(this);
     return NS_OK;
@@ -341,7 +398,11 @@ nsPrefetchNode::AsyncOnChannelRedirect(
   nsresult rv = aNewChannel->GetURI(getter_AddRefs(newURI));
   if (NS_FAILED(rv)) return rv;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_not_http(net::SchemeIsHttpOrHttps(newURI) ? 1 : 0)) {
+#else
   if (!net::SchemeIsHttpOrHttps(newURI)) {
+#endif
     LOG(("rejected: URL is not of type http/https\n"));
     return NS_ERROR_ABORT;
   }
@@ -368,7 +429,13 @@ nsPrefetchNode::AsyncOnChannelRedirect(
 
 NS_IMETHODIMP
 nsPrefetchNode::OnRedirectResult(nsresult status) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_redir_commit(NS_SUCCEEDED(status) ? 1 : 0,
+                                   mRedirectChannel ? 1 : 0))
+    mChannel = mRedirectChannel;
+#else
   if (NS_SUCCEEDED(status) && mRedirectChannel) mChannel = mRedirectChannel;
+#endif
 
   mRedirectChannel = nullptr;
 
@@ -417,7 +484,12 @@ nsresult nsPrefetchService::Init() {
   // Observe xpcom-shutdown event
   nsCOMPtr<nsIObserverService> observerService =
       mozilla::services::GetObserverService();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_has_observer_svc(observerService ? 1 : 0) == 0)
+    return NS_ERROR_FAILURE;
+#else
   if (!observerService) return NS_ERROR_FAILURE;
+#endif
 
   rv = observerService->AddObserver(this, NS_XPCOM_SHUTDOWN_OBSERVER_ID, true);
   NS_ENSURE_SUCCESS(rv, rv);
@@ -460,7 +532,11 @@ void nsPrefetchService::ProcessNextPrefetchURI() {
   nsresult rv;
 
   do {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_pf2_is_queue_empty(mPrefetchQueue.empty() ? 1 : 0)) {
+#else
     if (mPrefetchQueue.empty()) {
+#endif
       break;
     }
     RefPtr<nsPrefetchNode> node = std::move(mPrefetchQueue.front());
@@ -507,7 +583,12 @@ void nsPrefetchService::NotifyLoadCompleted(nsPrefetchNode* node) {
 void nsPrefetchService::DispatchEvent(nsPrefetchNode* node, bool aSuccess) {
   for (uint32_t i = 0; i < node->mSources.Length(); i++) {
     nsCOMPtr<nsINode> domNode = do_QueryReferent(node->mSources.ElementAt(i));
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_pf2_is_node_in_doc(
+            domNode ? 1 : 0, (domNode && domNode->IsInComposedDoc()) ? 1 : 0)) {
+#else
     if (domNode && domNode->IsInComposedDoc()) {
+#endif
       // We don't dispatch synchronously since |node| might be in a DocGroup
       // that we're not allowed to touch. (Our network request happens in the
       // DocGroup of one of the mSources nodes--not necessarily this one).
@@ -526,8 +607,13 @@ void nsPrefetchService::DispatchEvent(nsPrefetchNode* node, bool aSuccess) {
 void nsPrefetchService::AddProgressListener() {
   // Register as an observer for the document loader
   nsCOMPtr<nsIWebProgress> progress = components::DocLoader::Service();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_has_progress(progress ? 1 : 0))
+    progress->AddProgressListener(this, nsIWebProgress::NOTIFY_STATE_DOCUMENT);
+#else
   if (progress)
     progress->AddProgressListener(this, nsIWebProgress::NOTIFY_STATE_DOCUMENT);
+#endif
 }
 
 void nsPrefetchService::RemoveProgressListener() {
@@ -651,7 +737,11 @@ nsresult nsPrefetchService::CheckURIScheme(nsIURI* aURI,
   // the referrer URI must be http:
   //
   nsCOMPtr<nsIURI> referrer = aReferrerInfo->GetOriginalReferrer();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_has_referrer(referrer ? 1 : 0) == 0) {
+#else
   if (!referrer) {
+#endif
     return NS_ERROR_ABORT;
   }
 
@@ -682,7 +772,11 @@ nsresult nsPrefetchService::Prefetch(nsIURI* aURI,
 
   LOG(("PrefetchURI [%s]\n", aURI->GetSpecOrDefault().get()));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_disabled_flag(mPrefetchDisabled ? 1 : 0)) {
+#else
   if (mPrefetchDisabled) {
+#endif
     LOG(("rejected: prefetch service is disabled\n"));
     return NS_ERROR_ABORT;
   }
@@ -752,9 +846,19 @@ nsresult nsPrefetchService::Prefetch(nsIURI* aURI,
   //
   for (const auto& node : mPrefetchQueue) {
     bool equals;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_media_pf2_is_uri_equals_ok(
+            NS_SUCCEEDED(node->mURI->Equals(aURI, &equals)) ? 1 : 0,
+            equals ? 1 : 0)) {
+      nsWeakPtr source = do_GetWeakReference(aSource);
+      if (fb_media_pf2_is_idx_missing_u64(
+              static_cast<uint64_t>(node->mSources.IndexOf(source)),
+              static_cast<uint64_t>(node->mSources.NoIndex))) {
+#else
     if (NS_SUCCEEDED(node->mURI->Equals(aURI, &equals)) && equals) {
       nsWeakPtr source = do_GetWeakReference(aSource);
       if (node->mSources.IndexOf(source) == node->mSources.NoIndex) {
+#endif
         LOG(
             ("URL is already being prefetched, add a new reference "
              "document\n"));
@@ -773,7 +877,11 @@ nsresult nsPrefetchService::Prefetch(nsIURI* aURI,
   NotifyLoadRequested(enqueuedNode);
 
   // if there are no pages loading, kick off the request immediately
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_pf2_is_kick_off_now(mStopCount, mAggressive ? 1 : 0)) {
+#else
   if (!mStopCount || mAggressive) {
+#endif
     ProcessNextPrefetchURI();
   }
 
@@ -792,8 +900,14 @@ nsPrefetchService::CancelPrefetchPreloadURI(nsIURI* aURI, nsINode* aSource) {
     bool equals;
     if (NS_SUCCEEDED(mCurrentNodes[i]->mURI->Equals(aURI, &equals)) && equals) {
       nsWeakPtr source = do_GetWeakReference(aSource);
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_media_pf2_is_idx_found_u64(
+              static_cast<uint64_t>(mCurrentNodes[i]->mSources.IndexOf(source)),
+              static_cast<uint64_t>(mCurrentNodes[i]->mSources.NoIndex))) {
+#else
       if (mCurrentNodes[i]->mSources.IndexOf(source) !=
           mCurrentNodes[i]->mSources.NoIndex) {
+#endif
         mCurrentNodes[i]->mSources.RemoveElement(source);
         if (mCurrentNodes[i]->mSources.IsEmpty()) {
           mCurrentNodes[i]->CancelChannel(NS_BINDING_ABORTED);
@@ -823,7 +937,11 @@ nsPrefetchService::CancelPrefetchPreloadURI(nsIURI* aURI, nsINode* aSource) {
 #endif
 
         node->mSources.RemoveElement(source);
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_media_pf2_is_not_found_err(node->mSources.IsEmpty() ? 1 : 0) == 0) {
+#else
         if (node->mSources.IsEmpty()) {
+#endif
           mPrefetchQueue.erase(nodeIt);
         }
         return NS_OK;
@@ -946,7 +1064,11 @@ nsPrefetchService::Observe(nsISupports* aSubject, const char* aTopic,
           AddProgressListener();
         }
       } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_media_pf2_is_enabled_flag(mPrefetchDisabled ? 1 : 0)) {
+#else
         if (!mPrefetchDisabled) {
+#endif
           LOG(("disabling prefetching\n"));
           StopCurrentPrefetchsPreloads(false);
           mPrefetchDisabled = true;
@@ -962,17 +1084,31 @@ nsPrefetchService::Observe(nsISupports* aSubject, const char* aTopic,
       // prefetches to fill up our allowance. If we're now over our
       // allowance, we'll just silently let some of them finish to get
       // back below our limit.
+#ifdef MOZ_FIREBLOOD_GECKO
+      while (fb_media_pf2_is_can_kick_more(
+          mStopCount, mAggressive ? 1 : 0, mPrefetchQueue.empty() ? 1 : 0,
+          static_cast<uint64_t>(mCurrentNodes.Length()),
+          static_cast<uint64_t>(mMaxParallelism))) {
+#else
       while ((!mStopCount || mAggressive) && !mPrefetchQueue.empty() &&
              mCurrentNodes.Length() < static_cast<uint32_t>(mMaxParallelism)) {
+#endif
         ProcessNextPrefetchURI();
       }
     } else if (!strcmp(pref, AGGRESSIVE_PREF)) {
       mAggressive = Preferences::GetBool(AGGRESSIVE_PREF, false);
       // in aggressive mode, start prefetching immediately
       if (mAggressive) {
+#ifdef MOZ_FIREBLOOD_GECKO
+        while (fb_media_pf2_is_aggr_can_start(
+            mStopCount, mPrefetchQueue.empty() ? 1 : 0,
+            static_cast<uint64_t>(mCurrentNodes.Length()),
+            static_cast<uint64_t>(mMaxParallelism))) {
+#else
         while (mStopCount && !mPrefetchQueue.empty() &&
                mCurrentNodes.Length() <
                    static_cast<uint32_t>(mMaxParallelism)) {
+#endif
           ProcessNextPrefetchURI();
         }
       }

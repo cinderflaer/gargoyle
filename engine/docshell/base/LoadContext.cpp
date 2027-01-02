@@ -89,7 +89,11 @@ LoadContext::~LoadContext() = default;
 
 NS_IMETHODIMP
 LoadContext::GetAssociatedWindow(mozIDOMWindowProxy**) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  MOZ_ASSERT(fb_media_lc2_is_not_null_dbg(mIsNotNull ? 1 : 0) != 0);
+#else
   MOZ_ASSERT(mIsNotNull);
+#endif
 
   // can't support this in the parent process
   return NS_ERROR_UNEXPECTED;
@@ -130,7 +134,13 @@ NS_IMETHODIMP
 LoadContext::GetUsePrivateBrowsing(bool* aUsePrivateBrowsing) {
   MOZ_ASSERT(mIsNotNull);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_lc2_is_arg_null_pb(aUsePrivateBrowsing ? 1 : 0)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+#else
   NS_ENSURE_ARG_POINTER(aUsePrivateBrowsing);
+#endif
 
   *aUsePrivateBrowsing = mOriginAttributes.IsPrivateBrowsing();
   return NS_OK;
@@ -156,7 +166,13 @@ NS_IMETHODIMP
 LoadContext::GetUseRemoteTabs(bool* aUseRemoteTabs) {
   MOZ_ASSERT(mIsNotNull);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_lc2_is_arg_null_rt(aUseRemoteTabs ? 1 : 0)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+#else
   NS_ENSURE_ARG_POINTER(aUseRemoteTabs);
+#endif
 
   *aUseRemoteTabs = mUseRemoteTabs;
   return NS_OK;
@@ -174,7 +190,13 @@ NS_IMETHODIMP
 LoadContext::GetUseRemoteSubframes(bool* aUseRemoteSubframes) {
   MOZ_ASSERT(mIsNotNull);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_lc2_is_arg_null_rs(aUseRemoteSubframes ? 1 : 0)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+#else
   NS_ENSURE_ARG_POINTER(aUseRemoteSubframes);
+#endif
 
   *aUseRemoteSubframes = mUseRemoteSubframes;
   return NS_OK;
@@ -210,7 +232,13 @@ NS_IMETHODIMP
 LoadContext::GetUseTrackingProtection(bool* aUseTrackingProtection) {
   MOZ_ASSERT(mIsNotNull);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_lc2_is_arg_null_tp(aUseTrackingProtection ? 1 : 0)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+#else
   NS_ENSURE_ARG_POINTER(aUseTrackingProtection);
+#endif
 
   *aUseTrackingProtection = mUseTrackingProtection;
   return NS_OK;
@@ -228,7 +256,13 @@ LoadContext::SetUseTrackingProtection(bool /*aUseTrackingProtection*/) {
 //-----------------------------------------------------------------------------
 NS_IMETHODIMP
 LoadContext::GetInterface(const nsIID& aIID, void** aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_media_lc2_is_arg_null_gi(aResult ? 1 : 0)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+#else
   NS_ENSURE_ARG_POINTER(aResult);
+#endif
   *aResult = nullptr;
 
 #ifdef MOZ_FIREBLOOD_GECKO
