@@ -65,7 +65,13 @@ ManualNACPtr HTMLEditor::CreateResizer(int16_t aLocation,
   // script actually. (That asserts in this method call.)
   ManualNACPtr resizer = CreateAnonymousElement(nsGkAtoms::span, aParentContent,
                                                 u"mozResizer"_ns, false);
-  if (!resizer) [[unlikely]] {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_cr_no_resizer(resizer ? 1 : 0)
+#else
+      !resizer
+#endif
+  ) [[unlikely]] {
     NS_WARNING(
         "HTMLEditor::CreateAnonymousElement(nsGkAtoms::span, mozResizer) "
         "failed");
@@ -108,14 +114,34 @@ ManualNACPtr HTMLEditor::CreateResizer(int16_t aLocation,
       break;
   }
 
-  if (NS_FAILED(resizer->SetAttr(kNameSpaceID_None, nsGkAtoms::anonlocation,
-                                 locationStr, true, IsKnownNewAttr::Yes))) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_cr_attr_fail(
+          NS_FAILED(resizer->SetAttr(kNameSpaceID_None, nsGkAtoms::anonlocation,
+                                     locationStr, true, IsKnownNewAttr::Yes))
+              ? 1
+              : 0)
+#else
+      NS_FAILED(resizer->SetAttr(kNameSpaceID_None, nsGkAtoms::anonlocation,
+                                 locationStr, true, IsKnownNewAttr::Yes))
+#endif
+  ) {
     NS_WARNING("Element::SetAttr(nsGkAtoms::anonlocation) failed");
     return nullptr;
   }
   nsAutoString cursor = u"cursor: "_ns + locationStr + u"-resize"_ns;
-  if (NS_FAILED(resizer->SetAttr(kNameSpaceID_None, nsGkAtoms::style, cursor,
-                                 true, IsKnownNewAttr::Yes))) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_cr_style_fail(
+          NS_FAILED(resizer->SetAttr(kNameSpaceID_None, nsGkAtoms::style,
+                                     cursor, true, IsKnownNewAttr::Yes))
+              ? 1
+              : 0)
+#else
+      NS_FAILED(resizer->SetAttr(kNameSpaceID_None, nsGkAtoms::style, cursor,
+                                 true, IsKnownNewAttr::Yes))
+#endif
+  ) {
     NS_WARNING("Element::SetAttr(nsGkAtoms::style) failed");
     return nullptr;
   }
@@ -126,7 +152,14 @@ ManualNACPtr HTMLEditor::CreateShadow(nsIContent& aParentContent,
                                       Element& aOriginalObject) {
   // let's create an image through the element factory
   RefPtr<nsAtom> name;
-  if (HTMLEditUtils::IsImageElement(aOriginalObject)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_cs_is_img(
+          HTMLEditUtils::IsImageElement(aOriginalObject) ? 1 : 0)
+#else
+      HTMLEditUtils::IsImageElement(aOriginalObject)
+#endif
+  ) {
     name = nsGkAtoms::img;
   } else {
     name = nsGkAtoms::span;
@@ -149,7 +182,13 @@ ManualNACPtr HTMLEditor::CreateResizingInfo(nsIContent& aParentContent) {
 }
 
 nsresult HTMLEditor::SetAllResizersPosition() {
-  if (NS_WARN_IF(!mTopLeftHandle)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sarp_no_tl(mTopLeftHandle ? 1 : 0)
+#else
+          !mTopLeftHandle
+#endif
+              )) {
     return NS_ERROR_FAILURE;  // There are no resizers.
   }
 
@@ -167,10 +206,22 @@ nsresult HTMLEditor::SetAllResizersPosition() {
   //     Because it's an anonymous node.
   rvIgnored = CSSEditUtils::GetComputedProperty(*topLeftHandle,
                                                 *nsGkAtoms::width, value);
-  if (NS_WARN_IF(Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sarp_destroyed(Destroyed() ? 1 : 0)
+#else
+          Destroyed()
+#endif
+              )) {
     return NS_ERROR_EDITOR_DESTROYED;
   }
-  if (NS_WARN_IF(topLeftHandle != mTopLeftHandle)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sarp_tl_diff(topLeftHandle == mTopLeftHandle ? 1 : 0)
+#else
+          topLeftHandle != mTopLeftHandle
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
@@ -178,10 +229,22 @@ nsresult HTMLEditor::SetAllResizersPosition() {
                        "failed, but ignored");
   rvIgnored = CSSEditUtils::GetComputedProperty(*topLeftHandle,
                                                 *nsGkAtoms::height, value);
-  if (NS_WARN_IF(Destroyed())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sarp_destroyed(Destroyed() ? 1 : 0)
+#else
+          Destroyed()
+#endif
+              )) {
     return NS_ERROR_EDITOR_DESTROYED;
   }
-  if (NS_WARN_IF(topLeftHandle != mTopLeftHandle)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sarp_tl_diff(topLeftHandle == mTopLeftHandle ? 1 : 0)
+#else
+          topLeftHandle != mTopLeftHandle
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
@@ -216,50 +279,120 @@ nsresult HTMLEditor::SetAllResizersPosition() {
           "failed");
       return rv;
     }
-    return NS_WARN_IF(handleStyledElement != aHandleElement.get())
+    return NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+               fb_widget_hor_sarp_handle_diff(
+                   handleStyledElement == aHandleElement.get() ? 1 : 0)
+#else
+               handleStyledElement != aHandleElement.get()
+#endif
+                   )
                ? NS_ERROR_FAILURE
                : NS_OK;
   };
   nsresult rv;
-  rv = setHandlePosition(mTopLeftHandle, x - rw, y - rh);
-  if (NS_FAILED(rv)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  const int32_t tlX = fb_widget_hor_sarp_tl_x(x, rw);
+  const int32_t tlY = fb_widget_hor_sarp_tl_y(y, rh);
+  const int32_t midX = fb_widget_hor_sarp_mid_x(x, w, rw);
+  const int32_t rightX = fb_widget_hor_sarp_right_x(x, w, rw);
+  const int32_t midY = fb_widget_hor_sarp_mid_y(y, h, rh);
+  const int32_t botY = fb_widget_hor_sarp_bot_y(y, h, rh);
+#else
+  const int32_t tlX = x - rw;
+  const int32_t tlY = y - rh;
+  const int32_t midX = x + w / 2 - rw;
+  const int32_t rightX = x + w - rw - 1;
+  const int32_t midY = y + h / 2 - rh;
+  const int32_t botY = y + h - rh - 1;
+#endif
+  rv = setHandlePosition(mTopLeftHandle, tlX, tlY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set top-left handle position");
     return rv;
   }
-  rv = setHandlePosition(mTopHandle, x + w / 2 - rw, y - rh);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mTopHandle, midX, tlY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set top handle position");
     return rv;
   }
-  rv = setHandlePosition(mTopRightHandle, x + w - rw - 1, y - rh);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mTopRightHandle, rightX, tlY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set top-right handle position");
     return rv;
   }
 
-  rv = setHandlePosition(mLeftHandle, x - rw, y + h / 2 - rh);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mLeftHandle, tlX, midY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set left handle position");
     return rv;
   }
-  rv = setHandlePosition(mRightHandle, x + w - rw - 1, y + h / 2 - rh);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mRightHandle, rightX, midY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set right handle position");
     return rv;
   }
 
-  rv = setHandlePosition(mBottomLeftHandle, x - rw, y + h - rh - 1);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mBottomLeftHandle, tlX, botY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set bottom-left handle position");
     return rv;
   }
-  rv = setHandlePosition(mBottomHandle, x + w / 2 - rw, y + h - rh - 1);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mBottomHandle, midX, botY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set bottom handle position");
     return rv;
   }
-  rv = setHandlePosition(mBottomRightHandle, x + w - rw - 1, y + h - rh - 1);
-  if (NS_FAILED(rv)) {
+  rv = setHandlePosition(mBottomRightHandle, rightX, botY);
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_sarp_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("Failed to set bottom-right handle position");
     return rv;
   }
@@ -269,7 +402,13 @@ nsresult HTMLEditor::SetAllResizersPosition() {
 
 nsresult HTMLEditor::RefreshResizers() {
   AutoEditActionDataSetter editActionData(*this, EditAction::eNotEditing);
-  if (NS_WARN_IF(!editActionData.CanHandle())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_rr_cant_handle(editActionData.CanHandle() ? 1 : 0)
+#else
+          !editActionData.CanHandle()
+#endif
+              )) {
     return NS_ERROR_NOT_INITIALIZED;
   }
 
@@ -285,7 +424,13 @@ nsresult HTMLEditor::RefreshResizersInternal() {
   // Don't warn even if resizers are not visible since script cannot check
   // if they are visible and this is non-virtual method.  So, the cost of
   // calling this can be ignored.
-  if (!mResizedObject) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_rri_no_obj(mResizedObject ? 1 : 0)
+#else
+      !mResizedObject
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -294,20 +439,44 @@ nsresult HTMLEditor::RefreshResizersInternal() {
       resizedObject, mResizedObjectX, mResizedObjectY, mResizedObjectWidth,
       mResizedObjectHeight, mResizedObjectBorderLeft, mResizedObjectBorderTop,
       mResizedObjectMarginLeft, mResizedObjectMarginTop);
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_rri_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("HTMLEditor::GetPositionAndDimensions() failed");
     return rv;
   }
-  if (NS_WARN_IF(resizedObject != mResizedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_rri_obj_diff(resizedObject == mResizedObject ? 1 : 0)
+#else
+          resizedObject != mResizedObject
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
   rv = SetAllResizersPosition();
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_rri_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("HTMLEditor::SetAllResizersPosition() failed");
     return rv;
   }
-  if (NS_WARN_IF(resizedObject != mResizedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_rri_obj_diff(resizedObject == mResizedObject ? 1 : 0)
+#else
+          resizedObject != mResizedObject
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
@@ -317,11 +486,23 @@ nsresult HTMLEditor::RefreshResizersInternal() {
   RefPtr<Element> resizingShadow = mResizingShadow.get();
   rv = SetShadowPosition(*resizingShadow, resizedObject, mResizedObjectX,
                          mResizedObjectY);
-  if (NS_FAILED(rv)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_rri_rv_fail(NS_FAILED(rv) ? 1 : 0)
+#else
+      NS_FAILED(rv)
+#endif
+  ) {
     NS_WARNING("HTMLEditor::SetShadowPosition() failed");
     return rv;
   }
-  if (NS_WARN_IF(resizedObject != mResizedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_rri_obj_diff(resizedObject == mResizedObject ? 1 : 0)
+#else
+          resizedObject != mResizedObject
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
   return NS_OK;
@@ -331,18 +512,39 @@ nsresult HTMLEditor::ShowResizersInternal(Element& aResizedElement) {
   // When we have visible resizers, we cannot show new resizers.
   // So, the caller should call HideResizersInternal() first if this
   // returns error.
-  if (NS_WARN_IF(mResizedObject)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sri_has_obj(mResizedObject ? 1 : 0)
+#else
+          mResizedObject
+#endif
+              )) {
     return NS_ERROR_UNEXPECTED;
   }
 
   nsCOMPtr<nsIContent> parentContent = aResizedElement.GetParent();
-  if (NS_WARN_IF(!parentContent)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sri_no_parent(parentContent ? 1 : 0)
+#else
+          !parentContent
+#endif
+              )) {
     return NS_ERROR_FAILURE;
   }
 
   const RefPtr<Element> editingHost = ComputeEditingHost();
-  if (NS_WARN_IF(!editingHost) ||
-      NS_WARN_IF(!aResizedElement.IsInclusiveDescendantOf(editingHost))) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sri_host_bad(
+              editingHost ? 1 : 0,
+              (editingHost && aResizedElement.IsInclusiveDescendantOf(editingHost))
+                  ? 1
+                  : 0)
+#else
+          !editingHost || !aResizedElement.IsInclusiveDescendantOf(editingHost)
+#endif
+              )) {
     return NS_ERROR_UNEXPECTED;
   }
 
@@ -368,8 +570,15 @@ nsresult HTMLEditor::ShowResizersInternal(Element& aResizedElement) {
       NS_WARNING("HTMLEditor::CreateResizer(eTopLeft) failed");
       break;
     }
-    if (NS_WARN_IF(mTopLeftHandle) ||
-        NS_WARN_IF(mResizedObject != &aResizedElement)) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_hor_sri_slot_bad(
+                mTopLeftHandle ? 1 : 0,
+                mResizedObject == &aResizedElement ? 1 : 0)
+#else
+            mTopLeftHandle || mResizedObject != &aResizedElement
+#endif
+                )) {
       // Don't hide current resizers in this case because they are not what
       // we're creating.
       return NS_ERROR_FAILURE;
@@ -468,7 +677,14 @@ nsresult HTMLEditor::ShowResizersInternal(Element& aResizedElement) {
     rv = SetAllResizersPosition();
     if (NS_FAILED(rv)) {
       NS_WARNING("HTMLEditor::SetAllResizersPosition() failed");
-      if (NS_WARN_IF(mBottomRightHandle.get() != createdBottomRightHandle)) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_hor_sri_br_diff(
+                  mBottomRightHandle.get() == createdBottomRightHandle ? 1 : 0)
+#else
+              mBottomRightHandle.get() != createdBottomRightHandle
+#endif
+                  )) {
         return NS_ERROR_FAILURE;
       }
       break;
@@ -492,7 +708,14 @@ nsresult HTMLEditor::ShowResizersInternal(Element& aResizedElement) {
                            mResizedObjectY);
     if (NS_FAILED(rv)) {
       NS_WARNING("HTMLEditor::SetShadowPosition() failed");
-      if (NS_WARN_IF(mBottomRightHandle.get() != createdBottomRightHandle)) {
+      if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+              fb_widget_hor_sri_br_diff(
+                  mBottomRightHandle.get() == createdBottomRightHandle ? 1 : 0)
+#else
+              mBottomRightHandle.get() != createdBottomRightHandle
+#endif
+                  )) {
         return NS_ERROR_FAILURE;
       }
       break;
@@ -512,7 +735,13 @@ nsresult HTMLEditor::ShowResizersInternal(Element& aResizedElement) {
 
     // and listen to the "resize" event on the window first, get the
     // window from the document...
-    if (NS_WARN_IF(!mEventListener)) {
+    if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+            fb_widget_hor_sri_no_listener(mEventListener ? 1 : 0)
+#else
+            !mEventListener
+#endif
+                )) {
       break;
     }
 
@@ -536,7 +765,13 @@ nsresult HTMLEditor::ShowResizersInternal(Element& aResizedElement) {
 
 NS_IMETHODIMP HTMLEditor::HideResizers() {
   AutoEditActionDataSetter editActionData(*this, EditAction::eNotEditing);
-  if (NS_WARN_IF(!editActionData.CanHandle())) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_hr_cant_handle(editActionData.CanHandle() ? 1 : 0)
+#else
+          !editActionData.CanHandle()
+#endif
+              )) {
     return NS_ERROR_NOT_INITIALIZED;
   }
 
@@ -550,7 +785,13 @@ nsresult HTMLEditor::HideResizersInternal() {
   // Don't warn even if resizers are visible since script cannot check
   // if they are visible and this is non-virtual method.  So, the cost of
   // calling this can be ignored.
-  if (!mResizedObject) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_hri_no_obj(mResizedObject ? 1 : 0)
+#else
+      !mResizedObject
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -616,7 +857,13 @@ nsresult HTMLEditor::HideResizersInternal() {
     activatedHandle->ClassList()->Remove(u"active"_ns, IgnoreErrors());
   }
 
-  if (!mEventListener) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_hri_no_listener(mEventListener ? 1 : 0)
+#else
+      !mEventListener
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -630,7 +877,13 @@ nsresult HTMLEditor::HideResizersInternal() {
   }
 
   // Remove resize event listener from the window.
-  if (!mEventListener) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_hri_no_listener(mEventListener ? 1 : 0)
+#else
+      !mEventListener
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -643,14 +896,26 @@ nsresult HTMLEditor::HideResizersInternal() {
 }
 
 void HTMLEditor::HideShadowAndInfo() {
-  if (mResizingShadow) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_hsi_has_shadow(mResizingShadow ? 1 : 0)
+#else
+      mResizingShadow
+#endif
+  ) {
     DebugOnly<nsresult> rvIgnored = mResizingShadow->SetAttr(
         kNameSpaceID_None, nsGkAtoms::hidden, u""_ns, true, IsKnownNewAttr::No);
     NS_WARNING_ASSERTION(
         NS_SUCCEEDED(rvIgnored),
         "Element::SetAttr(nsGkAtoms::hidden) failed, but ignored");
   }
-  if (mResizingInfo) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_hsi_has_info(mResizingInfo ? 1 : 0)
+#else
+      mResizingInfo
+#endif
+  ) {
     DebugOnly<nsresult> rvIgnored = mResizingInfo->SetAttr(
         kNameSpaceID_None, nsGkAtoms::hidden, u""_ns, true, IsKnownNewAttr::No);
     NS_WARNING_ASSERTION(
@@ -668,8 +933,17 @@ nsresult HTMLEditor::StartResizing(Element& aHandleElement) {
   }
 
   // do we want to preserve ratio or not?
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool preserveRatio =
+      fb_widget_hor_sr_preserve(
+          mResizedObject ? 1 : 0,
+          (mResizedObject && HTMLEditUtils::IsImageElement(*mResizedObject))
+              ? 1
+              : 0) != 0;
+#else
   const bool preserveRatio =
       mResizedObject && HTMLEditUtils::IsImageElement(*mResizedObject);
+#endif
 
   // the way we change the position/size of the shadow depends on
   // the handle
@@ -709,7 +983,14 @@ nsresult HTMLEditor::StartResizing(Element& aHandleElement) {
     rv = CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
         *this, *resizingShadowStyledElement, *nsGkAtoms::width,
         mResizedObjectWidth);
-    if (rv == NS_ERROR_EDITOR_DESTROYED) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hor_sr_destroyed_rv(static_cast<int32_t>(rv),
+                                      static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+        rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction("
           "nsGkAtoms::width) destroyed the editor");
@@ -721,7 +1002,14 @@ nsresult HTMLEditor::StartResizing(Element& aHandleElement) {
     rv = CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
         *this, *resizingShadowStyledElement, *nsGkAtoms::height,
         mResizedObjectHeight);
-    if (rv == NS_ERROR_EDITOR_DESTROYED) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hor_sr_destroyed_rv(static_cast<int32_t>(rv),
+                                      static_cast<int32_t>(NS_ERROR_EDITOR_DESTROYED))
+#else
+        rv == NS_ERROR_EDITOR_DESTROYED
+#endif
+    ) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction("
           "nsGkAtoms::height) destroyed the editor");
@@ -733,7 +1021,13 @@ nsresult HTMLEditor::StartResizing(Element& aHandleElement) {
   }
 
   // add a mouse move listener to the editor
-  if (NS_WARN_IF(!mEventListener)) {
+  if (NS_WARN_IF(
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_sr_no_listener(mEventListener ? 1 : 0)
+#else
+          !mEventListener
+#endif
+              )) {
     return NS_ERROR_NOT_INITIALIZED;
   }
   nsresult rv = static_cast<HTMLEditorEventListener*>(mEventListener.get())
@@ -753,7 +1047,14 @@ nsresult HTMLEditor::StartToDragResizerOrHandleDragGestureOnGrabber(
 
   nsDOMTokenList& classList = *aEventTargetElement.ClassList();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const uint8_t dragKind = fb_widget_hor_drag_kind(
+      classList.Contains(u"mozResizer"_ns) ? 1 : 0,
+      classList.Contains(u"mozGrabber"_ns) ? 1 : 0);
+  if (dragKind == 1) {
+#else
   if (classList.Contains(u"mozResizer"_ns)) {
+#endif
     AutoEditActionDataSetter editActionData(*this,
                                             EditAction::eResizingElement);
     if (NS_WARN_IF(!editActionData.CanHandle())) {
@@ -771,7 +1072,11 @@ nsresult HTMLEditor::StartToDragResizerOrHandleDragGestureOnGrabber(
     return EditorBase::ToGenericNSResult(rv);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (dragKind == 2) {
+#else
   if (classList.Contains(u"mozGrabber"_ns)) {
+#endif
     AutoEditActionDataSetter editActionData(*this, EditAction::eMovingElement);
     if (NS_WARN_IF(!editActionData.CanHandle())) {
       return NS_ERROR_NOT_INITIALIZED;
@@ -823,10 +1128,24 @@ nsresult HTMLEditor::StopDraggingResizerOrGrabberAt(
     return NS_OK;
   }
 
-  if (mIsMoving || mGrabberClicked) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_stop_moving_grab(mIsMoving ? 1 : 0, mGrabberClicked ? 1 : 0)
+#else
+      mIsMoving || mGrabberClicked
+#endif
+  ) {
     AutoEditActionDataSetter editActionData(*this, EditAction::eMoveElement);
     nsresult rv = editActionData.CanHandleAndMaybeDispatchBeforeInputEvent();
-    if (rv != NS_ERROR_EDITOR_ACTION_CANCELED && NS_WARN_IF(NS_FAILED(rv))) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hor_stop_handle_fail(
+            rv != NS_ERROR_EDITOR_ACTION_CANCELED ? 1 : 0,
+            NS_FAILED(rv) ? 1 : 0)
+#else
+        rv != NS_ERROR_EDITOR_ACTION_CANCELED && NS_WARN_IF(NS_FAILED(rv))
+#endif
+    ) {
       NS_WARNING("CanHandleAndMaybeDispatchBeforeInputEvent() failed");
       return EditorBase::ToGenericNSResult(rv);
     }
@@ -837,7 +1156,13 @@ nsresult HTMLEditor::StopDraggingResizerOrGrabberAt(
                                       u""_ns, true, IsKnownNewAttr::No);
       NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
                            "Element::SetAttr(nsGkAtoms::hidden) failed");
-      if (rv != NS_ERROR_EDITOR_ACTION_CANCELED) {
+      if (
+#ifdef MOZ_FIREBLOOD_GECKO
+          fb_widget_hor_stop_do_final(rv != NS_ERROR_EDITOR_ACTION_CANCELED ? 1 : 0)
+#else
+          rv != NS_ERROR_EDITOR_ACTION_CANCELED
+#endif
+      ) {
         SetFinalPosition(aClientPoint.x, aClientPoint.y);
       }
     }
@@ -871,6 +1196,27 @@ nsresult HTMLEditor::SetResizingInfoPosition(int32_t aX, int32_t aY, int32_t aW,
   int32_t infoXPosition;
   int32_t infoYPosition;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const uint8_t infoXKind =
+      (mActivatedHandle == mTopLeftHandle || mActivatedHandle == mLeftHandle ||
+       mActivatedHandle == mBottomLeftHandle)
+          ? 0
+          : ((mActivatedHandle == mTopHandle ||
+              mActivatedHandle == mBottomHandle)
+                 ? 1
+                 : 2);
+  infoXPosition = fb_widget_hor_info_x(infoXKind, aX, aW);
+
+  const uint8_t infoYKind =
+      (mActivatedHandle == mTopLeftHandle || mActivatedHandle == mTopHandle ||
+       mActivatedHandle == mTopRightHandle)
+          ? 0
+          : ((mActivatedHandle == mLeftHandle ||
+              mActivatedHandle == mRightHandle)
+                 ? 1
+                 : 2);
+  infoYPosition = fb_widget_hor_info_y(infoYKind, aY, aH);
+#else
   if (mActivatedHandle == mTopLeftHandle || mActivatedHandle == mLeftHandle ||
       mActivatedHandle == mBottomLeftHandle) {
     infoXPosition = aX;
@@ -894,6 +1240,7 @@ nsresult HTMLEditor::SetResizingInfoPosition(int32_t aX, int32_t aY, int32_t aW,
     // handles, but this is a reasonable default if it isn't any of them (?)
     infoYPosition = aY + aH;
   }
+#endif
 
   // Offset info box by 20 so it's not directly under the mouse cursor.
   const int mouseCursorOffset = 20;
@@ -902,7 +1249,12 @@ nsresult HTMLEditor::SetResizingInfoPosition(int32_t aX, int32_t aY, int32_t aW,
     nsresult rv;
     rv = CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
         *this, *resizingInfoStyledElement, *nsGkAtoms::left,
-        infoXPosition + mouseCursorOffset);
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hor_info_offset(infoXPosition, mouseCursorOffset)
+#else
+        infoXPosition + mouseCursorOffset
+#endif
+    );
     if (rv == NS_ERROR_EDITOR_DESTROYED) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithTransaction(nsGkAtoms::left) "
@@ -915,7 +1267,12 @@ nsresult HTMLEditor::SetResizingInfoPosition(int32_t aX, int32_t aY, int32_t aW,
         "failed, but ignored");
     rv = CSSEditUtils::SetCSSPropertyPixelsWithoutTransaction(
         *this, *resizingInfoStyledElement, *nsGkAtoms::top,
-        infoYPosition + mouseCursorOffset);
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hor_info_offset(infoYPosition, mouseCursorOffset)
+#else
+        infoYPosition + mouseCursorOffset
+#endif
+    );
     if (rv == NS_ERROR_EDITOR_DESTROYED) {
       NS_WARNING(
           "CSSEditUtils::SetCSSPropertyPixelsWithTransaction(nsGkAtoms::top) "
@@ -942,6 +1299,16 @@ nsresult HTMLEditor::SetResizingInfoPosition(int32_t aX, int32_t aY, int32_t aW,
   nsAutoString widthStr, heightStr, diffWidthStr, diffHeightStr;
   widthStr.AppendInt(aW);
   heightStr.AppendInt(aH);
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t diffWidth = fb_widget_hor_info_diff(aW, mResizedObjectWidth);
+  int32_t diffHeight = fb_widget_hor_info_diff(aH, mResizedObjectHeight);
+  if (fb_widget_hor_info_pos_diff(diffWidth)) {
+    diffWidthStr.Assign('+');
+  }
+  if (fb_widget_hor_info_pos_diff(diffHeight)) {
+    diffHeightStr.Assign('+');
+  }
+#else
   int32_t diffWidth = aW - mResizedObjectWidth;
   int32_t diffHeight = aH - mResizedObjectHeight;
   if (diffWidth > 0) {
@@ -950,6 +1317,7 @@ nsresult HTMLEditor::SetResizingInfoPosition(int32_t aX, int32_t aY, int32_t aW,
   if (diffHeight > 0) {
     diffHeightStr.Assign('+');
   }
+#endif
   diffWidthStr.AppendInt(diffWidth);
   diffHeightStr.AppendInt(diffHeight);
 
@@ -998,7 +1366,13 @@ nsresult HTMLEditor::SetShadowPosition(Element& aShadowElement,
     }
   }
 
-  if (!HTMLEditUtils::IsImageElement(aElement)) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      !fb_widget_hor_ssp_is_img(HTMLEditUtils::IsImageElement(aElement) ? 1 : 0)
+#else
+      !HTMLEditUtils::IsImageElement(aElement)
+#endif
+  ) {
     return NS_OK;
   }
 
@@ -1024,11 +1398,19 @@ int32_t HTMLEditor::GetNewResizingIncrement(int32_t aX, int32_t aY,
     switch (aResizeAt) {
       case ResizeAt::eX:
       case ResizeAt::eWidth:
+#ifdef MOZ_FIREBLOOD_GECKO
+        result = fb_widget_hor_inc_delta(aX, mOriginalX);
+#else
         result = aX - mOriginalX;
+#endif
         break;
       case ResizeAt::eY:
       case ResizeAt::eHeight:
+#ifdef MOZ_FIREBLOOD_GECKO
+        result = fb_widget_hor_inc_delta(aY, mOriginalY);
+#else
         result = aY - mOriginalY;
+#endif
         break;
       default:
         MOZ_ASSERT_UNREACHABLE("Invalid resizing request");
@@ -1036,11 +1418,19 @@ int32_t HTMLEditor::GetNewResizingIncrement(int32_t aX, int32_t aY,
     return result;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t xi = fb_widget_hor_inc_scaled(aX, mOriginalX, mWidthIncrementFactor);
+  int32_t yi = fb_widget_hor_inc_scaled(aY, mOriginalY, mHeightIncrementFactor);
+  float objectSizeRatio =
+      ((float)mResizedObjectWidth) / ((float)mResizedObjectHeight);
+  result = fb_widget_hor_inc_max(xi, yi);
+#else
   int32_t xi = (aX - mOriginalX) * mWidthIncrementFactor;
   int32_t yi = (aY - mOriginalY) * mHeightIncrementFactor;
   float objectSizeRatio =
       ((float)mResizedObjectWidth) / ((float)mResizedObjectHeight);
   result = (xi > yi) ? xi : yi;
+#endif
   switch (aResizeAt) {
     case ResizeAt::eX:
     case ResizeAt::eWidth:
@@ -1199,8 +1589,16 @@ nsresult HTMLEditor::UpdateResizerOrGrabberPositionTo(
         LookAndFeel::GetInt(LookAndFeel::IntID::DragThresholdY, 1);
 
     MOZ_ASSERT(xThreshold >= 0 && yThreshold >= 0);
-    if (Abs(aClientPoint.x - mOriginalX) * 2 >= (uint32_t)xThreshold ||
-        Abs(aClientPoint.y - mOriginalY) * 2 >= (uint32_t)yThreshold) {
+    if (
+#ifdef MOZ_FIREBLOOD_GECKO
+        fb_widget_hor_drag_exceeded(aClientPoint.x - mOriginalX,
+                                    aClientPoint.y - mOriginalY, xThreshold,
+                                    yThreshold)
+#else
+        Abs(aClientPoint.x - mOriginalX) * 2 >= (uint32_t)xThreshold ||
+        Abs(aClientPoint.y - mOriginalY) * 2 >= (uint32_t)yThreshold
+#endif
+    ) {
       mGrabberClicked = false;
       DebugOnly<nsresult> rvIgnored = StartMoving();
       NS_WARNING_ASSERTION(NS_SUCCEEDED(rvIgnored),
@@ -1264,6 +1662,24 @@ nsresult HTMLEditor::SetFinalSizeWithTransaction(int32_t aX, int32_t aY) {
   int32_t top = GetNewResizingY(aX, aY);
   int32_t width = GetNewResizingWidth(aX, aY);
   int32_t height = GetNewResizingHeight(aX, aY);
+#ifdef MOZ_FIREBLOOD_GECKO
+  bool setWidth =
+      fb_widget_hor_final_should_set(mResizedObjectIsAbsolutelyPositioned ? 1 : 0,
+                                     width, mResizedObjectWidth) != 0;
+  bool setHeight =
+      fb_widget_hor_final_should_set(mResizedObjectIsAbsolutelyPositioned ? 1 : 0,
+                                     height, mResizedObjectHeight) != 0;
+
+  int32_t x, y;
+  x = fb_widget_hor_final_adj(left,
+                              mResizedObjectIsAbsolutelyPositioned ? 1 : 0,
+                              mResizedObjectBorderLeft,
+                              mResizedObjectMarginLeft);
+  y = fb_widget_hor_final_adj(top,
+                              mResizedObjectIsAbsolutelyPositioned ? 1 : 0,
+                              mResizedObjectBorderTop,
+                              mResizedObjectMarginTop);
+#else
   bool setWidth =
       !mResizedObjectIsAbsolutelyPositioned || (width != mResizedObjectWidth);
   bool setHeight =
@@ -1276,6 +1692,7 @@ nsresult HTMLEditor::SetFinalSizeWithTransaction(int32_t aX, int32_t aY) {
   y = top - ((mResizedObjectIsAbsolutelyPositioned)
                  ? mResizedObjectBorderTop + mResizedObjectMarginTop
                  : 0);
+#endif
 
   // we want one transaction only from a user's point of view
   AutoPlaceholderBatch treatAsOneTransaction(
@@ -1314,7 +1731,14 @@ nsresult HTMLEditor::SetFinalSizeWithTransaction(int32_t aX, int32_t aY) {
           "failed, but ignored");
     }
   }
-  if (IsCSSEnabled() || mResizedObjectIsAbsolutelyPositioned) {
+  if (
+#ifdef MOZ_FIREBLOOD_GECKO
+      fb_widget_hor_final_css_mode(IsCSSEnabled() ? 1 : 0,
+                                   mResizedObjectIsAbsolutelyPositioned ? 1 : 0)
+#else
+      IsCSSEnabled() || mResizedObjectIsAbsolutelyPositioned
+#endif
+  ) {
     if (setWidth && resizedElement->HasAttr(nsGkAtoms::width)) {
       nsresult rv =
           RemoveAttributeWithTransaction(*resizedElement, *nsGkAtoms::width);
