@@ -2988,7 +2988,11 @@ Result<bool, nsresult> MaybeUpgradeSchema(mozIStorageConnection& aConnection,
   static_assert(kSQLiteSchemaVersion == int32_t((27 << 4) + 0),
                 "Upgrade function needed due to schema version increase.");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_13_schemaup_1(static_cast<int64_t>(schemaVersion), static_cast<int64_t>(kSQLiteSchemaVersion)) != 0u) {
+#else
   while (schemaVersion != kSQLiteSchemaVersion) {
+#endif
     switch (schemaVersion) {
       case 4:
         QM_TRY(MOZ_TO_RESULT(UpgradeSchemaFrom4To5(aConnection)));

@@ -378,7 +378,11 @@ bool CustomElementData::IsFormAssociated() const {
 
 void CustomElementData::Traverse(
     nsCycleCollectionTraversalCallback& aCb) const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_30_customel_1(static_cast<int64_t>(i), static_cast<int64_t>(mReactionQueue.Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < mReactionQueue.Length(); i++) {
+#endif
     if (mReactionQueue[i]) {
       mReactionQueue[i]->Traverse(aCb);
     }
@@ -1960,7 +1964,11 @@ void CustomElementReactionsStack::InvokeReactions(ElementQueue* aElementQueue,
   }
 
   // Note: It's possible to re-enter this method.
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_30_customel_2(static_cast<int64_t>(i), static_cast<int64_t>(aElementQueue->Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < aElementQueue->Length(); ++i) {
+#endif
     Element* element = aElementQueue->ElementAt(i);
     // ElementQueue hold a element's strong reference, it should not be a
     // nullptr.

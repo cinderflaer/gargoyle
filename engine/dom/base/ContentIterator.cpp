@@ -1313,7 +1313,11 @@ void ContentSubtreeIterator::Next() {
   int32_t i = mInclusiveAncestorsOfEndContainer.IndexOf(
       nextNode, 0, InclusiveAncestorComparator());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_03_contenti_1(static_cast<int64_t>(i), static_cast<int64_t>(-1)) != 0u) {
+#else
   while (i != -1) {
+#endif
     // as long as we are finding ancestors of the endpoint of the range,
     // dive down into their children
     ShadowRoot* root = ShadowDOMSelectionHelpers::GetShadowRoot(

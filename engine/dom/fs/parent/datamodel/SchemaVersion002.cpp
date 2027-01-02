@@ -506,7 +506,11 @@ Result<DatabaseVersion, QMResult> SchemaVersion002::InitializeConnection(
     QM_TRY(QM_TO_RESULT(aConn->GetSchemaVersion(&currentVersion)));
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w96_12_schemave_1(static_cast<int64_t>(currentVersion), static_cast<int64_t>(sVersion)) != 0u) {
+#else
   if (currentVersion < sVersion) {
+#endif
     MOZ_ASSERT_IF(0 != currentVersion, 1 == currentVersion);
 
     QM_TRY_UNWRAP(auto transaction, StartedTransaction::Create(aConn));

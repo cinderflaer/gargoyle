@@ -2872,7 +2872,11 @@ nsresult Migrate(nsIFile& aDBDir, mozIStorageConnection& aConn) {
 
   bool rewriteSchema = false;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_08_dbschema_1(static_cast<int64_t>(currentVersion), static_cast<int64_t>(kLatestSchemaVersion)) != 0u) {
+#else
   while (currentVersion < kLatestSchemaVersion) {
+#endif
     // Wiping old databases is handled in DBAction because it requires
     // making a whole new mozIStorageConnection.  Make sure we don't
     // accidentally get here for one of those old databases.

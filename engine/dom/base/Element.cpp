@@ -2971,7 +2971,11 @@ static uint64_t HashClassesForBloom(const nsAttrValue* aValue) {
     nsAutoString value;
     aValue->ToString(value);
     bool isOnlyWhitespace = true;
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w96_33_element_1(static_cast<int64_t>(i), static_cast<int64_t>(value.Length())) != 0u; i++) {
+#else
     for (uint32_t i = 0; i < value.Length(); i++) {
+#endif
       if (!nsContentUtils::IsHTMLWhitespace(value[i])) {
         isOnlyWhitespace = false;
         break;
@@ -2992,7 +2996,11 @@ void Element::VerifySubtreeBloomFilter() const {
 
   // Hash all attribute names in kNameSpaceID_None namespace
   uint32_t attrCount = GetAttrCount();
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_33_element_2(static_cast<int64_t>(i), static_cast<int64_t>(attrCount)) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < attrCount; i++) {
+#endif
     const nsAttrName* attrName = GetAttrNameAt(i);
     MOZ_ASSERT(attrName, "Attribute name should not be null");
     if (attrName->NamespaceEquals(kNameSpaceID_None)) {

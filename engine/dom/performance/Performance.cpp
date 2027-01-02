@@ -288,12 +288,20 @@ void Performance::GetEntriesByName(
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_19_performa_1(static_cast<int64_t>(resourceEntriesIdx), static_cast<int64_t>(qualifiedResourceEntries.Length())) != 0u) {
+#else
   while (resourceEntriesIdx < qualifiedResourceEntries.Length()) {
+#endif
     aRetval.AppendElement(qualifiedResourceEntries[resourceEntriesIdx]);
     ++resourceEntriesIdx;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_19_performa_2(static_cast<int64_t>(userEntriesIdx), static_cast<int64_t>(qualifiedUserEntries.Length())) != 0u) {
+#else
   while (userEntriesIdx < qualifiedUserEntries.Length()) {
+#endif
     aRetval.AppendElement(qualifiedUserEntries[userEntriesIdx]);
     ++userEntriesIdx;
   }

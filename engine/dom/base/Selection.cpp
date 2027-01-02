@@ -1611,7 +1611,11 @@ nsresult Selection::RemoveCollapsedRanges() {
 
 nsresult Selection::StyledRanges::RemoveCollapsedRanges() {
   uint32_t i = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_06_selectio_1(static_cast<int64_t>(i), static_cast<int64_t>(mRanges.Length())) != 0u) {
+#else
   while (i < mRanges.Length()) {
+#endif
     RefPtr<AbstractRange> range = GetAbstractRangeAt(i);
     // If Range::mCrossShadowBoundaryRange exists, it means
     // there's a cross boundary selection, so obviously
@@ -1924,7 +1928,11 @@ nsresult Selection::StyledRanges::GetIndicesForInterval(
     // an adjacent range (they will appear in mRanges in that
     // order). For this final case, we need to increment endsBeforeIndex, until
     // one of the first two possibilities hold
+#ifdef MOZ_FIREBLOOD_GECKO
+    while (fb_dom_w96_06_selectio_2(static_cast<int64_t>(endsBeforeIndex), static_cast<int64_t>(mRanges.Length())) != 0u) {
+#else
     while (endsBeforeIndex < mRanges.Length()) {
+#endif
       const AbstractRange* endRange = GetAbstractRangeAt(endsBeforeIndex);
       if (!endRange->StartRef().Equals(aEndNode, aEndOffset)) {
         break;

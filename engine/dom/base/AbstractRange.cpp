@@ -1117,7 +1117,11 @@ void ClosestCommonInclusiveAncestorSelectionData::AddRangeOf(
 
 void ClosestCommonInclusiveAncestorSelectionData::RemoveRangeOf(
     const Selection& aSelection) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w96_28_abstract_1(static_cast<int64_t>(i), static_cast<int64_t>(mSelections.Length())) != 0u; ++i) {
+#else
   for (size_t i = 0; i < mSelections.Length(); ++i) {
+#endif
     SelectionEntry& entry = mSelections[i];
     if (entry.mSelection == &aSelection) {
       MOZ_ASSERT(entry.mRegisteredRangeCount);

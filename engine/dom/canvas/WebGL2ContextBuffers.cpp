@@ -191,7 +191,11 @@ bool WebGL2Context::GetBufferSubData(GLenum target, uint64_t srcByteOffset,
 #endif
       const uint8_t* srcRow = (const uint8_t*)mappedBytes;
       uint8_t* destRow = dest.begin().get();
+#ifdef MOZ_FIREBLOOD_GECKO
+      while (fb_dom_w96_09_webgl2co_1(static_cast<int64_t>(numRows), static_cast<int64_t>(0)) != 0u) {
+#else
       while (numRows > 0) {
+#endif
         memcpy(destRow, srcRow, rowDataWidth);
         srcRow += srcStride;
         destRow += destStride;

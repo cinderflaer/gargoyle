@@ -50,7 +50,11 @@ bool PutCStringBytesToString(const nsACString& aSrc, nsString& aDest) {
 
   char16_t* destDataPtr;
   const auto newLength = aDest.GetMutableData(&destDataPtr, shortLength);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w96_17_lsvalue_1(static_cast<int64_t>(newLength), static_cast<int64_t>(shortLength)) != 0u) {
+#else
   if (newLength != shortLength) {
+#endif
     return false;
   }
 

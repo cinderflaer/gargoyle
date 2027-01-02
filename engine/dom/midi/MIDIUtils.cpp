@@ -195,7 +195,11 @@ bool ParseMessages(const nsTArray<uint8_t>& aByteBuffer,
 }
 
 bool IsSysexMessage(const MIDIMessage& aMsg) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w96_18_midiutil_1(static_cast<int64_t>(aMsg.data().Length()), static_cast<int64_t>(0)) != 0u) {
+#else
   if (aMsg.data().Length() == 0) {
+#endif
     return false;
   }
   return aMsg.data()[0] == kSysexMessageStart;

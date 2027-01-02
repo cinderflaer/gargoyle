@@ -308,7 +308,11 @@ void EffectCompositor::PostRestyleForAnimation(
 }
 
 void EffectCompositor::PostRestyleForThrottledAnimations() {
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w96_26_effectco_1(static_cast<int64_t>(i), static_cast<int64_t>(kCascadeLevelCount)) != 0u; i++) {
+#else
   for (size_t i = 0; i < kCascadeLevelCount; i++) {
+#endif
     CascadeLevel cascadeLevel = CascadeLevel(i);
     auto& elementSet = mElementsToRestyle[cascadeLevel];
 
@@ -898,7 +902,11 @@ bool EffectCompositor::PreTraverseInSubtree(ServoTraversalFlags aFlags,
   bool foundElementsNeedingRestyle = false;
 
   nsTArray<NonOwningAnimationTarget> elementsWithCascadeUpdates;
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w96_26_effectco_2(static_cast<int64_t>(i), static_cast<int64_t>(kCascadeLevelCount)) != 0u; ++i) {
+#else
   for (size_t i = 0; i < kCascadeLevelCount; ++i) {
+#endif
     CascadeLevel cascadeLevel = CascadeLevel(i);
     auto& elementSet = mElementsToRestyle[cascadeLevel];
     for (auto iter = elementSet.ConstIter(); !iter.Done(); iter.Next()) {

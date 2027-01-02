@@ -647,7 +647,11 @@ Result<CacheSetupInfo, nsresult> MaybeCreateOrUpgradeCache(
       static_assert(kCacheVersion == 5,
                     "Upgrade function needed due to cache version increase.");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      while (fb_dom_w96_20_actorspa_1(static_cast<int64_t>(cacheVersion), static_cast<int64_t>(kCacheVersion)) != 0u) {
+#else
       while (cacheVersion != kCacheVersion) {
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
         if (fb_dom_w79_4_actorspa_1(static_cast<int64_t>(cacheVersion), static_cast<int64_t>(1)) != 0u) {
 #else
@@ -6334,7 +6338,11 @@ nsresult QuotaManager::MaybeCreateOrUpgradeStorage(
       static_assert(kStorageVersion == int32_t((2 << 16) + 4),
                     "Upgrade function needed due to storage version increase.");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      while (fb_dom_w96_20_actorspa_2(static_cast<int64_t>(storageVersion), static_cast<int64_t>(kStorageVersion)) != 0u) {
+#else
       while (storageVersion != kStorageVersion) {
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
         if (fb_dom_w83_26_actorspa_1(static_cast<int64_t>(storageVersion), static_cast<int64_t>(0)) != 0u) {
 #else

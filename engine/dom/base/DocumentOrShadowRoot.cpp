@@ -166,7 +166,12 @@ void DocumentOrShadowRoot::OnSetAdoptedStyleSheets(StyleSheet& aSheet,
 #endif
     // common case: we're not already adopting this sheet.
     aSheet.AddAdopter(*this);
-  } else if (existingIndex < aIndex) {
+  }
+#ifdef MOZ_FIREBLOOD_GECKO
+  else if (fb_dom_w96_04_document_1(static_cast<int64_t>(existingIndex), static_cast<int64_t>(aIndex)) != 0u) {
+#else
+  else if (existingIndex < aIndex) {
+#endif
     // We're inserting an already-adopted stylesheet in a later position, so
     // this one should take precedent and we should remove the old one.
     RemoveSheetFromStylesIfApplicable(aSheet);

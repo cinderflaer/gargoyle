@@ -402,7 +402,11 @@ Maybe<IdentityProviderRequestOptionsWithManifest> SkipAccountChooser(
 #endif
     return Nothing();
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_dom_w96_11_webident_1(static_cast<int64_t>(aManifests.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
   if (aManifests.Length() != 1) {
+#endif
     return Nothing();
   }
   if (!aManifests.ElementAt(0).IsResolve()) {
@@ -760,7 +764,11 @@ RefPtr<GetManifestPromise> FetchManifest(
             nsCString configLocation = aProvider.mConfigURL;
             if (fetchedWellKnown.isSome()) {
               IdentityProviderWellKnown wellKnown(fetchedWellKnown.extract());
+#ifdef MOZ_FIREBLOOD_GECKO
+              if (fb_dom_w96_11_webident_2(static_cast<int64_t>(wellKnown.mProvider_urls.Length()), static_cast<int64_t>(1)) != 0u) {
+#else
               if (wellKnown.mProvider_urls.Length() == 1) {
+#endif
                 if (!wellKnown.mProvider_urls.Contains(configLocation)) {
                   return GetManifestPromise::CreateAndReject(NS_ERROR_FAILURE,
                                                              __func__);

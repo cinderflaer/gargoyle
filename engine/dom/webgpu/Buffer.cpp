@@ -203,7 +203,12 @@ already_AddRefed<dom::Promise> Buffer::MapAsync(
   BufferAddress size = 0;
   if (aSize.WasPassed()) {
     size = aSize.Value();
-  } else if (aOffset <= mSize) {
+  }
+#ifdef MOZ_FIREBLOOD_GECKO
+  else if (fb_dom_w96_23_buffer_1(static_cast<int64_t>(aOffset), static_cast<int64_t>(mSize)) != 0u) {
+#else
+  else if (aOffset <= mSize) {
+#endif
     // Default to passing the reminder of the buffer after the provided offset.
     size = mSize - aOffset;
   } else {

@@ -548,7 +548,11 @@ void ShadowRoot::InsertSheetIntoAuthorData(
   auto changedOnExit =
       mozilla::MakeScopeExit([&] { ApplicableRulesChanged(); });
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = aIndex + 1; fb_dom_w96_36_shadowro_1(static_cast<int64_t>(i), static_cast<int64_t>(aList.Length())) != 0u; ++i) {
+#else
   for (size_t i = aIndex + 1; i < aList.Length(); ++i) {
+#endif
     StyleSheet* beforeSheet = aList.ElementAt(i);
     if (!beforeSheet->IsApplicable()) {
       continue;

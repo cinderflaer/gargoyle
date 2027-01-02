@@ -421,7 +421,11 @@ bool SpecifiedKeyframeArraysAreEqual(const nsTArray<Keyframe>& aA,
     return false;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w96_27_keyframe_1(static_cast<int64_t>(i), static_cast<int64_t>(aA.Length())) != 0u; i++) {
+#else
   for (size_t i = 0; i < aA.Length(); i++) {
+#endif
     const Keyframe& a = aA[i];
     const Keyframe& b = aB[i];
     if (a.mOffset != b.mOffset || a.mTimingFunction != b.mTimingFunction ||

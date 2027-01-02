@@ -228,7 +228,11 @@ void PlacesObservers::RemoveListener(uint32_t aFlags,
   if (!listeners) {
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_35_placesob_1(static_cast<int64_t>(i), static_cast<int64_t>(listeners->Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < listeners->Length(); i++) {
+#endif
     Flagged<RefPtr<PlacesEventCallback>>& l = listeners->ElementAt(i);
     if (!(*l.value == aCallback)) {
       continue;
@@ -257,7 +261,11 @@ void PlacesObservers::RemoveListener(uint32_t aFlags,
   if (!listeners) {
     return;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_35_placesob_2(static_cast<int64_t>(i), static_cast<int64_t>(listeners->Length())) != 0u; i++) {
+#else
   for (uint32_t i = 0; i < listeners->Length(); i++) {
+#endif
     Flagged<WeakPtr<PlacesWeakCallbackWrapper>>& l = listeners->ElementAt(i);
     RefPtr<PlacesWeakCallbackWrapper> unwrapped = l.value.get();
     if (unwrapped != &aCallback) {

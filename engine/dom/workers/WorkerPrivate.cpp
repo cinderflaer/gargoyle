@@ -5976,7 +5976,11 @@ void WorkerPrivate::EnterDebuggerEventLoop() {
 
   uint32_t currentEventLoopLevel = ++data->mDebuggerEventLoopLevel;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_24_workerpr_1(static_cast<int64_t>(currentEventLoopLevel), static_cast<int64_t>(data->mDebuggerEventLoopLevel)) != 0u) {
+#else
   while (currentEventLoopLevel <= data->mDebuggerEventLoopLevel) {
+#endif
     bool debuggerRunnablesPending = false;
 
     {

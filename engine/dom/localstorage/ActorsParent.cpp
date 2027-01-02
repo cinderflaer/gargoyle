@@ -643,7 +643,11 @@ Result<nsCOMPtr<mozIStorageConnection>, nsresult> CreateStorageConnection(
       static_assert(kSQLiteSchemaVersion == int32_t((5 << 4) + 0),
                     "Upgrade function needed due to schema version increase.");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      while (fb_dom_w96_15_actorspa_1(static_cast<int64_t>(schemaVersion), static_cast<int64_t>(kSQLiteSchemaVersion)) != 0u) {
+#else
       while (schemaVersion != kSQLiteSchemaVersion) {
+#endif
         mozStorageTransaction transaction(
             connection,
             /* aCommitOnComplete */ false,

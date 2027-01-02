@@ -60,7 +60,11 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
 NS_IMPL_CYCLE_COLLECTION_CAN_SKIP_BEGIN(BaseContentList)
   if (nsCCUncollectableMarker::sGeneration && tmp->HasKnownLiveWrapper()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w96_29_contentl_1(static_cast<int64_t>(i), static_cast<int64_t>(tmp->mElements.Length())) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < tmp->mElements.Length(); ++i) {
+#endif
       nsIContent* c = tmp->mElements[i];
       if (c->IsPurple()) {
         c->RemovePurple();
@@ -531,7 +535,11 @@ void HTMLCollection::GetSupportedNames(nsTArray<nsString>& aNames,
 
   uint32_t atomsLen = atoms.Length();
   nsString* names = aNames.AppendElements(atomsLen);
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_29_contentl_2(static_cast<int64_t>(i), static_cast<int64_t>(atomsLen)) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < atomsLen; ++i) {
+#endif
     atoms[i]->ToString(names[i]);
   }
 }

@@ -830,7 +830,11 @@ bool FragmentOrElement::CanSkipInCC(nsINode* aNode) {
     currentDoc->MarkUncollectableForCCGeneration(
         nsCCUncollectableMarker::sGeneration);
   } else {
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (uint32_t i = 0; fb_dom_w96_34_fragment_1(static_cast<int64_t>(i), static_cast<int64_t>(grayNodes.Length())) != 0u; ++i) {
+#else
     for (uint32_t i = 0; i < grayNodes.Length(); ++i) {
+#endif
       nsINode* node = grayNodes[i];
       node->SetInCCBlackTree(true);
       gCCBlackMarkedNodes->Insert(node);
@@ -839,7 +843,11 @@ bool FragmentOrElement::CanSkipInCC(nsINode* aNode) {
 
   // Subtree is known-live, we can remove non-gray purple nodes from
   // purple buffer.
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_34_fragment_2(static_cast<int64_t>(i), static_cast<int64_t>(nodesToUnpurple.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < nodesToUnpurple.Length(); ++i) {
+#endif
     nsIContent* purple = nodesToUnpurple[i];
     // Can't remove currently handled purple node.
     if (purple != aNode) {

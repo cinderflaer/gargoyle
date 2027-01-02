@@ -293,7 +293,11 @@ nsresult LSSnapshot::GetKey(uint32_t aIndex, nsAString& aResult) {
     mKeyCursor.emplace(&mValues);
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_16_lssnapsh_1(static_cast<int64_t>(mKeyCursorIndex), static_cast<int64_t>(aIndex)) != 0u) {
+#else
   while (mKeyCursorIndex < aIndex) {
+#endif
     mKeyCursor->Next();
     mKeyCursorIndex++;
   }
@@ -774,7 +778,11 @@ nsresult LSSnapshot::GetItemInternal(const nsAString& aKey,
             mValues.InsertOrUpdate(itemInfo.key(), itemInfo.value().AsString());
           }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_dom_w96_16_lssnapsh_2(static_cast<int64_t>(mLoadedItems.Count()), static_cast<int64_t>(mInitLength)) != 0u) {
+#else
           if (mLoadedItems.Count() == mInitLength) {
+#endif
             mLoadedItems.Clear();
             MOZ_ASSERT(mLength == 0);
             mLoadState = LoadState::AllOrderedItems;

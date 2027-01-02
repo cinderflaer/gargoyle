@@ -1367,7 +1367,11 @@ nsresult nsDocumentEncoder::RangeContextSerializer::SerializeRangeContextStart(
   // currently only for table-related elements; see Bug 137450
   j = mRangeNodeContext.GetImmediateContextCount(aAncestorArray);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_22_nsdocume_1(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
+#else
   while (i > 0) {
+#endif
     nsINode* node = aAncestorArray.ElementAt(--i);
     if (!node) break;
 
@@ -1947,7 +1951,11 @@ nsHTMLCopyEncoder::EncodeToStringWithContext(nsAString& aContextString,
   }
 
   i = count;
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_22_nsdocume_2(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
+#else
   while (i > 0) {
+#endif
     node = mRangeSerializer.mCommonInclusiveAncestors.ElementAt(--i);
     rv = mNodeSerializer.SerializeNodeStart(*node, 0, -1);
     NS_ENSURE_SUCCESS(rv, rv);

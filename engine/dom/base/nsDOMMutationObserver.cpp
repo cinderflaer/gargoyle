@@ -889,7 +889,11 @@ void nsDOMMutationObserver::HandleMutationsInternal(AutoSlowOperation& aAso) {
 nsDOMMutationRecord* nsDOMMutationObserver::CurrentRecord(nsAtom* aType) {
   NS_ASSERTION(sMutationLevel > 0, "Unexpected mutation level!");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_07_nsdommut_1(static_cast<int64_t>(mCurrentMutations.Length()), static_cast<int64_t>(sMutationLevel)) != 0u) {
+#else
   while (mCurrentMutations.Length() < sMutationLevel) {
+#endif
     mCurrentMutations.AppendElement(static_cast<nsDOMMutationRecord*>(nullptr));
   }
 
@@ -985,7 +989,11 @@ void nsDOMMutationObserver::AddCurrentlyHandlingObserver(
         new AutoTArray<AutoTArray<RefPtr<nsDOMMutationObserver>, 4>, 4>;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_07_nsdommut_2(static_cast<int64_t>(sCurrentlyHandlingObservers->Length()), static_cast<int64_t>(aMutationLevel)) != 0u) {
+#else
   while (sCurrentlyHandlingObservers->Length() < aMutationLevel) {
+#endif
     sCurrentlyHandlingObservers->InsertElementAt(
         sCurrentlyHandlingObservers->Length());
   }

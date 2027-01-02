@@ -3333,7 +3333,11 @@ struct InnerTextAccumulator {
   explicit InnerTextAccumulator(nsAString& aValue)
       : mString(aValue), mRequiredLineBreakCount(0) {}
   void FlushLineBreaks() {
+#ifdef MOZ_FIREBLOOD_GECKO
+    while (fb_dom_w96_05_range_1(static_cast<int64_t>(mRequiredLineBreakCount), static_cast<int64_t>(0)) != 0u) {
+#else
     while (mRequiredLineBreakCount > 0) {
+#endif
       // Required line breaks at the start of the text are suppressed.
       if (!mString.IsEmpty()) {
         mString.Append('\n');

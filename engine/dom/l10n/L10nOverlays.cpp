@@ -167,7 +167,11 @@ void L10nOverlays::OverlayAttributes(
   }
 
   uint32_t i = aToElement->GetAttrCount();
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_14_l10nover_1(static_cast<int64_t>(i), static_cast<int64_t>(0)) != 0u) {
+#else
   while (i > 0) {
+#endif
     const nsAttrName* attrName = aToElement->GetAttrNameAt(i - 1);
 
     if (IsAttrNameLocalizable(attrName->LocalName(), aToElement,

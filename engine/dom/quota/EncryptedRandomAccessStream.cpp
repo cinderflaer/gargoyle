@@ -261,7 +261,11 @@ NS_IMETHODIMP EncryptedRandomAccessStreamBase::WriteSegments(
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_21_encrypte_1(static_cast<int64_t>(aCount), static_cast<int64_t>(0)) != 0u) {
+#else
   while (aCount > 0) {
+#endif
     BlockIndexType blockIndex = mLogicalPosition / sMaxTextLength;
     const auto offsetInBlock =
         static_cast<uint32_t>(mLogicalPosition % sMaxTextLength);
@@ -457,7 +461,11 @@ nsresult EncryptedRandomAccessStreamBase::ZeroExtendTo(
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_21_encrypte_2(static_cast<int64_t>(mLogicalSize), static_cast<int64_t>(aNewLogicalSize)) != 0u) {
+#else
   while (mLogicalSize < aNewLogicalSize) {
+#endif
     // The current block must always be the final block while this loop.
     MOZ_ASSERT(
         mCurrentBlockIndex == mTotalBlockCount ||

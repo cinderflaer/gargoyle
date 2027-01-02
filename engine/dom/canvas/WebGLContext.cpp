@@ -2604,7 +2604,11 @@ Maybe<webgl::IndexedName> webgl::ParseIndexed(const std::string& str) {
 static std::vector<std::string> ExplodeName(const std::string& str) {
   std::vector<std::string> ret;
   size_t curPos = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_10_webglcon_1(static_cast<int64_t>(curPos), static_cast<int64_t>(str.size())) != 0u) {
+#else
   while (curPos < str.size()) {
+#endif
     // Find the next separator
     size_t nextPos = str.find_first_of(".[]", curPos);
     if (nextPos == std::string::npos) {

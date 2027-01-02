@@ -1169,7 +1169,11 @@ void DOMIntersectionObserver::Notify() {
   }
   Sequence<OwningNonNull<DOMIntersectionObserverEntry>> entries;
   if (entries.SetCapacity(mQueuedEntries.Length(), mozilla::fallible)) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (size_t i = 0; fb_dom_w96_31_dominter_1(static_cast<int64_t>(i), static_cast<int64_t>(mQueuedEntries.Length())) != 0u; ++i) {
+#else
     for (size_t i = 0; i < mQueuedEntries.Length(); ++i) {
+#endif
       RefPtr<DOMIntersectionObserverEntry> next = mQueuedEntries[i];
       *entries.AppendElement(mozilla::fallible) = next;
     }

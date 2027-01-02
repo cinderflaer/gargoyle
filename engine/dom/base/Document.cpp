@@ -1212,7 +1212,11 @@ nsresult ExternalResourceMap::AddExternalResource(nsIURI* aURI,
   }
 
   const nsTArray<nsCOMPtr<nsIObserver>>& obs = load->Observers();
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (uint32_t i = 0; fb_dom_w96_32_document_1(static_cast<int64_t>(i), static_cast<int64_t>(obs.Length())) != 0u; ++i) {
+#else
   for (uint32_t i = 0; i < obs.Length(); ++i) {
+#endif
     obs[i]->Observe(ToSupports(doc), "external-resource-document-created",
                     nullptr);
   }
@@ -2941,7 +2945,11 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN_INTERNAL(Document)
                              "mUntranslatedL10nProtoElements value");
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  for (size_t i = 0; fb_dom_w96_32_document_2(static_cast<int64_t>(i), static_cast<int64_t>(tmp->mPendingFrameStaticClones.Length())) != 0u; ++i) {
+#else
   for (size_t i = 0; i < tmp->mPendingFrameStaticClones.Length(); ++i) {
+#endif
     NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mPendingFrameStaticClones[i].mElement);
     NS_IMPL_CYCLE_COLLECTION_TRAVERSE(
         mPendingFrameStaticClones[i].mStaticCloneOf);

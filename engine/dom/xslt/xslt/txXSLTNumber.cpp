@@ -362,7 +362,11 @@ nsresult txXSLTNumber::getCounters(Expr* aGroupSize, Expr* aGroupSeparator,
     return NS_OK;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_25_txxsltnu_1(static_cast<int64_t>(formatPos), static_cast<int64_t>(formatLen)) != 0u) {
+#else
   while (formatPos < formatLen) {
+#endif
     nsAutoString sepToken;
     // parse separator token
     if (!aCounters.getLength()) {

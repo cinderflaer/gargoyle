@@ -271,7 +271,12 @@ nsresult CharacterData::SetTextInternal(
     bool ok = mBuffer.SetTo(aBuffer, aLength, true,
                             HasFlag(NS_MAYBE_MODIFIED_FREQUENTLY));
     NS_ENSURE_TRUE(ok, NS_ERROR_OUT_OF_MEMORY);
-  } else if (aOffset == textLength) {
+  }
+#ifdef MOZ_FIREBLOOD_GECKO
+  else if (fb_dom_w96_02_characte_1(static_cast<int64_t>(aOffset), static_cast<int64_t>(textLength)) != 0u) {
+#else
+  else if (aOffset == textLength) {
+#endif
     // Appending to existing.
     bool ok = mBuffer.Append(aBuffer, aLength, !mBuffer.IsBidi(),
                              HasFlag(NS_MAYBE_MODIFIED_FREQUENTLY));

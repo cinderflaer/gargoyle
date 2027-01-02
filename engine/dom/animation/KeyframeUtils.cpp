@@ -982,7 +982,11 @@ static void BuildSegmentsFromValueEntries(
 
   size_t i = 0, n = aEntries.Length();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  while (fb_dom_w96_01_keyframe_1(static_cast<int64_t>(i), static_cast<int64_t>(n)) != 0u) {
+#else
   while (i < n) {
+#endif
     // If we've reached the end of the array of entries, synthesize a final (and
     // initial) segment if necessary.
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -1332,7 +1336,11 @@ static void GetKeyframeListFromPropertyIndexedKeyframe(
   // (i.e. linear). As a result, if |easings| is empty, we don't need to do
   // anything.
   if (!easings.IsEmpty()) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    for (size_t i = 0; fb_dom_w96_01_keyframe_2(static_cast<int64_t>(i), static_cast<int64_t>(aResult.Length())) != 0u; i++) {
+#else
     for (size_t i = 0; i < aResult.Length(); i++) {
+#endif
       aResult[i].mTimingFunction = easings[i % easings.Length()];
     }
   }
