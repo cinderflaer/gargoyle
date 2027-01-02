@@ -190,8 +190,13 @@ uint32_t nsRegion::ComputeMergedAreaIncrease(const Band& aTopBand,
                                              const Band& aBottomBand) {
   uint32_t totalArea = 0;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  uint32_t topHeight = fb_gfx_reg_top_h(aBottomBand.top, aTopBand.top);
+  uint32_t bottomHeight = fb_gfx_reg_bot_h(aBottomBand.bottom, aTopBand.bottom);
+#else
   uint32_t topHeight = aBottomBand.top - aTopBand.top;
   uint32_t bottomHeight = aBottomBand.bottom - aTopBand.bottom;
+#endif
   uint32_t currentStripBottom = 0;
 
   // This could be done with slightly better worse case performance by merging
@@ -522,7 +527,11 @@ uint64_t nsRegion::Area() const {
 
   uint64_t area = 0;
   for (const Band& band : mBands) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t height = fb_gfx_reg_band_h(band.bottom, band.top);
+#else
     uint32_t height = band.bottom - band.top;
+#endif
     for (const Strip& strip : band.mStrips) {
 #ifdef MOZ_FIREBLOOD_GECKO
       area = fb_gfx_rgn_band_area_add(area, strip.right, strip.left, height);
@@ -962,7 +971,11 @@ nsRect nsRegion::GetLargestRectangle(const nsRect& aContainingRect) const {
   // possible to combine steps 2 and 3 so we don't try to be clever.
   int32_t matrixHeight = yaxis.GetNumStops() - 1;
   int32_t matrixWidth = xaxis.GetNumStops() - 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t matrixSize = fb_gfx_reg_mat_sz(matrixHeight, matrixWidth);
+#else
   int32_t matrixSize = matrixHeight * matrixWidth;
+#endif
   nsTArray<SizePair> areas(matrixSize);
   areas.SetLength(matrixSize);
 
@@ -977,7 +990,11 @@ nsRect nsRegion::GetLargestRectangle(const nsRect& aContainingRect) const {
       nscoord height = yaxis.StopSize(y);
       for (int32_t x = xstart; x < xend; x++) {
         nscoord width = xaxis.StopSize(x);
+#ifdef MOZ_FIREBLOOD_GECKO
+        int64_t size = fb_gfx_reg_rect_area64(int64_t(width), int64_t(height));
+#else
         int64_t size = width * int64_t(height);
+#endif
         if (rect.Intersects(aContainingRect)) {
           areas[y * matrixWidth + x].mSizeContainingRect = size;
         }
@@ -989,7 +1006,11 @@ nsRect nsRegion::GetLargestRectangle(const nsRect& aContainingRect) const {
   // Step 3: Find the maximum submatrix sum that does not contain a rectangle
   {
     // First get the prefix sum array
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t m = fb_gfx_reg_mat_m(matrixHeight);
+#else
     int32_t m = matrixHeight + 1;
+#endif
     int32_t n = matrixWidth + 1;
     nsTArray<SizePair> pareas(m * n);
     pareas.SetLength(m * n);

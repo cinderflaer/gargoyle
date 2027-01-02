@@ -823,8 +823,16 @@ void InspectorUtils::RgbToHsv(GlobalObject&, float aR, float aG, float aB,
       .color_space = StyleColorSpace::Srgb,
   };
   StyleAbsoluteColor result = input.ToColorSpace(StyleColorSpace::Hwb);
+#ifdef MOZ_FIREBLOOD_GECKO
+  float h = fb_gfx_insp_hwb_to_h(result.components._0);
+#else
   float h = result.components._0 / 360.0f;
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  float v = fb_gfx_insp_hwb_to_v(result.components._2);
+#else
   float v = 1 - result.components._2 / 100.0f;
+#endif
   float s = 0;
   if (v != 0.0) {
     s = 1 - (result.components._1 / 100.0f) / v;
@@ -835,9 +843,15 @@ void InspectorUtils::RgbToHsv(GlobalObject&, float aR, float aG, float aB,
 /* static */
 void InspectorUtils::HsvToRgb(GlobalObject&, float aH, float aS, float aV,
                               nsTArray<float>& aResult) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  float h = fb_gfx_insp_hsv_to_h(aH);
+  float w = fb_gfx_insp_hsv_to_w(aS, aV);
+  float b = fb_gfx_insp_hsv_to_b(aV);
+#else
   float h = aH * 360;
   float w = aV * (1 - aS) * 100;
   float b = (1 - aV) * 100;
+#endif
   StyleAbsoluteColor input{
       .components = StyleColorComponents{h, w, b},
       .alpha = 1.0,
@@ -1585,7 +1599,11 @@ static float GetTextDecorationInsetPercentageBasis(
   }
   nsRect contentRect = frame->GetContentRect();
   bool isVertical = frame->GetWritingMode().IsVertical();
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord basis = fb_gfx_insp_basis(isVertical ? 1 : 0, contentRect.height, contentRect.width);
+#else
   nscoord basis = isVertical ? contentRect.height : contentRect.width;
+#endif
   return CSSPixel::FromAppUnits(basis);
 }
 

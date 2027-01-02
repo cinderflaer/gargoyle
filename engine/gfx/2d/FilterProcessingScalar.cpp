@@ -183,8 +183,13 @@ void FilterProcessing::DoOpacityCalculation_Scalar(
   uint8_t alpha = uint8_t(roundf(255.f * aValue));
   for (int32_t y = 0; y < aSize.height; y++) {
     for (int32_t x = 0; x < aSize.width; x++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t inputIndex = fb_gfx_fps_in4(y, aSourceStride, x);
+      int32_t targetIndex = fb_gfx_fps_out4(y, aTargetStride, x);
+#else
       int32_t inputIndex = y * aSourceStride + 4 * x;
       int32_t targetIndex = y * aTargetStride + 4 * x;
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
       aTargetData[targetIndex + B8G8R8A8_COMPONENT_BYTEOFFSET_R] =
           fb_gfx_fps_opacity_mul(
@@ -222,8 +227,13 @@ void FilterProcessing::DoOpacityCalculationA8_Scalar(
   uint8_t alpha = uint8_t(255.f * aValue);
   for (int32_t y = 0; y < aSize.height; y++) {
     for (int32_t x = 0; x < aSize.width; x++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t inputIndex = fb_gfx_fps_in1(y, aSourceStride, x);
+      int32_t targetIndex = fb_gfx_fps_out1(y, aTargetStride, x);
+#else
       int32_t inputIndex = y * aSourceStride + x;
       int32_t targetIndex = y * aTargetStride + x;
+#endif
       aTargetData[targetIndex] =
           FastDivideBy255<uint8_t>(aSourceData[inputIndex] * alpha);
     }

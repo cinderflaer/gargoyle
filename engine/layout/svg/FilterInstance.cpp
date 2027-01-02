@@ -786,7 +786,11 @@ static WrFiltersStatus WrFilterOpSVGFEComponentTransfer(
       case SVGFEComponentTransferType::Identity: {
         float step = 1.0f / (float)(kStops - 1);
         for (size_t i = 0; i < kStops; i++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          float v = fb_gfx_svgf_v_mul(static_cast<uint64_t>(i), step);
+#else
           float v = (float)i * step;
+#endif
           values[i * 4 + c] = std::clamp(v, 0.0f, 1.0f);
         }
         break;
@@ -795,14 +799,22 @@ static WrFiltersStatus WrFilterOpSVGFEComponentTransfer(
         float step = aAttributes.mValues[c][0] / (float)(kStops - 1);
         float intercept = aAttributes.mValues[c][1];
         for (size_t i = 0; i < kStops; i++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          float v = fb_gfx_svgf_v_lin(static_cast<uint64_t>(i), step, intercept);
+#else
           float v = (float)i * step + intercept;
+#endif
           values[i * 4 + c] = std::clamp(v, 0.0f, 1.0f);
         }
         break;
       }
       case SVGFEComponentTransferType::Table: {
         size_t length1 = (size_t)aAttributes.mValues[c].Length() - 1;
+#ifdef MOZ_FIREBLOOD_GECKO
+        float step = fb_gfx_svgf_step_m1(static_cast<uint64_t>(length1), kStops);
+#else
         float step = (float)length1 / (float)(kStops - 1);
+#endif
         for (size_t i = 0; i < kStops; i++) {
           // Find the corresponding color in the table and interpolate
           float kf = (float)i * step;
@@ -1227,7 +1239,11 @@ static WrFiltersStatus WrFilterOpSVGFETurbulence(
   // to int32_t, so we do that here to get identical results to the prior
   // implementation, in contrast to the spec which uses purely signed math
   // for setting up the seed.
+#ifdef MOZ_FIREBLOOD_GECKO
+  int32_t m1 = fb_gfx_svgf_m1_const(2147483647);
+#else
   int32_t m1 = 2147483647 - 1;
+#endif
   int32_t seed = (int32_t)((uint32_t)aAttributes.mSeed);
   if (seed <= 0) {
     seed = -(seed % m1) + 1;

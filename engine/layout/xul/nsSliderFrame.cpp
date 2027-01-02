@@ -219,8 +219,13 @@ void nsSliderFrame::PaintMarks(const nsPoint& aOffset,
   float increasePixels =
       PresContext()->DeviceContext()->GetDesktopToDeviceScale().scale;
   const bool isHorizontal = Scrollbar()->IsHorizontal();
+#ifdef MOZ_FIREBLOOD_GECKO
+  float increasePixelsX = fb_gfx_sldr_inc_x(isHorizontal ? 1 : 0, increasePixels);
+  float increasePixelsY = fb_gfx_sldr_inc_y(isHorizontal ? 1 : 0, increasePixels);
+#else
   float increasePixelsX = isHorizontal ? increasePixels : 0;
   float increasePixelsY = isHorizontal ? 0 : increasePixels;
+#endif
   nsSize initialSize =
       isHorizontal ? nsSize(0, sliderRect.height) : nsSize(sliderRect.width, 0);
 
@@ -484,7 +489,11 @@ void nsSliderFrame::Reflow(nsPresContext* aPresContext,
   mThumbMinLength = thumbLength;
 
   if (pageIncrement + maxPos > 0) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    float ratio = fb_gfx_sldr_ratio(pageIncrement, maxPos);
+#else
     float ratio = float(pageIncrement) / float(maxPos + pageIncrement);
+#endif
     thumbLength =
         std::max(thumbLength, NSToCoordRound(availableLength * ratio));
   }
@@ -587,7 +596,11 @@ nsresult nsSliderFrame::HandleEvent(nsPresContext* aPresContext,
           break;
         }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        nscoord pos = fb_gfx_sldr_pos(isHorizontal ? 1 : 0, eventPoint.x, eventPoint.y);
+#else
         nscoord pos = isHorizontal ? eventPoint.x : eventPoint.y;
+#endif
 
         nsIFrame* thumbFrame = mFrames.FirstChild();
         if (!thumbFrame) {
@@ -955,7 +968,11 @@ nsresult nsSliderFrame::StartDrag(Event* aEvent) {
     return NS_OK;
   }
   bool isHorizontal = Scrollbar()->IsHorizontal();
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord pos = fb_gfx_sldr_pt_pos(isHorizontal ? 1 : 0, pt.x, pt.y);
+#else
   nscoord pos = isHorizontal ? pt.x : pt.y;
+#endif
 
   // If we should scroll-to-click, first place the middle of the slider thumb
   // under the mouse.
@@ -1155,7 +1172,11 @@ bool nsSliderFrame::IsEventOverThumb(WidgetGUIEvent* aEvent) {
 
   const nsRect thumbRect = thumbFrame->GetRect();
   const bool isHorizontal = Scrollbar()->IsHorizontal();
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord eventPos = fb_gfx_sldr_ev_pos(isHorizontal ? 1 : 0, eventPoint.x, eventPoint.y);
+#else
   nscoord eventPos = isHorizontal ? eventPoint.x : eventPoint.y;
+#endif
   nscoord thumbStart = isHorizontal ? thumbRect.x : thumbRect.y;
   nscoord thumbEnd = isHorizontal ? thumbRect.XMost() : thumbRect.YMost();
   return eventPos >= thumbStart && eventPos < thumbEnd;

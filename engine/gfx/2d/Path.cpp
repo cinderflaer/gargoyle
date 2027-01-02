@@ -256,13 +256,21 @@ static void FlattenBezierCurveSegment(const BezierControlPoints& aControlPoints,
      * Float s3 = (cp31.x * cp21.y - cp31.y * cp21.x) / hypotf(cp21.x, cp21.y);
      * t = 2 * Float(sqrt(aTolerance / (3. * std::abs(s3))));
      */
+#ifdef MOZ_FIREBLOOD_GECKO
+    double cp21x31 = fb_gfx_path_cross_cp(cp31.x, cp31.y, cp21.x, cp21.y);
+#else
     double cp21x31 = cp31.x * cp21.y - cp31.y * cp21.x;
+#endif
     double h = hypot(cp21.x, cp21.y);
     if (cp21x31 * h == 0) {
       break;
     }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    double s3inv = fb_gfx_path_s3inv(h, cp21x31);
+#else
     double s3inv = h / cp21x31;
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
     t = fb_gfx_path_bezier_t_step(currentTolerance, std::abs(s3inv));
 #else
@@ -402,8 +410,13 @@ static inline void FindInflectionPoints(
   PointD C = aControlPoints.mCP4 - (aControlPoints.mCP3 * 3) +
              (aControlPoints.mCP2 * 3) - aControlPoints.mCP1;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  double a = fb_gfx_path_det_bc(B.x, B.y, C.x, C.y);
+  double b = fb_gfx_path_det_ac(A.x, A.y, C.x, C.y);
+#else
   double a = B.x * C.y - B.y * C.x;
   double b = A.x * C.y - A.y * C.x;
+#endif
   double c = A.x * B.y - A.y * B.x;
 
   if (a == 0) {

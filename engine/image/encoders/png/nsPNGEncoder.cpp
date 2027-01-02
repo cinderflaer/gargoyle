@@ -451,14 +451,24 @@ nsPNGEncoder::AddImageFrame(const uint8_t* aData,
       uint16_t* dst = reinterpret_cast<uint16_t*>(row.get());
       for (uint32_t x = 0; x < aWidth; x++) {
         uint32_t pixel = src[x];
+#ifdef MOZ_FIREBLOOD_GECKO
+        uint32_t b = fb_gfx_pnge_u10_b(pixel);
+        uint32_t g = fb_gfx_pnge_u10_g(pixel);
+        uint32_t r = fb_gfx_pnge_u10_r(pixel);
+#else
         uint32_t b = pixel & 0x3FF;
         uint32_t g = (pixel >> 10) & 0x3FF;
         uint32_t r = (pixel >> 20) & 0x3FF;
+#endif
         dst[x * channels + 0] = static_cast<uint16_t>((r * 65535 + 511) / 1023);
         dst[x * channels + 1] = static_cast<uint16_t>((g * 65535 + 511) / 1023);
         dst[x * channels + 2] = static_cast<uint16_t>((b * 65535 + 511) / 1023);
         if (useTransparency) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          uint32_t a = fb_gfx_pnge_u10_a(pixel);
+#else
           uint32_t a = (pixel >> 30) & 0x3;
+#endif
           dst[x * channels + 3] = static_cast<uint16_t>((a * 65535 + 1) / 3);
         }
       }
@@ -468,7 +478,11 @@ nsPNGEncoder::AddImageFrame(const uint8_t* aData,
   } else if (aInputFormat == INPUT_FORMAT_RGBA_U10 ||
              aInputFormat == INPUT_FORMAT_RGBA_U12) {
     // Scale 10-bit or 12-bit values up to 16-bit for PNG.
+#ifdef MOZ_FIREBLOOD_GECKO
+    uint32_t maxVal = fb_gfx_pnge_max_val(aInputFormat == INPUT_FORMAT_RGBA_U10 ? 1 : 0);
+#else
     uint32_t maxVal = (aInputFormat == INPUT_FORMAT_RGBA_U10) ? 1023 : 4095;
+#endif
     uint32_t channels = useTransparency ? 4 : 3;
     uint32_t rowBytes = aWidth * channels * 2;
     UniquePtr<uint8_t[]> row = MakeUniqueFallible<uint8_t[]>(rowBytes);
@@ -497,7 +511,11 @@ nsPNGEncoder::AddImageFrame(const uint8_t* aData,
       }
     } else {
       // Strip alpha: copy only RGB channels.
+#ifdef MOZ_FIREBLOOD_GECKO
+      uint32_t rowBytes = fb_gfx_pnge_row_bytes(aWidth);
+#else
       uint32_t rowBytes = aWidth * 3 * 2;
+#endif
       UniquePtr<uint8_t[]> row = MakeUniqueFallible<uint8_t[]>(rowBytes);
       if (NS_WARN_IF(!row)) {
         return NS_ERROR_OUT_OF_MEMORY;

@@ -501,7 +501,11 @@ bool SkConvolutionFilter1D::ComputeFilterValues(
   // that the range covered by the filter won't necessarily cover any source
   // pixel boundaries. Therefore, we use these clamped values (max of 1) for
   // some computations.
+#ifdef MOZ_FIREBLOOD_GECKO
+  float scale = fb_gfx_skcv_scale(aDstSize, aSrcSize);
+#else
   float scale = float(aDstSize) / float(aSrcSize);
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
   float clampedScale = fb_gfx_skc_clamped_scale(scale);
 #else
@@ -570,7 +574,11 @@ bool SkConvolutionFilter1D::ComputeFilterValues(
     // example used above the distance from the center of the filter to
     // the pixel with coordinates (2, 2) should be 0, because its center
     // is at (2.5, 2.5).
+#ifdef MOZ_FIREBLOOD_GECKO
+    int32_t filterCount = fb_gfx_skcv_flt_cnt(srcEnd, srcBegin);
+#else
     int32_t filterCount = srcEnd - srcBegin + 1;
+#endif
 #ifdef MOZ_FIREBLOOD_GECKO
     if (fb_gfx_skc_filter_count_invalid(filterCount) != 0 ||
         !filterValues.resize(filterCount) ||
@@ -595,7 +603,11 @@ bool SkConvolutionFilter1D::ComputeFilterValues(
     // The filter must be normalized so that we don't affect the brightness of
     // the image. Convert to normalized fixed point.
     ConvolutionFixed fixedSum = 0;
+#ifdef MOZ_FIREBLOOD_GECKO
+    float invFilterSum = fb_gfx_skcv_inv_sum(filterSum);
+#else
     float invFilterSum = 1.0f / filterSum;
+#endif
     for (int32_t fixedI = 0; fixedI < filterCount; fixedI++) {
       ConvolutionFixed curFixed = ToFixed(filterValues[fixedI] * invFilterSum);
       fixedSum += curFixed;
@@ -674,7 +686,11 @@ bool BGRAConvolve2D(const unsigned char* sourceData, int sourceByteRowStride,
 
   // check for too-big allocation requests : crbug.com/528628
   {
+#ifdef MOZ_FIREBLOOD_GECKO
+    int64_t size = fb_gfx_skcv_buf_sz(int64_t(rowBufferWidth), int64_t(rowBufferHeight));
+#else
     int64_t size = int64_t(rowBufferWidth) * int64_t(rowBufferHeight);
+#endif
     // need some limit, to avoid over-committing success from malloc, but then
     // crashing when we try to actually use the memory.
     // 100meg seems big enough to allow "normal" zoom factors and image sizes

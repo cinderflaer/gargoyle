@@ -116,7 +116,11 @@ static Maybe<nsRect> ClipMarker(const nsRect& aContentArea,
     markerRect.width -= rightOverflow;
     return Some(markerRect);
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  nscoord leftOverflow = fb_gfx_tovf_left(aContentArea.x, aMarkerRect.x);
+#else
   nscoord leftOverflow = aContentArea.x - aMarkerRect.x;
+#endif
   if (leftOverflow > 0) {
     // Marker overflows on the left side
     markerRect.width -= leftOverflow;
@@ -571,7 +575,11 @@ LogicalRect TextOverflow::ExamineLineFrames(nsLineBox* aLine,
   if (aLine->GetFloatEdges(&startEdge, &endEdge)) {
     // Narrow the |contentArea| to account for any floats on this line, and
     // don't bother with the snapping quirk on whichever side(s) we narrow.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord delta = fb_gfx_tovf_delta(endEdge, contentArea.IEnd(mBlockWM));
+#else
     nscoord delta = endEdge - contentArea.IEnd(mBlockWM);
+#endif
     if (delta < 0) {
       nscoord newSize = contentArea.ISize(mBlockWM) + delta;
       contentArea.ISize(mBlockWM) = std::max(nscoord(0), newSize);
@@ -636,8 +644,13 @@ LogicalRect TextOverflow::ExamineLineFrames(nsLineBox* aLine,
 
     // If there is insufficient space for both markers then keep the one on the
     // end side per the block's 'direction'.
+#ifdef MOZ_FIREBLOOD_GECKO
+    nscoord istartMarkerISize = fb_gfx_tovf_start_sz(mIStart.mActive ? 1 : 0, mIStart.mISize);
+    nscoord iendMarkerISize = fb_gfx_tovf_end_sz(mIEnd.mActive ? 1 : 0, mIEnd.mISize);
+#else
     nscoord istartMarkerISize = mIStart.mActive ? mIStart.mISize : 0;
     nscoord iendMarkerISize = mIEnd.mActive ? mIEnd.mISize : 0;
+#endif
     if (istartMarkerISize && iendMarkerISize &&
         istartMarkerISize + iendMarkerISize > contentArea.ISize(mBlockWM)) {
       istartMarkerISize = 0;

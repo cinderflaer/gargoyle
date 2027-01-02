@@ -2668,7 +2668,11 @@ void nsLineLayout::VerticalAlignFrames(PerSpanData* psd) {
         nscoord minimumLineBSize = mMinLineBSize;
         nscoord blockStart = -nsLayoutUtils::GetCenteredFontBaseline(
             fm, minimumLineBSize, lineWM.IsLineInverted());
+#ifdef MOZ_FIREBLOOD_GECKO
+        nscoord blockEnd = fb_gfx_ll_block_end(blockStart, minimumLineBSize);
+#else
         nscoord blockEnd = blockStart + minimumLineBSize;
+#endif
 
         if (mStyleText->HasEffectiveTextEmphasis()) {
           nscoord fontMaxHeight =
@@ -2678,7 +2682,11 @@ void nsLineLayout::VerticalAlignFrames(PerSpanData* psd) {
                   : fm->MaxHeight();
           nscoord emphasisHeight =
               GetBSizeOfEmphasisMarks(spanFrame, inflation);
+#ifdef MOZ_FIREBLOOD_GECKO
+          nscoord delta = fb_gfx_ll_emph_delta(fontMaxHeight, emphasisHeight, minimumLineBSize);
+#else
           nscoord delta = fontMaxHeight + emphasisHeight - minimumLineBSize;
+#endif
           if (delta > 0) {
             if (minimumLineBSize < fontMaxHeight) {
               // If the leadings are negative, fill them first.
@@ -2765,7 +2773,11 @@ void nsLineLayout::VerticalAlignFrames(PerSpanData* psd) {
       // Distribute maxStartBoxBSize to ascent (baselineBCoord - minBCoord), and
       // then to descent (maxBCoord - baselineBCoord) by adjusting minBCoord or
       // maxBCoord, but not to exceed goodMinBCoord and goodMaxBCoord.
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord distribute = fb_gfx_ll_dist_start(maxStartBoxBSize, maxBCoord, minBCoord);
+#else
       nscoord distribute = maxStartBoxBSize - (maxBCoord - minBCoord);
+#endif
       nscoord ascentSpace = std::max(minBCoord - goodMinBCoord, 0);
       if (distribute > ascentSpace) {
         distribute -= ascentSpace;
@@ -2778,7 +2790,11 @@ void nsLineLayout::VerticalAlignFrames(PerSpanData* psd) {
     }
     if (maxEndBoxBSize > maxBCoord - minBCoord) {
       // Likewise, but preferring descent to ascent.
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord distribute = fb_gfx_ll_dist_end(maxEndBoxBSize, maxBCoord, minBCoord);
+#else
       nscoord distribute = maxEndBoxBSize - (maxBCoord - minBCoord);
+#endif
       nscoord descentSpace = std::max(goodMaxBCoord - maxBCoord, 0);
       if (distribute > descentSpace) {
         distribute -= descentSpace;
@@ -2798,7 +2814,11 @@ void nsLineLayout::VerticalAlignFrames(PerSpanData* psd) {
       psd->mBStartLeading -= adjust;
     }
     if (maxBCoord < goodMaxBCoord) {
+#ifdef MOZ_FIREBLOOD_GECKO
+      nscoord adjust = fb_gfx_ll_adjust_b(goodMaxBCoord, maxBCoord);
+#else
       nscoord adjust = goodMaxBCoord - maxBCoord;
+#endif
       psd->mLogicalBSize -= adjust;
       psd->mBEndLeading -= adjust;
     }
@@ -3433,7 +3453,11 @@ void nsLineLayout::ExpandRubyBox(PerFrameData* aFrame, nscoord aReservedISize,
     case StyleRubyAlign::SpaceBetween:
     case StyleRubyAlign::SpaceAround: {
       int32_t opportunities = aFrame->mJustificationInfo.mInnerOpportunities;
+#ifdef MOZ_FIREBLOOD_GECKO
+      int32_t gaps = fb_gfx_ll_gaps(opportunities);
+#else
       int32_t gaps = opportunities * 2;
+#endif
       if (rubyAlign == StyleRubyAlign::SpaceAround) {
         // Each expandable ruby box with ruby-align space-around has a
         // gap at each of its sides. For rb/rbc, see comment in
