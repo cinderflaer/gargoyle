@@ -1539,7 +1539,11 @@ nsresult CacheFile::SetAltMetadata(const char* aAltMetadata) {
 
   bool hasAltData = !!aAltMetadata;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf6_alt_meta_failed(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     // Removing element shouldn't fail because it doesn't allocate memory.
     mMetadata->SetElement(CacheFileUtils::kAltDataKey, nullptr);
 
@@ -1712,7 +1716,11 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
 
     chunk.swap(*_retval);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cf6_do_preload_hit(preload ? 1u : 0u) != 0) {
+#else
     if (preload) {
+#endif
       PreloadChunks(aIndex + 1);
     }
 
@@ -1724,7 +1732,11 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
   if (off < mDataSize) {
     // We cannot be here if this is memory only entry since the chunk must exist
     MOZ_ASSERT(!mMemoryOnly);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cf6_unexpected_mem_only(mMemoryOnly ? 1u : 0u) != 0) {
+#else
     if (mMemoryOnly) {
+#endif
       // If this ever really happen it is better to fail rather than crashing on
       // a null handle.
       LOG(
@@ -1776,7 +1788,12 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
     return NS_OK;
   }
   if (off == mDataSize) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cf6_eof_is_writer(static_cast<uint32_t>(aCaller),
+                                 static_cast<uint32_t>(WRITER)) != 0) {
+#else
     if (aCaller == WRITER) {
+#endif
       // this listener is going to write to the chunk
       chunk = new CacheFileChunk(this, aIndex, true);
       mChunks.InsertOrUpdate(aIndex, RefPtr{chunk});
@@ -1801,7 +1818,12 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
       // this chunk was requested by writer, but we need to fill the gap first
 
       // Fill with zero the last chunk if it is incomplete
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_cf6_chunk_incomplete(
+              mDataSize, static_cast<int64_t>(kChunkSize)) != 0) {
+#else
       if (mDataSize % kChunkSize) {
+#endif
         rv = PadChunkWithZeroes(mDataSize / kChunkSize);
         NS_ENSURE_SUCCESS(rv, rv);
 
@@ -1810,7 +1832,11 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
 
       uint32_t startChunk = mDataSize / kChunkSize;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_cf6_gap_mem_only(mMemoryOnly ? 1u : 0u) != 0) {
+#else
       if (mMemoryOnly) {
+#endif
         // We need to create all missing CacheFileChunks if this is memory-only
         // entry
         for (uint32_t i = startChunk; i < aIndex; i++) {
@@ -1821,7 +1847,11 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
         // We don't need to create CacheFileChunk for other empty chunks unless
         // there is some input stream waiting for this chunk.
 
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_cf6_gap_needs_eof(startChunk, aIndex) != 0) {
+#else
         if (startChunk != aIndex) {
+#endif
           // Make sure the file contains zeroes at the end of the file
           rv = CacheFileIOManager::TruncateSeekSetEOF(
               mHandle, int64_t(startChunk) * kChunkSize,
@@ -1830,7 +1860,12 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
         }
 
         for (uint32_t i = startChunk; i < aIndex; i++) {
+#ifdef MOZ_FIREBLOOD_GECKO
+          if (fb_net_cf6_gap_has_listeners(
+                  HaveChunkListeners(i) ? 1u : 0u) != 0) {
+#else
           if (HaveChunkListeners(i)) {
+#endif
             rv = PadChunkWithZeroes(i);
             NS_ENSURE_SUCCESS(rv, rv);
           } else {
@@ -1854,7 +1889,11 @@ nsresult CacheFile::GetChunkLocked(uint32_t aIndex, ECallerType aCaller,
   // are not loaded but that do exist.
   MOZ_ASSERT(aCaller == READER, "Unexpected!");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf6_reader_wait_output(mOutput ? 1u : 0u) != 0) {
+#else
   if (mOutput) {
+#endif
     // the chunk doesn't exist but mOutput may create it
     QueueChunkListener(aIndex, aCallback);
   } else {
@@ -1948,7 +1987,11 @@ bool CacheFile::MustKeepCachedChunk(uint32_t aIndex) {
     return true;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cf6_preload_disabled(mPreloadChunkCount) != 0) {
+#else
   if (mPreloadChunkCount == 0) {
+#endif
     // Preloading of chunks is disabled
     return false;
   }

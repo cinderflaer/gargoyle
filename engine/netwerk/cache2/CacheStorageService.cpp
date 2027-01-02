@@ -1501,7 +1501,11 @@ void CacheStorageService::OnMemoryConsumptionChange(
   // We don't know if this is called under the service lock or not,
   // hence rather dispatch.
   RefPtr<nsIEventTarget> cacheIOTarget = Thread();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_no_io_target(cacheIOTarget ? 1u : 0u) != 0) return;
+#else
   if (!cacheIOTarget) return;
+#endif
 
   // Dispatch as a priority task, we want to set the purge timer
   // ASAP to prevent vain redispatch of this event.
@@ -1538,12 +1542,20 @@ void CacheStorageService::SchedulePurgeOverMemoryLimit() {
 
   StaticMutexAutoLock lock(sLock);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_sched_shutdown(mShutdown ? 1u : 0u) != 0) {
+#else
   if (mShutdown) {
+#endif
     LOG(("  past shutdown"));
     return;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_timer_already_up(mPurgeTimer ? 1u : 0u) != 0) {
+#else
   if (mPurgeTimer) {
+#endif
     LOG(("  timer already up"));
     return;
   }
@@ -1565,7 +1577,11 @@ CacheStorageService::Notify(nsITimer* aTimer) {
 
   StaticMutexAutoLock lock(sLock);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_is_purge_timer((aTimer == mPurgeTimer) ? 1u : 0u) != 0) {
+#else
   if (aTimer == mPurgeTimer) {
+#endif
 #ifdef MOZ_TSAN
     mPurgeTimerActive = false;
 #endif
@@ -1593,12 +1609,25 @@ void CacheStorageService::PurgeExpiredOrOverMemoryLimit() {
 
   LOG(("CacheStorageService::PurgeExpiredOrOverMemoryLimit"));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_purge_shutdown(mShutdown ? 1u : 0u) != 0) return;
+#else
   if (mShutdown) return;
+#endif
 
   static TimeDuration const kFourSeconds = TimeDuration::FromSeconds(4);
   TimeStamp now = TimeStamp::NowLoRes();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool fbHasLastPurge = !mLastPurgeTime.IsNull();
+  if (fb_net_css7_purge_too_soon(
+          fbHasLastPurge ? 1u : 0u,
+          (fbHasLastPurge && (now - mLastPurgeTime < kFourSeconds)) ? 1u
+                                                                    : 0u) !=
+      0) {
+#else
   if (!mLastPurgeTime.IsNull() && now - mLastPurgeTime < kFourSeconds) {
+#endif
     LOG(("  bypassed, too soon"));
     return;
   }
@@ -1625,7 +1654,11 @@ void CacheStorageService::MemoryPool::PurgeExpiredOrOverMemoryLimit() {
 
   // We always purge expired entries, even if under our limit.
   size_t numExpired = PurgeExpired(minprogress);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_has_expired_purged(static_cast<uint64_t>(numExpired)) != 0) {
+#else
   if (numExpired > 0) {
+#endif
     LOG(("  found and purged %zu expired entries", numExpired));
   }
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -1733,7 +1766,11 @@ Result<size_t, nsresult> CacheStorageService::MemoryPool::PurgeByFrecency(
   // Pretend the limit is 10% lower so that we get rid of more entries at one
   // shot and save the sorting below.
   uint32_t const memoryLimit = (uint32_t)(Limit() * 0.9);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_mem_under_limit(mMemorySize, memoryLimit) != 0) {
+#else
   if (mMemorySize <= memoryLimit) {
+#endif
     return 0;
   }
 
@@ -1784,7 +1821,12 @@ Result<size_t, nsresult> CacheStorageService::MemoryPool::PurgeByFrecency(
       }
     }
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_css7_no_purge_candidates(
+          static_cast<uint64_t>(mayPurgeSorted.Length())) != 0) {
+#else
   if (mayPurgeSorted.Length() == 0) {
+#endif
     return 0;
   }
   mayPurgeSorted.Sort();
@@ -2065,7 +2107,11 @@ nsresult CacheStorageService::AddStorageEntry(
     }
 
     // Ensure entry for the particular URL
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_css7_need_create_entry(entryExists ? 1u : 0u) != 0) {
+#else
     if (!entryExists) {
+#endif
       // When replacing with a new entry, always remove the current force-valid
       // timestamp, this is the only place to do it.
       if (replace) {

@@ -2520,7 +2520,12 @@ nsresult nsHttpTransaction::ParseLineSegment(char* segment, uint32_t len) {
   mLineBuf.Append(segment, len);
 
   // a line buf with only a new line char signifies the end of headers.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx3_line_is_end_hdrs(
+          static_cast<uint8_t>(mLineBuf.First())) != 0) {
+#else
   if (mLineBuf.First() == '\n') {
+#endif
     mLineBuf.Truncate();
     // discard this response if it is a 100 continue or other 1xx status.
     uint16_t status = mResponseHead->Status();
@@ -2582,7 +2587,13 @@ nsresult nsHttpTransaction::ParseLineSegment(char* segment, uint32_t len) {
       nsCString referrerPolicy;
       (void)mResponseHead->GetHeader(nsHttp::Referrer_Policy, referrerPolicy);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_htx3_has_early_link(NS_SUCCEEDED(rv) ? 1u : 0u,
+                                     linkHeader.IsEmpty() ? 1u : 0u) !=
+          0) {
+#else
       if (NS_SUCCEEDED(rv) && !linkHeader.IsEmpty()) {
+#endif
         nsCString cspHeader;
         (void)mResponseHead->GetHeader(nsHttp::Content_Security_Policy,
                                        cspHeader);
@@ -2629,7 +2640,15 @@ nsresult nsHttpTransaction::ParseLineSegment(char* segment, uint32_t len) {
       mResponseHead->Reset();
       return NS_OK;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_htx3_clear_early_obs(
+            mConnection ? 1u : 0u,
+            (mConnection && mConnection->IsProxyConnectInProgress()) ? 1u
+                                                                     : 0u) !=
+        0) {
+#else
     if (!mConnection || !mConnection->IsProxyConnectInProgress()) {
+#endif
       MutexAutoLock lock(mLock);
       mEarlyHintObserver = nullptr;
     }
@@ -2651,12 +2670,20 @@ nsresult nsHttpTransaction::ParseHead(char* buf, uint32_t count,
   MOZ_ASSERT(!mHaveAllHeaders, "oops");
 
   // allocate the response head object if necessary
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_htx3_need_resp_head(mResponseHead ? 1u : 0u) != 0) {
+#else
   if (!mResponseHead) {
+#endif
     mResponseHead = new nsHttpResponseHead();
     if (!mResponseHead) return NS_ERROR_OUT_OF_MEMORY;
 
     // report that we have a least some of the response
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_htx3_need_report_start(mReportedStart ? 1u : 0u) != 0) {
+#else
     if (!mReportedStart) {
+#endif
       mReportedStart = true;
       gHttpHandler->ObserveHttpActivityWithArgs(
           HttpActivityArgs(mChannelId), NS_HTTP_ACTIVITY_TYPE_HTTP_TRANSACTION,
@@ -2670,13 +2697,26 @@ nsresult nsHttpTransaction::ParseHead(char* buf, uint32_t count,
     // was not supposed to have any content then we need to be prepared
     // to skip over a response body that the server may have sent even
     // though it wasn't allowed.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_htx3_expect_normal_resp(
+            mConnection ? 1u : 0u,
+            (mConnection && mConnection->LastTransactionExpectedNoContent())
+                ? 1u
+                : 0u) != 0) {
+#else
     if (!mConnection || !mConnection->LastTransactionExpectedNoContent()) {
+#endif
       // tolerate only minor junk before the status line
       mHttpResponseMatched = true;
       char* p = LocateHttpStart(buf, std::min<uint32_t>(count, 11), true);
       if (!p) {
         // Treat any 0.9 style response of a put as a failure.
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_htx3_put_reject_09(mRequestHead->IsPut() ? 1u : 0u) != 0)
+          return NS_ERROR_ABORT;
+#else
         if (mRequestHead->IsPut()) return NS_ERROR_ABORT;
+#endif
 
         if (NS_FAILED(mResponseHead->ParseStatusLine(""_ns))) {
           return NS_ERROR_FAILURE;
@@ -2701,7 +2741,13 @@ nsresult nsHttpTransaction::ParseHead(char* buf, uint32_t count,
       } else {
         mInvalidResponseBytesRead += count;
         *countRead = count;
+#ifdef MOZ_FIREBLOOD_GECKO
+        if (fb_net_htx3_invalid_bytes_over(
+                static_cast<uint64_t>(mInvalidResponseBytesRead),
+                static_cast<uint64_t>(MAX_INVALID_RESPONSE_BODY_SIZE)) != 0) {
+#else
         if (mInvalidResponseBytesRead > MAX_INVALID_RESPONSE_BODY_SIZE) {
+#endif
           LOG(
               ("nsHttpTransaction::ParseHead() "
                "Cannot find Response Header\n"));
@@ -2724,7 +2770,14 @@ nsresult nsHttpTransaction::ParseHead(char* buf, uint32_t count,
     *countRead += len;
 
     // actually, the line is in the range [buf:eol-1]
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_htx3_strip_trailing_cr(
+            (eol > buf) ? 1u : 0u,
+            (eol > buf) ? static_cast<uint8_t>(*(eol - 1)) : 0u) != 0)
+      len--;
+#else
     if ((eol > buf) && (*(eol - 1) == '\r')) len--;
+#endif
 
     buf[len - 1] = '\n';
     rv = ParseLineSegment(buf, len);
@@ -2747,7 +2800,14 @@ nsresult nsHttpTransaction::ParseHead(char* buf, uint32_t count,
     *countRead = count;
     // ignore a trailing carriage return, and don't bother calling
     // ParseLineSegment if buf only contains a carriage return.
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_htx3_only_cr_line(static_cast<uint8_t>(buf[len - 1]), len) !=
+        0)
+      return NS_OK;
+    if (buf[len - 1] == '\r') --len;
+#else
     if ((buf[len - 1] == '\r') && (--len == 0)) return NS_OK;
+#endif
     rv = ParseLineSegment(buf, len);
     if (NS_FAILED(rv)) return rv;
   }

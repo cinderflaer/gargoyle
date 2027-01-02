@@ -2000,7 +2000,11 @@ nsresult nsStandardURL::SetHostPort(const nsACString& aValue) {
 
   FindHostLimit(start, end);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_starts_ipv6(static_cast<uint8_t>(*start)) != 0) {  // IPv6 address
+#else
   if (*start == '[') {  // IPv6 address
+#endif
     if (!FindCharInReadable(']', iter, end)) {
       // the ] character is missing
       return NS_ERROR_MALFORMED_URI;
@@ -2017,7 +2021,12 @@ nsresult nsStandardURL::SetHostPort(const nsACString& aValue) {
 
   FindCharInReadable(':', iter, end);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_non_v6_has_colon(isIPv6 ? 1u : 0u,
+                                    (iter != end) ? 1u : 0u) != 0) {
+#else
   if (!isIPv6 && iter != end) {
+#endif
     nsACString::const_iterator iter2(iter);
     iter2++;  // Skip over the first ':' character
     if (FindCharInReadable(':', iter2, end)) {
@@ -2032,13 +2041,21 @@ nsresult nsStandardURL::SetHostPort(const nsACString& aValue) {
   nsresult rv = SetHost(Substring(start, iter));
   NS_ENSURE_SUCCESS(rv, rv);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_no_port_sep((iter == end) ? 1u : 0u) != 0) {
+#else
   if (iter == end) {
+#endif
     // does not end in colon
     return NS_OK;
   }
 
   iter++;  // advance over the colon
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_empty_port((iter == end) ? 1u : 0u) != 0) {
+#else
   if (iter == end) {
+#endif
     // port number is missing
     return NS_OK;
   }
@@ -2068,7 +2085,13 @@ nsresult nsStandardURL::SetHost(const nsACString& input) {
 
   nsDependentCSubstring flat(start, end);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_is_no_auth(static_cast<uint32_t>(mURLType),
+                              static_cast<uint32_t>(URLTYPE_NO_AUTHORITY)) !=
+      0) {
+#else
   if (mURLType == URLTYPE_NO_AUTHORITY) {
+#endif
     if (flat.IsEmpty()) {
       return NS_OK;
     }
@@ -2076,7 +2099,14 @@ nsresult nsStandardURL::SetHost(const nsACString& input) {
     return NS_ERROR_UNEXPECTED;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_auth_empty_host(
+          static_cast<uint32_t>(mURLType),
+          static_cast<uint32_t>(URLTYPE_AUTHORITY),
+          flat.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (mURLType == URLTYPE_AUTHORITY && flat.IsEmpty()) {
+#endif
     // Setting an empty hostname is not allowed for URLTYPE_AUTHORITY.
     return NS_ERROR_UNEXPECTED;
   }
@@ -2156,7 +2186,11 @@ nsresult nsStandardURL::SetHost(const nsACString& input) {
     return NS_ERROR_MALFORMED_URI;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_host_unset(mHost.mLen) != 0) {
+#else
   if (mHost.mLen < 0) {
+#endif
     int port_length = 0;
     if (mPort != -1) {
       nsAutoCString buf;
@@ -2215,7 +2249,11 @@ nsresult nsStandardURL::SetPort(int32_t port) {
     NS_WARNING("uninitialized");
     return NS_ERROR_NOT_INITIALIZED;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_auth_len_zero(mAuthority.mLen) != 0) {
+#else
   if (mAuthority.mLen == 0) {
+#endif
     // If the URL doesn't have a hostname then setting the port to
     // -1 is a no-op. But setting it to anything else should
     // return an error.
@@ -2301,7 +2339,11 @@ nsresult nsStandardURL::SetPathQueryRef(const nsACString& input) {
 
   InvalidateCache();
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_path_nonempty(path.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!path.IsEmpty()) {
+#endif
     nsAutoCString spec;
 
     spec.Assign(mSpec.get(), mPath.mPos);
@@ -2312,7 +2354,11 @@ nsresult nsStandardURL::SetPathQueryRef(const nsACString& input) {
 
     return SetSpecInternal(spec);
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_surl4_path_has_slash(mPath.mLen) != 0) {
+#else
   if (mPath.mLen >= 1) {
+#endif
     mSpec.Cut(mPath.mPos + 1, mPath.mLen - 1);
     // these contain only a '/'
     mPath.mLen = 1;

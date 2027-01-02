@@ -2529,7 +2529,14 @@ nsresult CacheFileIOManager::WriteWithoutCallback(CacheFileHandle* aHandle,
        aHandle, aOffset, aCount, aValidate, aTruncate));
 
   RefPtr<CacheFileIOManager> ioMan;
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool fbClosed = aHandle->IsClosed();
+  if (fb_net_cfi_no_cb_cannot_write(
+          fbClosed ? 1u : 0u,
+          (!fbClosed && (ioMan = GetInstance())) ? 1u : 0u) != 0) {
+#else
   if (aHandle->IsClosed() || !(ioMan = GetInstance())) {
+#endif
     // When no callback is provided, CacheFileIOManager is responsible for
     // releasing the buffer. We must release it even in case of failure.
     free(aBuf);
@@ -2575,11 +2582,22 @@ static nsresult TruncFile(PRFileDesc* aFD, int64_t aEOF) {
 static const uint32_t kInvalidTrailer[2] = {UINT32_MAX, UINT32_MAX};
 
 static nsresult WriteInvalidTrailer(PRFileDesc* aFD, int64_t aOffset) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_trailer_seek_failed(
+          PR_Seek64(aFD, aOffset, PR_SEEK_SET)) != 0) {
+#else
   if (PR_Seek64(aFD, aOffset, PR_SEEK_SET) == -1) {
+#endif
     return NS_ERROR_FAILURE;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_trailer_short_write(
+          PR_Write(aFD, kInvalidTrailer, sizeof(kInvalidTrailer)),
+          int32_t(sizeof(kInvalidTrailer))) != 0) {
+#else
   if (PR_Write(aFD, kInvalidTrailer, sizeof(kInvalidTrailer)) !=
       int32_t(sizeof(kInvalidTrailer))) {
+#endif
     return NS_ERROR_FAILURE;
   }
   return NS_OK;
@@ -2596,7 +2614,11 @@ nsresult CacheFileIOManager::WriteInternal(CacheFileHandle* aHandle,
 
   nsresult rv;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_write_killed(aHandle->mKilled ? 1u : 0u) != 0) {
+#else
   if (aHandle->mKilled) {
+#endif
     LOG(("  handle already killed, nothing written"));
     return NS_OK;
   }
@@ -2622,7 +2644,11 @@ nsresult CacheFileIOManager::WriteInternal(CacheFileHandle* aHandle,
 
   CacheIOThread::Cancelable cancelable(!aHandle->IsSpecialFile());
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_write_need_create(aHandle->mFileExists ? 1u : 0u) != 0) {
+#else
   if (!aHandle->mFileExists) {
+#endif
     rv = CreateFile(aHandle);
     NS_ENSURE_SUCCESS(rv, rv);
   }
@@ -2641,8 +2667,17 @@ nsresult CacheFileIOManager::WriteInternal(CacheFileHandle* aHandle,
 
   // When this operation would increase cache size, check whether the cache size
   // reached the hard limit and whether it would cause critical low disk space.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_write_grows_file(aHandle->mFileSize, aOffset + aCount) != 0) {
+#else
   if (aHandle->mFileSize < aOffset + aCount) {
+#endif
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cfi_hard_limit_reached(mOverLimitEvicting ? 1u : 0u,
+                                      mCacheSizeOnHardLimit ? 1u : 0u) != 0) {
+#else
     if (mOverLimitEvicting && mCacheSizeOnHardLimit) {
+#endif
       LOG(
           ("CacheFileIOManager::WriteInternal() - failing because cache size "
            "reached hard limit!"));
@@ -2735,13 +2770,21 @@ nsresult CacheFileIOManager::WriteInternal(CacheFileHandle* aHandle,
 #endif
 
   int64_t offset = PR_Seek64(aHandle->mFD, aOffset, PR_SEEK_SET);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_write_seek_failed(offset) != 0) {
+#else
   if (offset == -1) {
+#endif
     return NS_ERROR_FAILURE;
   }
 
   int32_t written = PR_Write(aHandle->mFD, buf, count);
   if (bufWithTrailer) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_cfi_trailer_buf_short(written, count) != 0) {
+#else
     if (written != count) {
+#endif
       // Leave an empty file rather than one ending with partly written data.
       // A failed write dooms the entry anyway.
       uint32_t oldSizeInK = aHandle->FileSizeInK();
@@ -2886,7 +2929,11 @@ nsresult CacheFileIOManager::DoomFileInternal(
 
   nsresult rv;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_cfi_doom_already_doomed(aHandle->IsDoomed() ? 1u : 0u) != 0) {
+#else
   if (aHandle->IsDoomed()) {
+#endif
     return NS_OK;
   }
 
