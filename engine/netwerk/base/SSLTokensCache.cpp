@@ -2153,7 +2153,11 @@ void SSLTokensCache::Clear() {
     queue = gInstance->ActiveDBQueueLocked();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_clear_has_queue(queue ? 1u : 0u) != 0) {
+#else
   if (queue) {
+#endif
     // The serial queue guarantees this runs after any pending write.
     DispatchToDBQueue(queue, "SSLTokensCache::ClearDB", [] { ClearDB(); });
   }
@@ -2169,7 +2173,11 @@ void SSLTokensCache::DoWrite(bool aSynchronous) {
     queue = ActiveDBQueueLocked();
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_write_no_queue(queue ? 1u : 0u) != 0) {
+#else
   if (!queue) {
+#endif
     return;
   }
 
@@ -2210,7 +2218,13 @@ void SSLTokensCache::CollectAndWriteSnapshotIfLoaded() {
     hadPendingRemovals = !gInstance->mPendingDBRemovals.IsEmpty();
     gInstance->mPendingDBRemovals.Clear();  // The snapshot supersedes them.
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_remove_db_after_fail(
+          WriteSnapshotToDB(std::move(snapshot)) ? 1u : 0u,
+          hadPendingRemovals ? 1u : 0u) != 0) {
+#else
   if (!WriteSnapshotToDB(std::move(snapshot)) && hadPendingRemovals) {
+#endif
     RemoveDBFileAfterFailure();
   }
 }
@@ -2257,7 +2271,11 @@ void SSLTokensCache::OnLoadCompleteNotify(uint32_t aCount) {
     removals = std::move(gInstance->mPendingDBRemovals);
     elapsed = TimeStamp::Now() - gInstance->mLoadStartTime;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_has_pending_removals(removals.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (!removals.IsEmpty()) {
+#endif
     DeleteMatchesFromDB(std::move(removals));  // Already on mDBQueue.
   }
   mozilla::glean::network::ssl_token_cache_load_time.AccumulateRawDuration(
@@ -2302,7 +2320,13 @@ bool SSLTokensCache::PutFromPersisted(const SSLTokensCacheRecordInfo& aRec,
 #endif
     return false;
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_skip_removed_key(
+          MatchesAny(gInstance->mRemovalsBeforeLoad, aRec.key) ? 1u : 0u) !=
+      0) {
+#else
   if (MatchesAny(gInstance->mRemovalsBeforeLoad, aRec.key)) {
+#endif
     return false;
   }
   if (!gInstance->StoreOrAddRefCertsLocked(aRec.succeededHashes,
@@ -2350,7 +2374,13 @@ bool SSLTokensCache::IsPersistenceStillActive() {
 // static
 already_AddRefed<nsIFile> SSLTokensCache::GetCachedDBFile() {
   StaticMutexAutoLock lock(sLock);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_no_cached_db_file(
+          gInstance ? 1u : 0u,
+          (gInstance && gInstance->mDBFile) ? 1u : 0u) != 0) {
+#else
   if (!gInstance || !gInstance->mDBFile) {
+#endif
     return nullptr;
   }
   nsCOMPtr<nsIFile> dbFile = gInstance->mDBFile;
@@ -2389,7 +2419,11 @@ static nsresult OpenUnsharedDatabaseAt(nsIFile* aFile,
                                        mozIStorageConnection** aConn) {
   nsCOMPtr<mozIStorageService> storageService =
       do_GetService(MOZ_STORAGE_SERVICE_CONTRACTID);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_no_storage_svc(storageService ? 1u : 0u) != 0) {
+#else
   if (!storageService) {
+#endif
     return NS_ERROR_FAILURE;
   }
   return storageService->OpenUnsharedDatabase(
@@ -2425,7 +2459,11 @@ bool SSLTokensCache::OpenDB(nsCOMPtr<mozIStorageConnection>& aConn) {
     RemoveDBFile(dbFile);
     rv = OpenUnsharedDatabaseAt(dbFile, getter_AddRefs(aConn));
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_open_retry_failed(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
   if (NS_FAILED(rv)) {
+#endif
     aConn = nullptr;
     return false;
   }
@@ -2438,7 +2476,12 @@ bool SSLTokensCache::OpenDB(nsCOMPtr<mozIStorageConnection>& aConn) {
   (void)NS_WARN_IF(
       NS_FAILED(aConn->ExecuteSimpleSQL("PRAGMA busy_timeout = 100"_ns)));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_schema_failed(NS_FAILED(EnsureSchema(aConn)) ? 1u
+                                                                 : 0u) != 0) {
+#else
   if (NS_FAILED(EnsureSchema(aConn))) {
+#endif
     aConn->Close();
     aConn = nullptr;
     // Opened but unusable; drop it so the next open starts clean.
@@ -2583,7 +2626,11 @@ nsresult SSLTokensCache::DeleteMatchesFrom(
     }
     NS_ENSURE_SUCCESS(rv, rv);
   }
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_ssltc2_delete_keys_empty(keys.IsEmpty() ? 1u : 0u) != 0) {
+#else
   if (keys.IsEmpty()) {
+#endif
     return NS_OK;
   }
   nsCOMPtr<mozIStorageStatement> stmt;

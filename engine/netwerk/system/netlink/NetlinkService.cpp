@@ -1751,7 +1751,11 @@ bool NetlinkService::CalculateIDForNonEthernetLink(
     memcpy(&prefix, linkAddress->GetAddrPtr(), prefixSize);
     uint8_t maskit[] = {0x00, 0x80, 0xc0, 0xe0, 0xf0, 0xf8, 0xfc, 0xfe};
     int32_t bits = linkAddress->GetPrefixLen();
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_nlsvc2_prefix_too_long(bits, prefixSize) != 0) {
+#else
     if (bits > prefixSize * 8) {
+#endif
       MOZ_ASSERT(false, "Unexpected prefix length!");
       LOG(("Unexpected prefix length %d, maximum for this family is %d", bits,
            prefixSize * 8));
@@ -1761,7 +1765,11 @@ bool NetlinkService::CalculateIDForNonEthernetLink(
       uint8_t mask = (bits >= 8) ? 0xff : maskit[bits];
       ((unsigned char*)&prefix)[i] &= mask;
       bits -= 8;
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_nlsvc2_bits_non_pos(bits) != 0) {
+#else
       if (bits <= 0) {
+#endif
         bits = 0;
       }
     }
@@ -1785,7 +1793,11 @@ bool NetlinkService::CalculateIDForFamily(uint8_t aFamily, SHA1Sum* aSHA1) {
 
   bool retval = false;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_link_down(mLinkUp ? 1u : 0u) != 0) {
+#else
   if (!mLinkUp) {
+#endif
     // Skip ID calculation if the link is down, we have no ID...
     LOG(("Link is down, skipping ID calculation."));
     return retval;
@@ -1821,7 +1833,12 @@ bool NetlinkService::CalculateIDForFamily(uint8_t aFamily, SHA1Sum* aSHA1) {
   }
 
   nsTArray<nsCString> linkNamesToHash;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_no_gw_neighbors(
+          static_cast<uint64_t>(gwNeighbors.Length())) != 0) {
+#else
   if (!gwNeighbors.Length()) {
+#endif
     // If we don't know MAC of the gateway and link is up, it's probably not
     // an ethernet link. If the name of the link begins with "rmnet" then
     // the mobile data is used. We cannot easily differentiate when user
@@ -1858,7 +1875,11 @@ bool NetlinkService::CalculateIDForFamily(uint8_t aFamily, SHA1Sum* aSHA1) {
     }
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_no_route_result(routeCheckResult ? 1u : 0u) != 0) {
+#else
   if (!routeCheckResult) {
+#endif
     // If we don't have result for route check to mRouteCheckIPv4/6 host, the
     // network is unreachable and there is no more to do.
     LOG(("There is no route check result."));
@@ -1867,12 +1888,23 @@ bool NetlinkService::CalculateIDForFamily(uint8_t aFamily, SHA1Sum* aSHA1) {
 
   LinkInfo* routeCheckLinkInfo = nullptr;
   uint32_t routeCheckIfIdx = routeCheckResult->Oif();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_link_info_missing(
+          mLinks.Get(routeCheckIfIdx, &routeCheckLinkInfo) ? 1u : 0u) !=
+      0) {
+#else
   if (!mLinks.Get(routeCheckIfIdx, &routeCheckLinkInfo)) {
+#endif
     LOG(("Cannot find link with index %u ??", routeCheckIfIdx));
     return retval;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_route_is_ether(
+          routeCheckLinkInfo->mLink->IsTypeEther() ? 1u : 0u) != 0) {
+#else
   if (routeCheckLinkInfo->mLink->IsTypeEther()) {
+#endif
     // The traffic is routed through an ethernet device.
     retval |= CalculateIDForEthernetLink(
         aFamily, routeCheckResult, routeCheckIfIdx, routeCheckLinkInfo, aSHA1);
@@ -1979,7 +2011,12 @@ void NetlinkService::UpdateLinkStatus() {
   // Link is up when we have a route for ROUTE_CHECK_IPV4 or ROUTE_CHECK_IPV6
   bool newLinkUp = mIPv4RouteCheckResult || mIPv6RouteCheckResult;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_link_status_same(mLinkUp ? 1u : 0u,
+                                     newLinkUp ? 1u : 0u) != 0) {
+#else
   if (mLinkUp == newLinkUp) {
+#endif
     LOG(("Link status hasn't changed [linkUp=%d]", mLinkUp));
   } else {
     LOG(("Link status has changed [linkUp=%d]", newLinkUp));
@@ -2022,7 +2059,12 @@ void NetlinkService::CalculateNetworkID() {
   bool found4 = CalculateIDForFamily(AF_INET, &sha1);
   bool found6 = CalculateIDForFamily(AF_INET6, &sha1);
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_found_any_family(found4 ? 1u : 0u,
+                                     found6 ? 1u : 0u) != 0) {
+#else
   if (found4 || found6) {
+#endif
     nsAutoCString output;
     SHA1Sum unseeded = sha1;
     SeedNetworkId(sha1);
@@ -2080,7 +2122,12 @@ void NetlinkService::CalculateNetworkID() {
     listener = mListener;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_nlsvc2_notify_id_changed(idChanged ? 1u : 0u,
+                                      listener ? 1u : 0u) != 0) {
+#else
   if (idChanged && listener) {
+#endif
     listener->OnNetworkIDChanged();
     if (!initialIDCalculation) {
       mSendNetworkChangeEvent = true;

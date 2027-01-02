@@ -2954,7 +2954,11 @@ nsHttpConnection::OnInputStreamReady(nsIAsyncInputStream* in) {
   MOZ_ASSERT(in == mSocketIn, "unexpected stream");
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_is_idle_mon(mIdleMonitoring ? 1u : 0u) != 0) {
+#else
   if (mIdleMonitoring) {
+#endif
     MOZ_ASSERT(!mTransaction, "Idle Input Event While Active");
 
     // The only read event that is protocol compliant for an idle connection
@@ -3006,7 +3010,13 @@ nsHttpConnection::OnOutputStreamReady(nsIAsyncOutputStream* out) {
   }
 
   nsresult rv = OnSocketWritable();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_out_ready_wb(
+          static_cast<uint32_t>(rv),
+          static_cast<uint32_t>(NS_BASE_STREAM_WOULD_BLOCK)) != 0) {
+#else
   if (rv == NS_BASE_STREAM_WOULD_BLOCK) {
+#endif
     return NS_OK;
   }
 
@@ -3022,7 +3032,12 @@ nsHttpConnection::OnOutputStreamReady(nsIAsyncOutputStream* out) {
 NS_IMETHODIMP
 nsHttpConnection::OnTransportStatus(nsITransport* trans, nsresult status,
                                     int64_t progress, int64_t progressMax) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_status_has_tx(mTransaction ? 1u : 0u) != 0)
+    mTransaction->OnTransportStatus(trans, status, progress);
+#else
   if (mTransaction) mTransaction->OnTransportStatus(trans, status, progress);
+#endif
   return NS_OK;
 }
 
@@ -3045,7 +3060,12 @@ nsHttpConnection::GetInterface(const nsIID& iid, void** result) {
   MOZ_ASSERT(!OnSocketThread(), "on socket thread");
 
   nsCOMPtr<nsIInterfaceRequestor> callbacks = GetCallbacks();
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_gi_has_cbs(callbacks ? 1u : 0u) != 0)
+    return callbacks->GetInterface(iid, result);
+#else
   if (callbacks) return callbacks->GetInterface(iid, result);
+#endif
   return NS_ERROR_NO_INTERFACE;
 }
 
@@ -3110,7 +3130,11 @@ void nsHttpConnection::SetEvent(nsresult aStatus) {
 }
 
 bool nsHttpConnection::NoClientCertAuth() const {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_no_sock_trans(mSocketTransport ? 1u : 0u) != 0) {
+#else
   if (!mSocketTransport) {
+#endif
     return false;
   }
 
@@ -3125,7 +3149,11 @@ bool nsHttpConnection::NoClientCertAuth() const {
 
 ExtendedCONNECTSupport nsHttpConnection::GetExtendedCONNECTSupport() {
   LOG3(("nsHttpConnection::GetExtendedCONNECTSupport"));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_ext_conn_not_spdy(UsingSpdy() ? 1u : 0u) != 0) {
+#else
   if (!UsingSpdy()) {
+#endif
     return ExtendedCONNECTSupport::SUPPORTED;
   }
   LOG3(("nsHttpConnection::ExtendedCONNECTSupport checking spdy session"));
@@ -3203,7 +3231,11 @@ bool nsHttpConnection::GetEchConfigUsed() {
 
 void nsHttpConnection::HandshakeDoneInternal() {
   LOG(("nsHttpConnection::HandshakeDoneInternal [this=%p]\n", this));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_hs_npn_done(mTlsHandshaker->NPNComplete() ? 1u : 0u) != 0) {
+#else
   if (mTlsHandshaker->NPNComplete()) {
+#endif
     return;
   }
 
@@ -3211,7 +3243,11 @@ void nsHttpConnection::HandshakeDoneInternal() {
 
   nsCOMPtr<nsITLSSocketControl> tlsSocketControl;
   GetTLSSocketControl(getter_AddRefs(tlsSocketControl));
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_hs_no_tls_ctrl(tlsSocketControl ? 1u : 0u) != 0) {
+#else
   if (!tlsSocketControl) {
+#endif
     mTlsHandshaker->FinishNPNSetup(false, false);
     return;
   }
@@ -3329,8 +3365,16 @@ void nsHttpConnection::HandshakeDoneInternal() {
       mTlsHandshaker->FinishNPNSetup(false, true);
       return;
     }
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_hcon3_reset_0rtt_spdy(
+            mDid0RTTSpdy ? 1u : 0u,
+            (negotiatedNPN != mTlsHandshaker->EarlyNegotiatedALPN()) ? 1u
+                                                                     : 0u) !=
+        0) {
+#else
     if (mDid0RTTSpdy &&
         (negotiatedNPN != mTlsHandshaker->EarlyNegotiatedALPN())) {
+#endif
       Reset0RttForSpdy();
     }
   }
@@ -3424,7 +3468,13 @@ void nsHttpConnection::SetTunnelSetupDone() {
   // so an HE-driven outer proxy connection reaches here with no proxy-connect
   // stream to retire. The end state is the same either way: an H2 outer hop
   // tunnels per stream via CreateTunnelStream, not through this one.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_hcon3_tunnel_uninit(
+          static_cast<uint32_t>(mState),
+          static_cast<uint32_t>(HttpConnectionState::UNINITIALIZED)) != 0) {
+#else
   if (mState == HttpConnectionState::UNINITIALIZED) {
+#endif
     MOZ_ASSERT(!mProxyConnectStream);
     ChangeState(HttpConnectionState::REQUEST);
     return;

@@ -2170,7 +2170,11 @@ nsresult nsProtocolProxyService::RemoveFilterLink(nsISupports* givenObject) {
       mFilters.RemoveElement(givenObject, ProxyFilterObjectComparator())
           ? NS_OK
           : NS_ERROR_UNEXPECTED;
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps7_rm_filter_ok(NS_SUCCEEDED(rv) ? 1u : 0u) != 0) {
+#else
   if (NS_SUCCEEDED(rv)) {
+#endif
     NotifyProxyConfigChangedInternal();
   }
 
@@ -2308,7 +2312,11 @@ void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
     }
 #endif
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_pps7_filter_host_empty(hostStr.IsEmpty() ? 1u : 0u) != 0) {
+#else
     if (hostStr.IsEmpty()) {
+#endif
       continue;
     }
 
@@ -2328,7 +2336,11 @@ void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
     nsresult rv = NS_OK;
 
     int32_t port = portStr.ToInteger(&rv);
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_pps7_filter_port_bad(NS_FAILED(rv) ? 1u : 0u) != 0) {
+#else
     if (NS_FAILED(rv)) {
+#endif
       port = 0;
     }
     hinfo->port = port;
@@ -2344,7 +2356,13 @@ void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
 
     // PR_StringToNetAddr can't parse brackets enclosed IPv6
     nsAutoCString addrString = hostStr;
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_pps7_host_is_bracketed(
+            static_cast<uint8_t>(hostStr.First()),
+            static_cast<uint8_t>(hostStr.Last())) != 0) {
+#else
     if (hostStr.First() == '[' && hostStr.Last() == ']') {
+#endif
       addrString = Substring(hostStr, 1, hostStr.Length() - 2);
     }
 
@@ -2354,12 +2372,21 @@ void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
       hinfo->ip.family = PR_AF_INET6;  // we always store address as IPv6
       hinfo->ip.mask_len = maskLen;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_pps7_mask_len_zero(hinfo->ip.mask_len) != 0) {
+#else
       if (hinfo->ip.mask_len == 0) {
+#endif
         NS_WARNING("invalid mask");
         goto loser;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_pps7_addr_is_ipv4(static_cast<uint32_t>(addr.raw.family),
+                                   static_cast<uint32_t>(PR_AF_INET)) != 0) {
+#else
       if (addr.raw.family == PR_AF_INET) {
+#endif
         // convert to IPv4-mapped address
         PR_ConvertIPv4AddrToIPv6(addr.inet.ip, &hinfo->ip.addr);
         // adjust mask_len accordingly
@@ -2368,7 +2395,13 @@ void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
 #else
         if (hinfo->ip.mask_len <= 32) hinfo->ip.mask_len += 96;
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+      } else if (fb_net_pps7_addr_is_ipv6(
+                     static_cast<uint32_t>(addr.raw.family),
+                     static_cast<uint32_t>(PR_AF_INET6)) != 0) {
+#else
       } else if (addr.raw.family == PR_AF_INET6) {
+#endif
         // copy the address
         memcpy(&hinfo->ip.addr, &addr.ipv6.ip, sizeof(PRIPv6Addr));
       } else {
@@ -2386,7 +2419,11 @@ void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
         host = hostStr;
       }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+      if (fb_net_pps7_name_host_empty(host.IsEmpty() ? 1u : 0u) != 0) {
+#else
       if (host.IsEmpty()) {
+#endif
         hinfo->name.host = nullptr;
         goto loser;
       }
@@ -2444,7 +2481,11 @@ nsresult nsProtocolProxyService::GetProtocolInfo(nsIURI* uri,
   if (NS_FAILED(rv)) return rv;
 
   rv = ios->GetDynamicProtocolFlags(uri, &info->flags);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps7_dyn_flags_failed(NS_FAILED(rv) ? 1u : 0u) != 0) return rv;
+#else
   if (NS_FAILED(rv)) return rv;
+#endif
 
   rv = ios->GetDefaultPort(info->scheme.get(), &info->defaultPort);
   return rv;
@@ -2553,7 +2594,14 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
   // See bug #586908.
   // Avoid endless loop if |uri| is the current PAC-URI. Returning OK
   // here means that we will not use a proxy for this connection.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_pps7_is_pac_uri(mPACMan ? 1u : 0u,
+                             (mPACMan && mPACMan->IsPACURI(uri)) ? 1u : 0u) !=
+      0)
+    return NS_OK;
+#else
   if (mPACMan && mPACMan->IsPACURI(uri)) return NS_OK;
+#endif
 
   // if proxies are enabled and this host:port combo is supposed to use a
   // proxy, check for a proxy.

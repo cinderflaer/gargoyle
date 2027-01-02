@@ -3859,7 +3859,13 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
           this, discardCount,
           mDownstreamState == DISCARDING_DATA_FRAME ? "data" : "padding"));
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s3_discard_short_circuit(
+            discardCount, static_cast<uint32_t>(mDownstreamState),
+            static_cast<uint32_t>(DISCARDING_DATA_FRAME)) != 0) {
+#else
     if (!discardCount && mDownstreamState == DISCARDING_DATA_FRAME) {
+#endif
       // Only do this short-cirtuit if we're not discarding a pure padding
       // frame, as we need to potentially handle the stream FIN in those cases.
       // See bug 1381016 comment 36 for more details.
@@ -3882,7 +3888,12 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
 
     mInputFrameDataRead += *countWritten;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s3_discard_complete(mInputFrameDataRead,
+                                     mInputFrameDataSize) != 0) {
+#else
     if (mInputFrameDataRead == mInputFrameDataSize) {
+#endif
       Http2StreamBase* streamToCleanup = nullptr;
       if (mInputFrameFinal) {
         streamToCleanup = mInputFrameDataStream;
@@ -3897,7 +3908,13 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
     return rv;
   }
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s3_not_buffering_ctrl(
+          static_cast<uint32_t>(mDownstreamState),
+          static_cast<uint32_t>(BUFFERING_CONTROL_FRAME)) != 0) {
+#else
   if (mDownstreamState != BUFFERING_CONTROL_FRAME) {
+#endif
     MOZ_ASSERT(false);  // this cannot happen
     return NS_ERROR_UNEXPECTED;
   }
@@ -3925,7 +3942,13 @@ nsresult Http2Session::WriteSegmentsAgain(nsAHttpSegmentWriter* writer,
 
   mInputFrameDataRead += *countWritten;
 
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s3_ctrl_incomplete(mInputFrameDataRead,
+                                  mInputFrameDataSize) != 0)
+    return NS_OK;
+#else
   if (mInputFrameDataRead != mInputFrameDataSize) return NS_OK;
+#endif
 
   MOZ_ASSERT(mInputFrameType != FRAME_TYPE_DATA);
 #ifdef MOZ_FIREBLOOD_GECKO
@@ -3971,7 +3994,11 @@ nsresult Http2Session::Finish0RTT(bool aRestart, bool aAlpnChanged) {
         aRestart, aAlpnChanged));
 
   for (size_t i = 0; i < m0RTTStreams.Length(); ++i) {
+#ifdef MOZ_FIREBLOOD_GECKO
+    if (fb_net_h2s3_0rtt_slot_live(m0RTTStreams[i] ? 1u : 0u) != 0) {
+#else
     if (m0RTTStreams[i]) {
+#endif
       m0RTTStreams[i]->Finish0RTT(aRestart, aAlpnChanged);
     }
   }
@@ -4076,8 +4103,16 @@ void Http2Session::UpdateLocalStreamWindow(Http2StreamBase* stream,
 
   // If this data packet was not for a valid or live stream then there
   // is no reason to mess with the flow control
+#ifdef MOZ_FIREBLOOD_GECKO
+  const bool fbHasSt = (stream != nullptr);
+  if (fb_net_h2s3_skip_local_win_upd(
+          fbHasSt ? 1u : 0u, (fbHasSt && stream->RecvdFin()) ? 1u : 0u,
+          (fbHasSt && stream->RecvdReset()) ? 1u : 0u,
+          mInputFrameFinal ? 1u : 0u) != 0) {
+#else
   if (!stream || stream->RecvdFin() || stream->RecvdReset() ||
       mInputFrameFinal) {
+#endif
     return;
   }
 
@@ -4125,7 +4160,11 @@ void Http2Session::UpdateLocalStreamWindow(Http2StreamBase* stream,
       ("Http2Session::UpdateLocalStreamWindow Ack this=%p id=0x%X acksize=%d\n",
        this, stream->StreamID(), toack));
   stream->IncrementClientReceiveWindow(toack);
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s3_toack_is_zero(toack) != 0) {
+#else
   if (toack == 0) {
+#endif
     // Ensure we never send an illegal 0 window update
     return;
   }
@@ -4144,7 +4183,11 @@ void Http2Session::UpdateLocalStreamWindow(Http2StreamBase* stream,
 }
 
 void Http2Session::UpdateLocalSessionWindow(uint32_t bytes) {
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s3_sess_bytes_zero(bytes) != 0) return;
+#else
   if (!bytes) return;
+#endif
 
   mLocalSessionWindow -= bytes;
 
@@ -4256,7 +4299,11 @@ void Http2Session::Close(nsresult aReason) {
     goAwayReason = INTERNAL_ERROR;
   }
 #endif
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s3_close_send_goaway(mAttemptingEarlyData ? 1u : 0u) != 0) {
+#else
   if (!mAttemptingEarlyData) {
+#endif
     GenerateGoAway(goAwayReason);
   }
   mConnection = nullptr;
@@ -4381,7 +4428,13 @@ nsresult Http2Session::CommitToSegmentSize(uint32_t count,
 
   // if we are using part of our buffers already, try again later unless
   // forceCommitment is set.
+#ifdef MOZ_FIREBLOOD_GECKO
+  if (fb_net_h2s3_commit_defer(mOutputQueueUsed,
+                               forceCommitment ? 1u : 0u) != 0)
+    return NS_BASE_STREAM_WOULD_BLOCK;
+#else
   if (mOutputQueueUsed && !forceCommitment) return NS_BASE_STREAM_WOULD_BLOCK;
+#endif
 
   if (mOutputQueueUsed) {
     // normally we avoid the memmove of RealignOutputQueue, but we'll try
